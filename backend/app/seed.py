@@ -44,8 +44,8 @@ def seed_database():
         ]
 
         cursor.executemany("""
-        INSERT INTO users (username, email, hashed_password, full_name, role, cedula, specialty)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO users (username, email, hashed_password, full_name, role, cedula, specialty, must_change_password)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 0)
         """, users_data)
 
         # 2. Catálogo CIE-10

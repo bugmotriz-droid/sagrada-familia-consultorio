@@ -1716,5 +1716,8 @@ if frontend_dir:
         if full_path and os.path.isfile(file_path):
             return FileResponse(file_path)
         
-        return FileResponse(os.path.join(frontend_dir, "index.html"))
+        return FileResponse(
+            os.path.join(frontend_dir, "index.html"),
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+        )
 
