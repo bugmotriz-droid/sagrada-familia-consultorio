@@ -1,1 +1,0 @@
-import{a as I,dn as u}from"./main-IADOV7DV.js";export{I as createGesture};

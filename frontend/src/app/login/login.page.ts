@@ -33,9 +33,22 @@ export class LoginPage implements OnInit {
   }
 
   selectProfile(role: string, u: string, p: string) {
-    this.selectedRole = role;
-    this.username = u;
-    this.password = p;
+    if (this.selectedRole === role) {
+      this.selectedRole = '';
+      this.username = '';
+      this.password = '';
+    } else {
+      this.selectedRole = role;
+      this.username = u;
+      this.password = p;
+    }
+    this.errorMessage = '';
+  }
+
+  clearFields() {
+    this.selectedRole = '';
+    this.username = '';
+    this.password = '';
     this.errorMessage = '';
   }
 
