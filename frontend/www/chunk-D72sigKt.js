@@ -1,0 +1,1 @@
+import{kn as f}from"./main-L6U5RSMM.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};
