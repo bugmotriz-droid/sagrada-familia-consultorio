@@ -15,6 +15,7 @@ export class LoginPage implements OnInit {
   showPassword = false;
   loading = false;
   errorMessage = '';
+  showDemoAccounts = false;
 
   // Control de cambio obligatorio de contraseña en primer acceso
   showChangePasswordModal = false;
