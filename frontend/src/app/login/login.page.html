@@ -1,0 +1,161 @@
+<ion-content class="login-background">
+  <div class="login-wrapper">
+    <div class="login-card">
+      <!-- Panel Izquierdo Institucional Sagrada Familia -->
+      <div class="brand-panel">
+        <div class="brand-header">
+          <div class="cross-badge">✚</div>
+          <div>
+            <h1 class="brand-title">SA<span class="highlight">+</span>RADA FAMILIA</h1>
+            <p class="brand-subtitle">Centro Médico Integral • Coatepec, Ver.</p>
+          </div>
+        </div>
+
+        <div class="brand-illustration">
+          <div class="medical-icons-circle">
+            <ion-icon name="medkit-outline"></ion-icon>
+          </div>
+          <h2>Sistema Clínico Inteligente y Expediente Electrónico</h2>
+          <p class="brand-description">
+            Plataforma integral para gestión de pacientes, agenda multiespecialidad, emisión de recetas oficiales y control de consultorio.
+          </p>
+        </div>
+
+        <div class="compliance-badge">
+          <ion-icon name="shield-checkmark"></ion-icon>
+          <span>Conexión Segura SSL • NOM-004-SSA3 & NOM-024-SSA3</span>
+        </div>
+      </div>
+
+      <!-- Panel Derecho Formulario de Acceso -->
+      <div class="form-panel">
+        <div class="form-header">
+          <h3>Acceso al Sistema</h3>
+          <p>Protección de datos médicos sensibles y canalización según perfil</p>
+        </div>
+
+        <!-- Botones de Perfiles Rápidos -->
+        <div class="quick-profiles-section">
+          <label class="quick-label">Selector de Perfiles Rápido:</label>
+          <div class="quick-grid">
+            <button class="role-btn btn-medico" [class.selected]="selectedRole === 'medico_general'" (click)="selectProfile('medico_general', 'dr.ricardo', 'medico123')">
+              <ion-icon name="fitness-outline"></ion-icon>
+              <span>Médico General</span>
+            </button>
+            <button class="role-btn btn-psico" [class.selected]="selectedRole === 'psicologia'" (click)="selectProfile('psicologia', 'dra.norma', 'psico123')">
+              <ion-icon name="heart-outline"></ion-icon>
+              <span>Psicología</span>
+            </button>
+            <button class="role-btn btn-recep" [class.selected]="selectedRole === 'recepcion'" (click)="selectProfile('recepcion', 'recepcion', 'recep123')">
+              <ion-icon name="calendar-outline"></ion-icon>
+              <span>Recepción</span>
+            </button>
+            <button class="role-btn btn-farma" [class.selected]="selectedRole === 'farmacia'" (click)="selectProfile('farmacia', 'farmacia', 'farma123')">
+              <ion-icon name="bandage-outline"></ion-icon>
+              <span>Farmacia</span>
+            </button>
+          </div>
+        </div>
+
+        <form (ngSubmit)="doLogin()" class="login-form">
+          <div class="sf-input-group">
+            <label class="sf-label">Correo Electrónico o Usuario</label>
+            <div class="input-with-icon">
+              <ion-icon name="person-outline"></ion-icon>
+              <input type="text" [(ngModel)]="username" name="username" class="sf-input" placeholder="ej. dr.ricardo" required>
+            </div>
+          </div>
+
+          <div class="sf-input-group">
+            <label class="sf-label">Contraseña</label>
+            <div class="input-with-icon">
+              <ion-icon name="lock-closed-outline"></ion-icon>
+              <input [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password" name="password" class="sf-input" placeholder="••••••••" required>
+              <button type="button" class="eye-btn" (click)="showPassword = !showPassword">
+                <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-options">
+            <label class="remember-label">
+              <input type="checkbox" checked> Recordar sesión
+            </label>
+            <a href="javascript:void(0)" class="forgot-link">¿Olvidaste tu contraseña?</a>
+          </div>
+
+          <div *ngIf="errorMessage" class="error-banner">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <button type="submit" class="submit-login-btn" [disabled]="loading">
+            <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
+            <span *ngIf="!loading">Iniciar Sesión</span>
+          </button>
+        </form>
+
+        <div class="public-portal-link">
+          <span>¿Eres paciente y buscas agendar cita?</span>
+          <a routerLink="/portal" class="portal-cta">Ir al Portal Web de Pacientes →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Cambio Obligatorio de Contraseña (Primer Acceso) -->
+  <div class="sf-modal-overlay" *ngIf="showChangePasswordModal">
+    <div class="sf-modal-card">
+      <div class="sf-modal-header">
+        <div class="modal-badge">🔐</div>
+        <div>
+          <h3>Actualización Obligatoria de Contraseña</h3>
+          <p>Primer Inicio de Sesión • Centro Médico Sagrada Familia</p>
+        </div>
+      </div>
+
+      <div class="sf-modal-body">
+        <div class="security-notice">
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+          <div>
+            <strong>Seguridad Institucional y Confidencialidad NOM-024-SSA3:</strong>
+            <p>Por seguridad de los expedientes clínicos, debes actualizar tu contraseña temporal en tu primer acceso.</p>
+          </div>
+        </div>
+
+        <div class="user-pill" *ngIf="pendingUser">
+          <ion-icon name="person-circle-outline"></ion-icon>
+          <span><strong>Usuario:</strong> {{ pendingUser.full_name }} (<em>{{ pendingUser.username }}</em>)</span>
+        </div>
+
+        <div class="sf-input-group" style="margin-top: 14px;">
+          <label class="sf-label">Nueva Contraseña (mínimo 6 caracteres):</label>
+          <div class="input-with-icon">
+            <ion-icon name="lock-closed-outline"></ion-icon>
+            <input type="password" [(ngModel)]="newPassword" class="sf-input" placeholder="Ingresa tu nueva contraseña personal" required />
+          </div>
+        </div>
+
+        <div class="sf-input-group" style="margin-top: 12px;">
+          <label class="sf-label">Confirmar Nueva Contraseña:</label>
+          <div class="input-with-icon">
+            <ion-icon name="checkmark-done-outline"></ion-icon>
+            <input type="password" [(ngModel)]="confirmPassword" class="sf-input" placeholder="Vuelve a escribir la nueva contraseña" required />
+          </div>
+        </div>
+
+        <div *ngIf="changePasswordError" class="error-banner" style="margin-top: 12px;">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <span>{{ changePasswordError }}</span>
+        </div>
+      </div>
+
+      <div class="sf-modal-footer">
+        <button type="button" class="btn-submit-pwd" (click)="doChangePassword()" [disabled]="savingPassword">
+          <ion-spinner *ngIf="savingPassword" name="crescent"></ion-spinner>
+          <span *ngIf="!savingPassword">Guardar Contraseña y Acceder al Sistema →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</ion-content>

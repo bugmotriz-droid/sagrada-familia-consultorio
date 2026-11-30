@@ -1,0 +1,452 @@
+.portal-content {
+  --background: #f8fafc;
+}
+
+/* Hero */
+.portal-hero {
+  background: linear-gradient(135deg, #008080, #0e7490);
+  color: white;
+  padding: 24px 32px 48px;
+}
+
+.portal-nav-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1100px;
+  margin: 0 auto 30px;
+}
+
+.portal-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.portal-logo-cross {
+  font-size: 24px;
+  background: white;
+  color: #008080;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+}
+
+.portal-brand-text {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.orange-plus { color: #f97316; }
+
+.portal-brand-sub {
+  font-size: 11.5px;
+  opacity: 0.9;
+}
+
+.btn-staff-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 8px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.btn-staff-login:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.portal-hero-text {
+  max-width: 1100px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.portal-hero-text h1 {
+  font-size: 32px;
+  font-weight: 900;
+  margin: 0 0 8px;
+  letter-spacing: -0.5px;
+}
+
+.portal-hero-text p {
+  font-size: 16px;
+  margin: 0;
+  opacity: 0.9;
+}
+
+.portal-container {
+  max-width: 1100px;
+  margin: -24px auto 40px;
+  padding: 0 20px;
+}
+
+/* Stepper */
+.stepper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  border-radius: 14px;
+  padding: 16px 32px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+  border: 1px solid #e2e8f0;
+}
+
+.step-node {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: all 0.2s;
+}
+
+.step-node.active {
+  opacity: 1;
+}
+
+.step-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.step-node.active .step-num {
+  background: #008080;
+  color: white;
+}
+
+.step-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.step-connector {
+  flex: 1;
+  height: 3px;
+  background: #e2e8f0;
+  margin: 0 20px;
+  border-radius: 9999px;
+}
+
+.step-connector.filled {
+  background: #008080;
+}
+
+/* Booking Layout */
+.portal-booking-layout {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.booking-wizard-card {
+  padding: 28px;
+}
+
+.step-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px;
+}
+
+.step-desc {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0 0 20px;
+}
+
+/* Doctors Selection */
+.doctors-selection-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.doctor-card-select {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  background: #ffffff;
+  transition: all 0.2s;
+}
+
+.doctor-card-select:hover {
+  border-color: #008080;
+  background: #f0fdfa;
+}
+
+.doctor-card-select.selected {
+  border-color: #008080;
+  background: #e6f6f6;
+  box-shadow: 0 4px 12px rgba(0, 128, 128, 0.15);
+}
+
+.doc-select-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+.bg-dr { background: #e0f2fe; color: #0284c7; }
+.bg-dra { background: #fce7f3; color: #be185d; }
+
+.doc-select-info {
+  flex: 1;
+}
+
+.doc-select-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 2px;
+}
+
+.doc-select-spec {
+  font-size: 12px;
+  color: #008080;
+  font-weight: 700;
+  display: block;
+}
+
+.doc-select-bio {
+  font-size: 12px;
+  color: #64748b;
+  margin: 4px 0 6px;
+}
+
+.doc-price-tag {
+  font-size: 12px;
+  color: #0f172a;
+}
+
+.select-indicator ion-icon {
+  font-size: 24px;
+  color: #008080;
+}
+
+/* Step 2 Slots */
+.date-selector-row {
+  margin-bottom: 20px;
+}
+
+.date-input-field {
+  max-width: 250px;
+}
+
+.slots-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.slot-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.slot-chip-btn:hover {
+  border-color: #008080;
+}
+
+.slot-chip-btn.selected {
+  background: #008080;
+  color: white;
+  border-color: #008080;
+}
+
+/* Step 3 WhatsApp Input */
+.wa-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wa-field-icon {
+  position: absolute;
+  left: 14px;
+  color: #25d366;
+  font-size: 20px;
+}
+
+.wa-field {
+  padding-left: 44px;
+}
+
+.step-actions-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+.btn-next-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: #008080;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-prev-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 18px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+}
+
+/* Summary Card */
+.booking-summary-card {
+  padding: 24px;
+}
+
+.summary-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 16px;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 10px;
+}
+
+.summary-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.sm-lbl { color: #64748b; }
+.sm-val { font-weight: 700; color: #0f172a; text-align: right; }
+.hour-highlight { color: #008080; font-size: 14px; }
+
+.summary-divider {
+  border-top: 1px dashed #cbd5e1;
+  margin: 4px 0;
+}
+
+.total-row {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.sm-val-total {
+  color: #008080;
+  font-size: 18px;
+}
+
+.btn-confirm-whatsapp {
+  width: 100%;
+  padding: 14px 16px;
+  background: #25d366;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35);
+  transition: transform 0.15s;
+}
+
+.btn-confirm-whatsapp:hover {
+  transform: translateY(-1px);
+}
+
+.btn-confirm-whatsapp[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.clinic-location-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 16px;
+  background: #f8fafc;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.clinic-location-note ion-icon {
+  font-size: 18px;
+  color: #008080;
+}
+
+@media (max-width: 900px) {
+  .portal-booking-layout {
+    grid-template-columns: 1fr;
+  }
+  .slots-chips-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

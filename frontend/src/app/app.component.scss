@@ -1,0 +1,146 @@
+.sf-navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 24px;
+  width: 100%;
+}
+
+.sf-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.sf-logo-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #008080, #0e7490);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 900;
+  box-shadow: 0 4px 10px rgba(0, 128, 128, 0.25);
+}
+
+.sf-logo-cross {
+  font-size: 22px;
+}
+
+.sf-brand-title {
+  font-weight: 900;
+  font-size: 18px;
+  color: #0e7490;
+  letter-spacing: -0.5px;
+}
+
+.cross-t {
+  color: #f97316;
+}
+
+.sf-brand-subtitle {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.sf-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-item-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.nav-item-btn:hover {
+  background: #f1f5f9;
+  color: #008080;
+}
+
+.nav-item-btn.active {
+  background: #e6f6f6;
+  color: #008080;
+  font-weight: 700;
+}
+
+.portal-btn {
+  background: #f0fdf4 !important;
+  color: #166534 !important;
+  border: 1px solid #bbf7d0 !important;
+}
+
+.sf-user-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.user-role-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.user-role-badge.medico_general {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.user-role-badge.psicologia {
+  background: #fce7f3;
+  color: #be185d;
+}
+
+.user-role-badge.recepcion {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.user-role-badge.farmacia {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.sf-logout-btn {
+  background: #f1f5f9;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.sf-logout-btn:hover {
+  background: #fee2e2;
+  color: #ef4444;
+}

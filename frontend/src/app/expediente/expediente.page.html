@@ -1,0 +1,354 @@
+<ion-content class="expediente-content">
+  <div class="sf-container">
+    <!-- Buscador Superior de Paciente -->
+    <div class="search-header-bar">
+      <div class="search-box">
+        <ion-icon name="search-outline"></ion-icon>
+        <input 
+          type="text" 
+          [(ngModel)]="searchQuery" 
+          (input)="onSearchChange()" 
+          placeholder="Buscar Paciente... (ej. SF-10482 o Juan Pérez)"
+          class="search-input"
+        />
+        <button *ngIf="searchQuery" (click)="searchQuery = ''; onSearchChange()" class="clear-btn">
+          <ion-icon name="close-circle"></ion-icon>
+        </button>
+      </div>
+
+      <div class="header-right-meta">
+        <button class="btn-new-patient" routerLink="/recepcion">
+          <ion-icon name="person-add-outline"></ion-icon>
+          <span>Alta Paciente</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Resultados rápidos de búsqueda desplegable si hay texto -->
+    <div *ngIf="searchResults.length > 0 && showSearchResults" class="search-results-dropdown">
+      <div *ngFor="let p of searchResults" (click)="selectPatient(p.id)" class="search-result-item">
+        <div class="res-avatar">{{ p.nombre_completo.charAt(0) }}</div>
+        <div>
+          <div class="res-name">{{ p.nombre_completo }} <span class="res-folio">({{ p.folio }})</span></div>
+          <div class="res-meta">{{ p.edad }} años • {{ p.sexo }} • {{ p.telefono }}</div>
+        </div>
+        <div *ngIf="p.alerta_alergia" class="res-alert">⚠️ {{ p.alerta_alergia }}</div>
+      </div>
+    </div>
+
+    <div *ngIf="patientDetail" class="expediente-main">
+      <!-- Encabezado Clínico y Alertas Médicas (Página 5) -->
+      <div class="patient-banner sf-card">
+        <div class="patient-profile-left">
+          <div class="patient-avatar-circle">
+            <ion-icon name="person"></ion-icon>
+          </div>
+          <div>
+            <div class="banner-name-row">
+              <h1 class="patient-fullname">{{ patientDetail.patient.nombre_completo }}</h1>
+              <span class="patient-status-badge" [ngClass]="patientDetail.patient.estado_atencion">
+                {{ formatStatus(patientDetail.patient.estado_atencion) }}
+              </span>
+            </div>
+
+            <div class="patient-meta-tags">
+              <span class="meta-pill"><b>Edad:</b> {{ patientDetail.patient.edad }} años</span>
+              <span class="meta-pill"><b>Sexo:</b> {{ patientDetail.patient.sexo }}</span>
+              <span class="meta-pill folio-pill"><b>Folio:</b> {{ patientDetail.patient.folio }}</span>
+              <span class="meta-pill"><b>Tipo:</b> {{ patientDetail.patient.tipo_sangre }}</span>
+              <span class="meta-pill"><b>Tel:</b> {{ patientDetail.patient.telefono }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="patient-profile-right">
+          <!-- Alerta destacada (en rojo según diseño de Sagrada Familia) -->
+          <div *ngIf="patientDetail.patient.alerta_alergia" class="allergy-critical-alert">
+            <div class="alert-icon-box">
+              <ion-icon name="warning"></ion-icon>
+            </div>
+            <div class="alert-text-box">
+              <div class="alert-title">{{ patientDetail.patient.alerta_alergia }}</div>
+              <div class="alert-subtitle">Notificación de seguridad médica NOM-004-SSA3</div>
+            </div>
+          </div>
+
+          <div class="consultation-quick-trigger">
+            <button class="btn-start-consult" (click)="startConsultation(patientDetail.patient.id)">
+              <ion-icon name="medkit"></ion-icon>
+              <span>Nueva Consulta</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Pestañas del Expediente -->
+      <div class="expediente-tabs-bar">
+        <button class="exp-tab-btn" [class.active]="activeTab === 'resumen'" (click)="activeTab = 'resumen'">
+          <ion-icon name="stats-chart-outline"></ion-icon>
+          <span>Resumen Clínico</span>
+        </button>
+        <button class="exp-tab-btn" [class.active]="activeTab === 'signos'" (click)="activeTab = 'signos'">
+          <ion-icon name="pulse-outline"></ion-icon>
+          <span>Signos Vitales</span>
+        </button>
+        <button class="exp-tab-btn" [class.active]="activeTab === 'consultas'" (click)="activeTab = 'consultas'">
+          <ion-icon name="time-outline"></ion-icon>
+          <span>Consultas Previas ({{ patientDetail.consultations.length }})</span>
+        </button>
+        <button class="exp-tab-btn" [class.active]="activeTab === 'recetas'" (click)="activeTab = 'recetas'">
+          <ion-icon name="document-text-outline"></ion-icon>
+          <span>Recetas Emitidas ({{ patientDetail.prescriptions.length }})</span>
+        </button>
+        <button class="exp-tab-btn" [class.active]="activeTab === 'antecedentes'" (click)="activeTab = 'antecedentes'">
+          <ion-icon name="clipboard-outline"></ion-icon>
+          <span>Antecedentes</span>
+        </button>
+      </div>
+
+      <!-- CONTENIDO PESTAÑA 1 & 2: SIGNOS VITALES Y RESUMEN -->
+      <div *ngIf="activeTab === 'resumen' || activeTab === 'signos'" class="vital-signs-dashboard-section">
+        <div class="section-title-row">
+          <div>
+            <h3>Tarjetas de Signos Vitales con Tendencia Histórica</h3>
+            <p>Monitoreo evolutivo de variables fisiológicas conforme a la norma de expediente clínico</p>
+          </div>
+
+          <button class="btn-add-vitals" (click)="showNewVitalsModal = !showNewVitalsModal">
+            <ion-icon name="add-circle-outline"></ion-icon>
+            <span>Registrar Nuevos Signos</span>
+          </button>
+        </div>
+
+        <!-- Formulario Desplegable para Nuevos Signos Vitales -->
+        <div *ngIf="showNewVitalsModal" class="sf-card new-vitals-form">
+          <h4>Captura Rápida de Signos Vitales</h4>
+          <div class="vitals-input-grid">
+            <div class="sf-input-group">
+              <label class="sf-label">Presión Sistólica (mmHg)</label>
+              <input type="number" [(ngModel)]="newVs.ta_sistolica" class="sf-input" placeholder="120">
+            </div>
+            <div class="sf-input-group">
+              <label class="sf-label">Presión Diastólica (mmHg)</label>
+              <input type="number" [(ngModel)]="newVs.ta_diastolica" class="sf-input" placeholder="80">
+            </div>
+            <div class="sf-input-group">
+              <label class="sf-label">Glucosa (mg/dL)</label>
+              <input type="number" [(ngModel)]="newVs.glucosa" class="sf-input" placeholder="95">
+            </div>
+            <div class="sf-input-group">
+              <label class="sf-label">Peso (kg)</label>
+              <input type="number" step="0.1" [(ngModel)]="newVs.peso" class="sf-input" placeholder="78.5">
+            </div>
+            <div class="sf-input-group">
+              <label class="sf-label">Talla (m)</label>
+              <input type="number" step="0.01" [(ngModel)]="newVs.talla" class="sf-input" placeholder="1.75">
+            </div>
+            <div class="sf-input-group">
+              <label class="sf-label">SpO2 (%)</label>
+              <input type="number" [(ngModel)]="newVs.spo2" class="sf-input" placeholder="98">
+            </div>
+          </div>
+          <div class="form-actions-right">
+            <button class="btn-secondary" (click)="showNewVitalsModal = false">Cancelar</button>
+            <button class="btn-primary" (click)="saveVitalSigns()">Guardar Signos Vitales</button>
+          </div>
+        </div>
+
+        <!-- 5 Tarjetas de Signos Vitales con micrográficas (Página 5) -->
+        <div class="vitals-cards-grid">
+          <!-- T/A -->
+          <div class="sf-card vital-card">
+            <div class="vital-card-top">
+              <div class="vital-icon icon-heart"><ion-icon name="heart"></ion-icon></div>
+              <div class="vital-meta">
+                <span class="vital-label">T/A Presión</span>
+                <span class="vital-unit">mmHg</span>
+              </div>
+            </div>
+            <div class="vital-value-main">{{ latestVitals?.ta_texto || '120/80' }}</div>
+            <!-- Micro-Gráfica SVG -->
+            <div class="sparkline-container">
+              <svg viewBox="0 0 100 30" class="sparkline-svg">
+                <path d="M 0 20 L 25 15 L 50 18 L 75 10 L 100 8" fill="none" stroke="#0284c7" stroke-width="2.5" />
+                <circle cx="100" cy="8" r="3" fill="#0284c7" />
+              </svg>
+            </div>
+            <div class="vital-status-pill status-normal">Rango Óptimo</div>
+          </div>
+
+          <!-- Glucosa -->
+          <div class="sf-card vital-card">
+            <div class="vital-card-top">
+              <div class="vital-icon icon-water"><ion-icon name="water"></ion-icon></div>
+              <div class="vital-meta">
+                <span class="vital-label">Glucosa</span>
+                <span class="vital-unit">mg/dL</span>
+              </div>
+            </div>
+            <div class="vital-value-main">{{ latestVitals?.glucosa || 95 }}</div>
+            <div class="sparkline-container">
+              <svg viewBox="0 0 100 30" class="sparkline-svg">
+                <path d="M 0 24 L 25 20 L 50 16 L 75 12 L 100 10" fill="none" stroke="#0d9488" stroke-width="2.5" />
+                <circle cx="100" cy="10" r="3" fill="#0d9488" />
+              </svg>
+            </div>
+            <div class="vital-status-pill status-normal">Normoglucemia</div>
+          </div>
+
+          <!-- Peso -->
+          <div class="sf-card vital-card">
+            <div class="vital-card-top">
+              <div class="vital-icon icon-scale"><ion-icon name="barbell-outline"></ion-icon></div>
+              <div class="vital-meta">
+                <span class="vital-label">Peso Corporal</span>
+                <span class="vital-unit">kg</span>
+              </div>
+            </div>
+            <div class="vital-value-main">{{ latestVitals?.peso || 78.5 }}</div>
+            <div class="sparkline-container">
+              <svg viewBox="0 0 100 30" class="sparkline-svg">
+                <path d="M 0 10 L 25 12 L 50 15 L 75 18 L 100 22" fill="none" stroke="#2563eb" stroke-width="2.5" />
+                <circle cx="100" cy="22" r="3" fill="#2563eb" />
+              </svg>
+            </div>
+            <div class="vital-status-pill status-info">Tendencia a la baja (-2.7kg)</div>
+          </div>
+
+          <!-- SpO2 -->
+          <div class="sf-card vital-card">
+            <div class="vital-card-top">
+              <div class="vital-icon icon-spo2"><ion-icon name="fitness-outline"></ion-icon></div>
+              <div class="vital-meta">
+                <span class="vital-label">Saturación SpO2</span>
+                <span class="vital-unit">%</span>
+              </div>
+            </div>
+            <div class="vital-value-main">{{ latestVitals?.spo2 || 98 }}%</div>
+            <div class="sparkline-container">
+              <svg viewBox="0 0 100 30" class="sparkline-svg">
+                <path d="M 0 14 L 30 12 L 60 10 L 100 10" fill="none" stroke="#059669" stroke-width="2.5" />
+                <circle cx="100" cy="10" r="3" fill="#059669" />
+              </svg>
+            </div>
+            <div class="vital-status-pill status-normal">Saturación Normal</div>
+          </div>
+
+          <!-- IMC -->
+          <div class="sf-card vital-card">
+            <div class="vital-card-top">
+              <div class="vital-icon icon-bmi"><ion-icon name="body-outline"></ion-icon></div>
+              <div class="vital-meta">
+                <span class="vital-label">IMC Corporal</span>
+                <span class="vital-unit">kg/m²</span>
+              </div>
+            </div>
+            <div class="vital-value-main">{{ latestVitals?.imc || 25.4 }}</div>
+            <div class="sparkline-container">
+              <svg viewBox="0 0 100 30" class="sparkline-svg">
+                <path d="M 0 8 L 30 12 L 60 16 L 100 20" fill="none" stroke="#d97706" stroke-width="2.5" />
+                <circle cx="100" cy="20" r="3" fill="#d97706" />
+              </svg>
+            </div>
+            <div class="vital-status-pill status-warning">Sobrepeso Leve (Grado I)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENIDO PESTAÑA 3: CONSULTAS PREVIAS (TIMELINE CRONOLÓGICO) -->
+      <div *ngIf="activeTab === 'resumen' || activeTab === 'consultas'" class="timeline-consultations-section">
+        <h3 class="section-title">Línea de Tiempo de Consultas Previas (Timeline)</h3>
+        
+        <div class="timeline-container">
+          <div *ngFor="let c of patientDetail.consultations" class="timeline-item">
+            <div class="timeline-date-bubble">
+              <div class="timeline-date-day">{{ c.fecha | slice:8:10 }}</div>
+              <div class="timeline-date-month">{{ getMonthName(c.fecha) }}</div>
+              <div class="timeline-date-year">{{ c.fecha | slice:0:4 }}</div>
+            </div>
+
+            <div class="timeline-card sf-card">
+              <div class="timeline-card-header">
+                <div>
+                  <div class="timeline-doctor">
+                    <b>{{ c.doctor_name }}</b> • <span class="doc-specialty">{{ c.specialty }}</span>
+                  </div>
+                  <div class="timeline-dx">
+                    <span class="cie10-badge">{{ c.diagnostico_cie10_codigo }}</span>
+                    <span class="dx-desc">{{ c.diagnostico_cie10_desc }}</span>
+                  </div>
+                </div>
+                <button class="btn-repeat-rx" (click)="openRecipeModal(c.id)" title="Ver receta de esta fecha">
+                  <ion-icon name="document-text-outline"></ion-icon>
+                  <span>Receta Vinculada</span>
+                </button>
+              </div>
+
+              <div class="timeline-body">
+                <div class="notes-block">
+                  <span class="block-label">Motivo y Exploración:</span>
+                  <p>{{ c.motivo }} - {{ c.notas_clinicas }}</p>
+                </div>
+                <div class="plan-block">
+                  <span class="block-label">Plan de Tratamiento y Dieta:</span>
+                  <p>{{ c.plan_tratamiento }} | <i>{{ c.recomendaciones_dieteticas }}</i></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENIDO PESTAÑA 4: RECETAS EMITIDAS -->
+      <div *ngIf="activeTab === 'recetas'" class="prescriptions-tab-section">
+        <h3 class="section-title">Recetas Médicas Emitidas para {{ patientDetail.patient.nombre_completo }}</h3>
+        
+        <div class="prescriptions-grid">
+          <div *ngFor="let rx of patientDetail.prescriptions" class="sf-card rx-summary-card">
+            <div class="rx-head">
+              <span class="rx-folio-badge">{{ rx.folio_receta }}</span>
+              <span class="rx-date">{{ rx.fecha }}</span>
+            </div>
+            <div class="rx-doc">Médico: <b>{{ rx.doctor_name }}</b></div>
+            
+            <div class="rx-meds-list">
+              <div *ngFor="let m of rx.medicamentos; let idx = index" class="rx-med-pill">
+                {{ idx + 1 }}. {{ m.farmaco }} - {{ m.dosis }} ({{ m.duracion }})
+              </div>
+            </div>
+
+            <div class="rx-actions-bottom">
+              <a [href]="api.getPrescriptionPrintUrl(rx.id)" target="_blank" class="btn-rx-action print-action">
+                <ion-icon name="print-outline"></ion-icon>
+                <span>Imprimir Oficial</span>
+              </a>
+              <a [href]="api.getPrescriptionPdfUrl(rx.id)" class="btn-rx-action pdf-action" download title="Descargar PDF generado en alta resolución">
+                <ion-icon name="download-outline"></ion-icon>
+                <span>Descargar PDF</span>
+              </a>
+              <button (click)="sendRxWhatsApp(rx.id)" class="btn-rx-action whatsapp-action">
+                <ion-icon name="logo-whatsapp"></ion-icon>
+                <span>WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENIDO PESTAÑA 5: ANTECEDENTES -->
+      <div *ngIf="activeTab === 'antecedentes'" class="antecedentes-tab-section sf-card">
+        <h3 class="section-title">Antecedentes Clínicos y Alergias</h3>
+        <div class="antecedentes-grid">
+          <div class="ant-box alert-box-red">
+            <h4>Alergias y Reacciones Adversas</h4>
+            <p>{{ patientDetail.patient.alergias || 'Negadas por el paciente' }}</p>
+          </div>
+          <div class="ant-box">
+            <h4>Antecedentes Heredofamiliares & Patológicos</h4>
+            <p>{{ patientDetail.patient.antecedentes || 'Sin antecedentes relevantes registrados al ingreso.' }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-content>

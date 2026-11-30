@@ -1,0 +1,221 @@
+<ion-content class="dashboard-content">
+  <div class="sf-container">
+    <!-- Header de Bienvenida y KPIs -->
+    <div class="dashboard-header">
+      <div>
+        <h1 class="page-title">Centro de Control y Sala de Espera</h1>
+        <p class="page-subtitle">Monitoreo en tiempo real de consultas programadas, expedientes activos y recetas emitidas</p>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn-refresh" (click)="loadDashboardData()">
+          <ion-icon name="refresh-outline"></ion-icon>
+          <span>Actualizar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 KPI Cards (Página 4 del documento) -->
+    <div class="kpi-grid">
+      <div class="kpi-card card-teal">
+        <div class="kpi-icon-wrap">
+          <ion-icon name="calendar-outline"></ion-icon>
+        </div>
+        <div>
+          <div class="kpi-val">{{ kpis.consultas_hoy }}</div>
+          <div class="kpi-lbl">Consultas de Hoy</div>
+        </div>
+      </div>
+
+      <div class="kpi-card card-blue">
+        <div class="kpi-icon-wrap">
+          <ion-icon name="people-outline"></ion-icon>
+        </div>
+        <div>
+          <div class="kpi-val">{{ kpis.pacientes_activos }}</div>
+          <div class="kpi-lbl">Pacientes Activos</div>
+        </div>
+      </div>
+
+      <div class="kpi-card card-rose">
+        <div class="kpi-icon-wrap">
+          <ion-icon name="document-text-outline"></ion-icon>
+        </div>
+        <div>
+          <div class="kpi-val">{{ kpis.recetas_emitidas }}</div>
+          <div class="kpi-lbl">Recetas Emitidas</div>
+        </div>
+      </div>
+
+      <div class="kpi-card card-amber">
+        <div class="kpi-icon-wrap">
+          <ion-icon name="person-add-outline"></ion-icon>
+        </div>
+        <div>
+          <div class="kpi-val">{{ kpis.nuevos_registros }}</div>
+          <div class="kpi-lbl">Nuevos Registros</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layout Central: Sala de Espera + Gráfico de Afluencia y Acciones Rápidas -->
+    <div class="dashboard-main-layout">
+      <!-- Columna Izquierda: Monitor de Sala de Espera -->
+      <div class="sf-card waiting-room-card">
+        <div class="card-head">
+          <div class="title-with-badge">
+            <h2>Horario y Sala de Espera Activa</h2>
+            <span class="count-tag">{{ waitingPatients.length }} Pacientes</span>
+          </div>
+          <div class="filter-box">
+            <select class="sf-select filter-select" [(ngModel)]="statusFilter">
+              <option value="todos">Todos los estatus</option>
+              <option value="en_espera">En Espera</option>
+              <option value="en_consulta">En Consulta</option>
+              <option value="atendido">Atendido</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="sf-table">
+            <thead>
+              <tr>
+                <th>Folio / Hora</th>
+                <th>Paciente</th>
+                <th>Médico Asignado</th>
+                <th>Estatus</th>
+                <th>Acción Rápida</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of filteredWaitingPatients" [class.highlight-row]="p.estado_atencion === 'en_consulta'">
+                <td>
+                  <div class="patient-id">{{ p.folio }}</div>
+                  <div class="arrival-time">{{ p.hora_llegada || '10:00 AM' }}</div>
+                </td>
+                <td>
+                  <div class="patient-name-link" (click)="openExpediente(p.id)">
+                    {{ p.nombre_completo }}
+                  </div>
+                  <div *ngIf="p.alerta_alergia" class="mini-alert-pill">
+                    ⚠️ {{ p.alerta_alergia }}
+                  </div>
+                </td>
+                <td>
+                  <span class="doctor-badge">{{ p.doctor_asignado || 'Dr. Ricardo Ramírez' }}</span>
+                </td>
+                <td>
+                  <span class="badge-status" [ngClass]="p.estado_atencion">
+                    {{ formatStatus(p.estado_atencion) }}
+                  </span>
+                </td>
+                <td>
+                  <div class="status-action-btns">
+                    <button *ngIf="p.estado_atencion === 'en_espera'" class="btn-call-consult" (click)="changeStatus(p.id, 'en_consulta')" title="Llamar a Consulta">
+                      <ion-icon name="megaphone-outline"></ion-icon>
+                      <span>Llamar</span>
+                    </button>
+                    <button *ngIf="p.estado_atencion === 'en_consulta'" class="btn-finish-consult" (click)="goToConsultation(p.id)" title="Atender Consulta">
+                      <ion-icon name="medkit-outline"></ion-icon>
+                      <span>Atender</span>
+                    </button>
+                    <button *ngIf="p.estado_atencion === 'atendido'" class="btn-view-done" (click)="openExpediente(p.id)" title="Ver Historial">
+                      <ion-icon name="eye-outline"></ion-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Tendencia de Afluencia & Acciones Rápidas -->
+      <div class="dashboard-sidebar-widgets">
+        <!-- Acciones Rápidas (Quick Action de Página 4) -->
+        <div class="sf-card quick-actions-card">
+          <h3 class="widget-title">Acciones Inmediatas</h3>
+          <div class="quick-buttons-row">
+            <button class="quick-act-btn btn-new-consult" routerLink="/consulta">
+              <ion-icon name="add-circle"></ion-icon>
+              <span>Nueva Consulta</span>
+            </button>
+
+            <button class="quick-act-btn btn-open-record" routerLink="/expediente">
+              <ion-icon name="folder-open"></ion-icon>
+              <span>Expediente</span>
+            </button>
+
+            <button class="quick-act-btn btn-fast-rx" (click)="printBlankRecipe()" title="Imprimir o descargar plantilla en blanco oficial">
+              <ion-icon name="document-text"></ion-icon>
+              <span>Receta en Blanco</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Gráfica de Signos Vitales y Visitas de Pacientes -->
+        <div class="sf-card trend-chart-card">
+          <div class="chart-header">
+            <h3 class="widget-title">Afluencia y Tendencia Semanal</h3>
+            <div class="chart-legend">
+              <span class="legend-dot dot-med"></span> Med. General
+              <span class="legend-dot dot-psico"></span> Psicología
+            </div>
+          </div>
+
+          <div class="chart-container">
+            <!-- Representación Gráfica SVG de Alta Resolución -->
+            <svg viewBox="0 0 450 180" class="svg-trend-chart">
+              <defs>
+                <linearGradient id="gradGeneral" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0e7490" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="#0e7490" stop-opacity="0.0"/>
+                </linearGradient>
+                <linearGradient id="gradPsico" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#be185d" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#be185d" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Grid horizontal -->
+              <line x1="30" y1="30" x2="430" y2="30" stroke="#f1f5f9" stroke-width="1.5" />
+              <line x1="30" y1="70" x2="430" y2="70" stroke="#f1f5f9" stroke-width="1.5" />
+              <line x1="30" y1="110" x2="430" y2="110" stroke="#f1f5f9" stroke-width="1.5" />
+              <line x1="30" y1="150" x2="430" y2="150" stroke="#cbd5e1" stroke-width="1.5" />
+
+              <!-- Ejes Y -->
+              <text x="15" y="34" font-size="9" fill="#94a3b8">60</text>
+              <text x="15" y="74" font-size="9" fill="#94a3b8">40</text>
+              <text x="15" y="114" font-size="9" fill="#94a3b8">20</text>
+              <text x="15" y="154" font-size="9" fill="#94a3b8">0</text>
+
+              <!-- Área y Curva Medicina General -->
+              <path d="M 40 120 Q 80 100 120 85 T 200 65 T 280 40 T 360 55 T 420 35 L 420 150 L 40 150 Z" fill="url(#gradGeneral)" />
+              <path d="M 40 120 Q 80 100 120 85 T 200 65 T 280 40 T 360 55 T 420 35" fill="none" stroke="#0e7490" stroke-width="3" />
+
+              <!-- Área y Curva Psicología -->
+              <path d="M 40 135 Q 80 125 120 115 T 200 100 T 280 90 T 360 80 T 420 75 L 420 150 L 40 150 Z" fill="url(#gradPsico)" />
+              <path d="M 40 135 Q 80 125 120 115 T 200 100 T 280 90 T 360 80 T 420 75" fill="none" stroke="#be185d" stroke-width="2.5" stroke-dasharray="4,2" />
+
+              <!-- Puntos de datos interactivos -->
+              <circle cx="420" cy="35" r="4.5" fill="#0e7490" stroke="#ffffff" stroke-width="2" />
+              <circle cx="420" cy="75" r="4.5" fill="#be185d" stroke="#ffffff" stroke-width="2" />
+
+              <!-- Ejes X -->
+              <text x="35" y="168" font-size="9.5" fill="#64748b">Ene</text>
+              <text x="95" y="168" font-size="9.5" fill="#64748b">Mar</text>
+              <text x="165" y="168" font-size="9.5" fill="#64748b">May</text>
+              <text x="235" y="168" font-size="9.5" fill="#64748b">Jul</text>
+              <text x="305" y="168" font-size="9.5" fill="#64748b">Sep</text>
+              <text x="385" y="168" font-size="9.5" fill="#64748b">Nov</text>
+            </svg>
+          </div>
+          <div class="chart-footer-note">
+            Promedio de afluencia mensual en aumento (+18.4% vs periodo anterior).
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-content>

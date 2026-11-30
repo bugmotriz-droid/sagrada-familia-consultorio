@@ -1,0 +1,256 @@
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { ApiService } from '../services/api.service';
+
+@Component({
+  selector: 'app-recepcion',
+  templateUrl: './recepcion.page.html',
+  styleUrls: ['./recepcion.page.scss'],
+  standalone: false
+})
+export class RecepcionPage implements OnInit {
+  saving = false;
+
+  newPatient = {
+    nombre_completo: '',
+    telefono: '',
+    fecha_nacimiento: '',
+    edad: 30,
+    sexo: 'Femenino',
+    antecedentes: '',
+    doctor_asignado: 'Dr. Ricardo Ramírez García'
+  };
+
+  selectedAllergies: string[] = ['Penicilina'];
+  newAllergyInput = '';
+
+  selectedDoctorId = 1;
+
+  weekDays = [
+    { code: 'Lu', num: 23, active: false },
+    { code: 'Ma', num: 24, active: false },
+    { code: 'Mi', num: 25, active: false },
+    { code: 'Ju', num: 26, active: true },
+    { code: 'Vi', num: 27, active: false },
+    { code: 'Sá', num: 28, active: false }
+  ];
+
+  appointmentsList: any[] = [];
+
+  constructor(private api: ApiService, private router: Router) {}
+
+  ngOnInit() {
+    this.loadAppointments();
+  }
+
+  loadAppointments() {
+    this.api.getAppointments(this.selectedDoctorId).subscribe({
+      next: (res) => {
+        this.appointmentsList = res;
+      }
+    });
+  }
+
+  get currentSlots() {
+    const fixedHours = [
+      { hora: '09:30 AM' },
+      { hora: '10:15 AM' },
+      { hora: '11:00 AM' },
+      { hora: '11:30 AM' },
+      { hora: '12:00 PM' },
+      { hora: '01:00 PM' },
+      { hora: '04:30 PM' }
+    ];
+
+    return fixedHours.map(fh => {
+      const appt = this.appointmentsList.find(a => a.hora === fh.hora);
+      if (appt) {
+        return {
+          id: appt.id,
+          hora: fh.hora,
+          patient_name: appt.patient_name,
+          motivo: appt.motivo,
+          estado: appt.estado
+        };
+      }
+      return {
+        id: null,
+        hora: fh.hora,
+        patient_name: null,
+        motivo: null,
+        estado: 'disponible'
+      };
+    });
+  }
+
+  selectDoctor(docId: number) {
+    this.selectedDoctorId = docId;
+    this.loadAppointments();
+  }
+
+  selectDay(day: any) {
+    this.weekDays.forEach(d => d.active = false);
+    day.active = true;
+  }
+
+  addAllergy() {
+    if (this.newAllergyInput.trim()) {
+      this.selectedAllergies.push(this.newAllergyInput.trim());
+      this.newAllergyInput = '';
+    }
+  }
+
+  quickAddAllergy(name: string) {
+    if (!this.selectedAllergies.includes(name)) {
+      this.selectedAllergies.push(name);
+    }
+  }
+
+  removeAllergy(index: number) {
+    this.selectedAllergies.splice(index, 1);
+  }
+
+  calcAge() {
+    if (this.newPatient.fecha_nacimiento) {
+      const birth = new Date(this.newPatient.fecha_nacimiento);
+      const diff = Date.now() - birth.getTime();
+      const ageDate = new Date(diff);
+      this.newPatient.edad = Math.abs(ageDate.getUTCFullYear() - 1970);
+    }
+  }
+
+  cleanForm() {
+    this.newPatient = {
+      nombre_completo: '',
+      telefono: '',
+      fecha_nacimiento: '',
+      edad: 30,
+      sexo: 'Femenino',
+      antecedentes: '',
+      doctor_asignado: this.selectedDoctorId === 1 ? 'Dr. Ricardo Ramírez García' : 'Dra. Norma Angelina Cortina García'
+    };
+    this.selectedAllergies = [];
+  }
+
+  savePatient() {
+    if (!this.newPatient.nombre_completo || !this.newPatient.telefono) {
+      alert('Por favor ingrese nombre y teléfono del paciente.');
+      return;
+    }
+    this.saving = true;
+
+    const payload = {
+      nombre_completo: this.newPatient.nombre_completo,
+      telefono: this.newPatient.telefono,
+      fecha_nacimiento: this.newPatient.fecha_nacimiento || '1995-01-01',
+      edad: this.newPatient.edad || 30,
+      sexo: this.newPatient.sexo,
+      tipo_sangre: 'O+',
+      alergias: this.selectedAllergies.join(', ') || 'Ninguna conocida',
+      antecedentes: this.newPatient.antecedentes,
+      doctor_asignado: this.selectedDoctorId === 1 ? 'Dr. Ricardo Ramírez García' : 'Dra. Norma Angelina Cortina García'
+    };
+
+    this.api.createPatient(payload).subscribe({
+      next: (res) => {
+        this.saving = false;
+        alert(`Paciente registrado con éxito. Folio Asignado: ${res.folio}`);
+        this.cleanForm();
+        this.router.navigate(['/expediente'], { queryParams: { patientId: res.id } });
+      },
+      error: (err) => {
+        this.saving = false;
+        alert('Error al registrar paciente: ' + (err.error?.detail || err.message));
+      }
+    });
+  }
+
+  sendWhatsAppConfirm(appointmentId: number) {
+    this.api.getAppointmentWhatsApp(appointmentId).subscribe({
+      next: (res) => {
+        window.open(res.whatsapp_url, '_blank');
+      }
+    });
+  }
+
+  openQuickBook(hora: string) {
+    const nombre = prompt(`Agendar cita para las ${hora}. Ingrese el Nombre del Paciente:`);
+    if (!nombre) return;
+    const tel = prompt('Ingrese Teléfono / WhatsApp del Paciente:') || '2281234567';
+
+    const docName = this.selectedDoctorId === 1 ? 'Dr. Ricardo Ramírez García' : 'Dra. Norma Angelina Cortina García';
+    const spec = this.selectedDoctorId === 1 ? 'Medicina General y Naturista' : 'Psicología Clínica';
+
+    const payload = {
+      patient_name: nombre,
+      patient_phone: tel,
+      doctor_id: this.selectedDoctorId,
+      doctor_name: docName,
+      specialty: spec,
+      fecha: '2026-11-26',
+      hora: hora,
+      motivo: 'Consulta de control y revisión',
+      origen: 'recepcion'
+    };
+
+    this.api.createAppointment(payload).subscribe({
+      next: (res) => {
+        this.loadAppointments();
+        this.sendWhatsAppConfirm(res.id);
+      }
+    });
+  }
+
+  openScheduleModal() {
+    this.openQuickBook('11:00 AM');
+  }
+
+  // Configuración de Tarifas de Consulta
+  showSettingsModal = false;
+  clinicSettings = {
+    precio_consulta_general: '',
+    precio_consulta_psicologia: '',
+    mostrar_precios_portal: '0'
+  };
+  savingSettings = false;
+
+  openSettingsModal() {
+    this.api.getClinicSettings().subscribe({
+      next: (res) => {
+        this.clinicSettings = {
+          precio_consulta_general: res.precio_consulta_general || '',
+          precio_consulta_psicologia: res.precio_consulta_psicologia || '',
+          mostrar_precios_portal: res.mostrar_precios_portal || '0'
+        };
+        this.showSettingsModal = true;
+      },
+      error: () => {
+        this.showSettingsModal = true;
+      }
+    });
+  }
+
+  saveSettings() {
+    this.savingSettings = true;
+    this.api.updateClinicSettings(this.clinicSettings).subscribe({
+      next: () => {
+        this.savingSettings = false;
+        this.showSettingsModal = false;
+        alert('Tarifas de consulta actualizadas exitosamente');
+      },
+      error: (err) => {
+        this.savingSettings = false;
+        alert('Error al guardar configuración: ' + (err.error?.detail || err.message));
+      }
+    });
+  }
+
+  formatSlotState(st: string): string {
+    switch (st) {
+      case 'confirmada': return 'Confirmada';
+      case 'pendiente_whatsapp': return 'Pendiente WhatsApp';
+      case 'disponible': return 'Disponible';
+      default: return st;
+    }
+  }
+}

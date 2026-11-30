@@ -1,0 +1,76 @@
+<ion-app>
+  <!-- Barra de Navegación Principal Institucional Sagrada Familia -->
+  <ion-header class="clinic-header" *ngIf="showNav">
+    <ion-toolbar color="light">
+      <div class="sf-navbar-inner">
+        <!-- Brand & Logo -->
+        <div class="sf-brand" routerLink="/dashboard">
+          <div class="sf-logo-badge">
+            <span class="sf-logo-cross">✚</span>
+          </div>
+          <div>
+            <div class="sf-brand-title">SA<span class="cross-t">+</span>RADA FAMILIA</div>
+            <div class="sf-brand-subtitle">Centro Médico Integral • Coatepec</div>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <div class="sf-nav-links">
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('dashboard')" routerLink="/dashboard">
+            <ion-icon name="grid-outline"></ion-icon>
+            <span>Dashboard</span>
+          </button>
+          
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('expediente')" routerLink="/expediente">
+            <ion-icon name="folder-open-outline"></ion-icon>
+            <span>Expediente</span>
+          </button>
+
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('consulta')" routerLink="/consulta">
+            <ion-icon name="medkit-outline"></ion-icon>
+            <span>Nueva Consulta</span>
+          </button>
+
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('recepcion')" routerLink="/recepcion">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>Citas / Recepción</span>
+          </button>
+
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('farmacia')" routerLink="/farmacia">
+            <ion-icon name="bandage-outline"></ion-icon>
+            <span>Farmacia</span>
+          </button>
+
+          <button class="nav-item-btn portal-btn" routerLink="/portal" target="_blank">
+            <ion-icon name="globe-outline"></ion-icon>
+            <span>Portal Pacientes</span>
+          </button>
+        </div>
+
+        <!-- Current User Role & Logout -->
+        <div class="sf-user-box" *ngIf="currentUser">
+          <div class="user-info text-end">
+            <div class="user-name">{{ currentUser.full_name }}</div>
+            <span class="user-role-badge" [ngClass]="currentUser.role">
+              {{ getRoleLabel(currentUser.role) }}
+            </span>
+          </div>
+          <button class="sf-logout-btn" (click)="logout()" title="Cerrar sesión">
+            <ion-icon name="log-out-outline"></ion-icon>
+          </button>
+        </div>
+
+        <div *ngIf="!currentUser">
+          <button class="nav-item-btn active" routerLink="/login">
+            <ion-icon name="log-in-outline"></ion-icon>
+            <span>Iniciar Sesión</span>
+          </button>
+        </div>
+      </div>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content>
+    <ion-router-outlet></ion-router-outlet>
+  </ion-content>
+</ion-app>

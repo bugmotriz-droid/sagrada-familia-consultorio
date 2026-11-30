@@ -1,0 +1,172 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ApiService {
+  public get apiUrl(): string {
+    return environment.apiUrl;
+  }
+
+  constructor(private http: HttpClient) {}
+
+  // Dashboard
+  getKPIs(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/dashboard/kpis`);
+  }
+
+  getWaitingRoom(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/dashboard/waiting-room`);
+  }
+
+  updatePatientStatus(patientId: number, estado: string): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/dashboard/patients/${patientId}/status`, { estado_atencion: estado });
+  }
+
+  getTrends(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/dashboard/trends`);
+  }
+
+  // Pacientes & Expediente
+  getPatients(query: string = ''): Observable<any[]> {
+    const q = query ? `?query=${encodeURIComponent(query)}` : '';
+    return this.http.get<any[]>(`${this.apiUrl}/patients${q}`);
+  }
+
+  getPatientDetail(id: number, role: string = '', username: string = ''): Observable<any> {
+    const params: string[] = [];
+    if (role) params.push(`role=${encodeURIComponent(role)}`);
+    if (username) params.push(`username=${encodeURIComponent(username)}`);
+    const qs = params.length ? `?${params.join('&')}` : '';
+    return this.http.get(`${this.apiUrl}/patients/${id}${qs}`);
+  }
+
+  createPatient(patient: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/patients`, patient);
+  }
+
+  recordVitalSigns(patientId: number, vs: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/patients/${patientId}/vital-signs`, vs);
+  }
+
+  // Consultas, CIE-10 y Medicamentos
+  searchCIE10(query: string = ''): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/cie10?q=${encodeURIComponent(query)}`);
+  }
+
+  searchMedications(query: string = ''): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/medications/search?q=${encodeURIComponent(query)}`);
+  }
+
+  createConsultation(data: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/consultations`, data);
+  }
+
+  // Recetas & Descarga PDF (ReportLab)
+  getPrescriptions(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/prescriptions`);
+  }
+
+  getPrescription(id: number): Observable<any> {
+    return this.http.get(`${this.apiUrl}/prescriptions/${id}`);
+  }
+
+  getPrescriptionPrintUrl(id: number): string {
+    return `${this.apiUrl}/prescriptions/${id}/print-html`;
+  }
+
+  getPrescriptionPdfUrl(id: number): string {
+    return `${this.apiUrl}/prescriptions/${id}/pdf`;
+  }
+
+  getBlankPrescriptionHtmlUrl(): string {
+    return `${this.apiUrl}/prescriptions/template/blank-html`;
+  }
+
+  getBlankPrescriptionPdfUrl(): string {
+    return `${this.apiUrl}/prescriptions/template/blank-pdf`;
+  }
+
+  getPrescriptionWhatsApp(id: number): Observable<any> {
+    return this.http.get(`${this.apiUrl}/prescriptions/${id}/whatsapp-link`);
+  }
+
+  getAuditLogs(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/audit/logs`);
+  }
+
+  // Agenda de citas
+  getAppointments(doctorId?: number, fecha?: string): Observable<any[]> {
+    let params: string[] = [];
+    if (doctorId) params.push(`doctor_id=${doctorId}`);
+    if (fecha) params.push(`fecha=${encodeURIComponent(fecha)}`);
+    const qs = params.length ? `?${params.join('&')}` : '';
+    return this.http.get<any[]>(`${this.apiUrl}/appointments${qs}`);
+  }
+
+  createAppointment(data: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/appointments`, data);
+  }
+
+  updateAppointmentStatus(id: number, estado: string): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/appointments/${id}/status?estado=${estado}`, {});
+  }
+
+  getAppointmentWhatsApp(id: number): Observable<any> {
+    return this.http.get(`${this.apiUrl}/appointments/${id}/whatsapp-confirmation`);
+  }
+
+  // Farmacia
+  getPharmacyStock(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/pharmacy/stock`);
+  }
+
+  dispensePrescription(id: number): Observable<any> {
+    return this.http.post(`${this.apiUrl}/pharmacy/dispense/${id}`, {});
+  }
+
+  // Portal de pacientes
+  getPortalDoctors(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/portal/doctors`);
+  }
+
+  getClinicSettings(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/config/settings`);
+  }
+
+  updateClinicSettings(settings: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/config/settings`, settings);
+  }
+
+  getPortalSlots(doctorId: number, fecha: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/portal/available-slots?doctor_id=${doctorId}&fecha=${fecha}`);
+  }
+
+  bookPortalAppointment(data: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/portal/book-appointment`, data);
+  }
+
+  // Importador y Analizador de Recetas Word (.docx y texto)
+  parseWordFile(file: File): Observable<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post(`${this.apiUrl}/prescriptions/parse-word-file`, formData);
+  }
+
+  parseWordText(rawText: string, doctorId: number = 1): Observable<any> {
+    return this.http.post(`${this.apiUrl}/prescriptions/parse-word-text`, { raw_text: rawText, doctor_id: doctorId });
+  }
+
+  importWordFile(file: File): Observable<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post(`${this.apiUrl}/prescriptions/import-word-file`, formData);
+  }
+
+  importWordText(rawText: string, doctorId: number = 1): Observable<any> {
+    return this.http.post(`${this.apiUrl}/prescriptions/import-word-text`, { raw_text: rawText, doctor_id: doctorId });
+  }
+}

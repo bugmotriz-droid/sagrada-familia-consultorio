@@ -1,0 +1,123 @@
+<ion-content class="farmacia-content">
+  <div class="sf-container">
+    <div class="farmacia-header">
+      <div>
+        <h1 class="page-title">Farmacia Integral y Dispensario</h1>
+        <p class="page-subtitle">Surtido de recetas emitidas en consultorio, control de inventario y dispensación ligada al paciente</p>
+      </div>
+
+      <div class="header-pills">
+        <span class="badge-pill badge-farma">Dispensario Sagrada Familia</span>
+      </div>
+    </div>
+
+    <!-- Toggle Pestañas: Recetas por Surtir vs Inventario Stock -->
+    <div class="farmacia-tabs-bar">
+      <button class="f-tab-btn" [class.active]="activeTab === 'recetas'" (click)="activeTab = 'recetas'">
+        <ion-icon name="receipt-outline"></ion-icon>
+        <span>Recetas por Surtir ({{ pendingPrescriptions.length }})</span>
+      </button>
+
+      <button class="f-tab-btn" [class.active]="activeTab === 'inventario'" (click)="activeTab = 'inventario'">
+        <ion-icon name="cube-outline"></ion-icon>
+        <span>Inventario y Stock de Medicamentos</span>
+      </button>
+    </div>
+
+    <!-- PESTAÑA 1: RECETAS POR SURTIR -->
+    <div *ngIf="activeTab === 'recetas'" class="prescriptions-dispense-section">
+      <div class="prescriptions-grid">
+        <div *ngFor="let rx of prescriptions" class="sf-card rx-card" [class.done-card]="rx.estado_dispensario === 'surtida_total'">
+          <div class="rx-header-top">
+            <div>
+              <span class="folio-badge">{{ rx.folio_receta }}</span>
+              <span class="date-badge">{{ rx.fecha }}</span>
+            </div>
+            <span class="dispense-badge" [ngClass]="rx.estado_dispensario">
+              {{ rx.estado_dispensario === 'surtida_total' ? 'Surtida en Dispensario' : 'Pendiente de Surtir' }}
+            </span>
+          </div>
+
+          <div class="rx-patient-info">
+            <div class="pt-name"><b>Paciente:</b> {{ rx.paciente_nombre }} <span class="pt-f">({{ rx.paciente_folio }})</span></div>
+            <div class="pt-tel">WhatsApp: {{ rx.paciente_telefono }}</div>
+            <div class="doc-sub">Prescrito por: <b>{{ rx.doctor_name }}</b></div>
+          </div>
+
+          <div class="rx-items-box">
+            <div class="box-title">Medicamentos a Dispensar:</div>
+            <div *ngFor="let m of rx.medicamentos; let i = index" class="rx-med-row">
+              <span class="num">{{ i + 1 }}.</span>
+              <div class="med-text">
+                <b>{{ m.farmaco }}</b> - {{ m.presentacion }}
+                <div class="med-dose">Dosis: {{ m.dosis }} ({{ m.frecuencia }} x {{ m.duracion }})</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rx-card-actions">
+            <a [href]="api.getPrescriptionPrintUrl(rx.id)" target="_blank" class="btn-view-rx">
+              <ion-icon name="eye-outline"></ion-icon>
+              <span>Ver Formato Oficial</span>
+            </a>
+
+            <button 
+              *ngIf="rx.estado_dispensario !== 'surtida_total'"
+              (click)="dispense(rx.id)"
+              class="btn-dispense-action"
+            >
+              <ion-icon name="checkmark-done-circle-outline"></ion-icon>
+              <span>Surtir Medicamentos</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 2: INVENTARIO DE FARMACIA -->
+    <div *ngIf="activeTab === 'inventario'" class="sf-card inventory-section">
+      <div class="inv-head">
+        <h3>Existencias de Medicamentos en Farmacia</h3>
+        <span class="stock-total-badge">{{ stockList.length }} Productos en Catálogo</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="sf-table">
+          <thead>
+            <tr>
+              <th>Medicamento / Fármaco</th>
+              <th>Sustancia Activa</th>
+              <th>Presentación</th>
+              <th>Stock Actual</th>
+              <th>Precio Unitario</th>
+              <th>Lote / Caducidad</th>
+              <th>Estatus</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let s of stockList">
+              <td><b>{{ s.nombre }}</b></td>
+              <td>{{ s.sustancia_activa || '-' }}</td>
+              <td>{{ s.presentacion }}</td>
+              <td>
+                <span class="stock-num" [class.low-stock]="s.stock_actual <= s.stock_minimo">
+                  {{ s.stock_actual }} unidades
+                </span>
+              </td>
+              <td><b>${{ s.precio_unitario }} MXN</b></td>
+              <td>
+                <div class="lot-text">{{ s.lote || 'L-2026-X' }}</div>
+                <div class="cad-text">{{ s.fecha_caducidad }}</div>
+              </td>
+              <td>
+                <span class="badge-pill" [ngClass]="s.stock_actual > s.stock_minimo ? 'badge-lab' : 'badge-farma'">
+                  {{ s.stock_actual > s.stock_minimo ? 'Stock Adecuado' : 'Reabastecer' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</ion-content>

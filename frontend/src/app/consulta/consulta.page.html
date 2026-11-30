@@ -1,0 +1,379 @@
+<ion-content class="consulta-content">
+  <div class="sf-container-fluid">
+    <!-- Top Action Bar -->
+    <div class="consulta-top-bar">
+      <div class="patient-title-group">
+        <h2>Consulta Médica: <b>{{ patient?.nombre_completo || 'Paciente Seleccionado' }}</b></h2>
+        <span class="folio-tag">Folio: {{ patient?.folio || 'SF-10482' }}</span>
+        <span *ngIf="patient?.alerta_alergia" class="allergy-flag">⚠️ {{ patient?.alerta_alergia }}</span>
+      </div>
+
+      <div class="top-action-buttons">
+        <button class="btn-action btn-word-head" (click)="toggleWordModal()">
+          <ion-icon name="document-text-outline"></ion-icon>
+          <span>Alimentar desde Word</span>
+        </button>
+
+        <button class="btn-action btn-print-head" (click)="printDirect()">
+          <ion-icon name="print-outline"></ion-icon>
+          <span>Imprimir (1-Clic)</span>
+        </button>
+
+        <button class="btn-action btn-pdf-head" (click)="downloadPdf()">
+          <ion-icon name="download-outline"></ion-icon>
+          <span>Descargar PDF</span>
+        </button>
+
+        <button class="btn-action btn-whatsapp-head" (click)="shareWhatsApp()">
+          <ion-icon name="logo-whatsapp"></ion-icon>
+          <span>WhatsApp</span>
+        </button>
+
+        <button class="btn-action btn-save-head" (click)="saveConsultation()" [disabled]="saving">
+          <ion-icon name="save-outline"></ion-icon>
+          <span>{{ saving ? 'Guardando...' : 'Guardar Consulta' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL EXPANDIBLE: ALIMENTADOR INTELIGENTE DE RECETAS WORD -->
+    <div *ngIf="showWordModal" class="sf-card word-feeder-panel">
+      <div class="word-panel-header">
+        <div class="title-with-icon">
+          <div class="word-badge-icon">
+            <ion-icon name="document-text"></ion-icon>
+          </div>
+          <div>
+            <h3 style="margin: 0; color: #1e40af; font-size: 1.15rem; font-weight: 700;">Alimentador Inteligente de Recetas desde Word</h3>
+            <p style="margin: 3px 0 0; color: #64748b; font-size: 0.85rem;">Sube un archivo <b>.docx</b> o pega el texto copiado de tu Word para rellenar este expediente automáticamente.</p>
+          </div>
+        </div>
+        <button class="btn-close-word-panel" (click)="toggleWordModal()">✕ Cerrar</button>
+      </div>
+
+      <!-- Segmento de pestañas -->
+      <div class="word-tabs-container">
+        <button class="word-tab-btn" [class.active]="wordTab === 'file'" (click)="wordTab = 'file'">
+          <ion-icon name="cloud-upload-outline"></ion-icon>
+          <span>1. Subir Archivo Word (.docx)</span>
+        </button>
+        <button class="word-tab-btn" [class.active]="wordTab === 'text'" (click)="wordTab = 'text'">
+          <ion-icon name="clipboard-outline"></ion-icon>
+          <span>2. Copiar y Pegar Texto de Word</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Carga de Archivo .docx -->
+      <div *ngIf="wordTab === 'file'" class="word-tab-body">
+        <div class="word-dropzone" (click)="wordFileInput.click()">
+          <ion-icon name="cloud-upload-outline" class="dropzone-icon"></ion-icon>
+          <div *ngIf="!selectedWordFile">
+            <b style="color: #1e293b; font-size: 0.95rem;">Haz clic aquí para seleccionar tu receta de Word (.docx)</b>
+            <p style="margin: 4px 0 0; color: #64748b; font-size: 0.82rem;">Formatos soportados: Microsoft Word (.docx)</p>
+          </div>
+          <div *ngIf="selectedWordFile" class="file-selected-badge">
+            <ion-icon name="document-attach-outline"></ion-icon>
+            <span class="file-name"><b>{{ selectedWordFile.name }}</b></span>
+            <span class="file-size">({{ (selectedWordFile.size / 1024).toFixed(1) }} KB)</span>
+          </div>
+          <input #wordFileInput type="file" accept=".docx" (change)="onFileSelected($event)" style="display: none;" />
+        </div>
+
+        <div class="word-action-footer" *ngIf="selectedWordFile">
+          <button class="btn-word-action btn-fill-form" (click)="processWordFile(false)" [disabled]="loadingWord">
+            <ion-icon name="sparkles"></ion-icon>
+            <span>{{ loadingWord ? 'Analizando...' : 'Rellenar Consulta con estos Datos' }}</span>
+          </button>
+          <button class="btn-word-action btn-direct-save" (click)="processWordFile(true)" [disabled]="loadingWord">
+            <ion-icon name="save-outline"></ion-icon>
+            <span>Guardar Directo como Receta Oficial</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Pegar Texto Libre -->
+      <div *ngIf="wordTab === 'text'" class="word-tab-body">
+        <label class="sf-label" style="font-weight: 600; color: #1e293b;">Pega aquí el texto copiado de tu documento Word:</label>
+        <textarea [(ngModel)]="pastedWordText" rows="5" class="sf-textarea word-textarea-box" placeholder="Pega aquí el texto copiado... Ejemplo:
+Paciente: María Hernández González
+Fecha: 25/11/2026
+Diagnóstico: Faringitis aguda (J06.9)
+1. Amoxicilina 500mg - 1 tableta cada 8 horas por 7 días
+2. Ibuprofeno 400mg - 1 cápsula cada 8 horas por 3 días
+Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textarea>
+
+        <div class="word-action-footer">
+          <button class="btn-word-action btn-fill-form" (click)="processWordText(false)" [disabled]="loadingWord || !pastedWordText.trim()">
+            <ion-icon name="sparkles"></ion-icon>
+            <span>{{ loadingWord ? 'Analizando...' : 'Analizar y Rellenar Consulta' }}</span>
+          </button>
+          <button class="btn-word-action btn-direct-save" (click)="processWordText(true)" [disabled]="loadingWord || !pastedWordText.trim()">
+            <ion-icon name="save-outline"></ion-icon>
+            <span>Guardar Directo como Receta Oficial</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Banner de Éxito / Feedback -->
+      <div *ngIf="wordFeedback" class="word-feedback-banner">
+        <ion-icon name="checkmark-circle"></ion-icon>
+        <span>{{ wordFeedback }}</span>
+      </div>
+    </div>
+
+    <!-- Dual Layout: Formulario a la Izquierda, Receta Oficial Sagrada Familia a la Derecha -->
+    <div class="consulta-dual-grid">
+      <!-- PANEL IZQUIERDO: FORMULARIO DE CONSULTA -->
+      <div class="sf-card form-left-card">
+        <div class="form-section-title">
+          <ion-icon name="clipboard-outline"></ion-icon>
+          <span>Formulario de Consulta Clínica</span>
+        </div>
+
+        <!-- Paciente Info rápida -->
+        <div class="patient-quick-badge-grid">
+          <div><span class="lbl">Edad:</span> <b>{{ patient?.edad || 42 }} años</b></div>
+          <div><span class="lbl">Sexo:</span> <b>{{ patient?.sexo || 'Masculino' }}</b></div>
+          <div><span class="lbl">Tipo:</span> <b>{{ patient?.tipo_sangre || 'O+' }}</b></div>
+          <div><span class="lbl">Alergias:</span> <b class="text-danger">{{ patient?.alergias || 'Penicilina' }}</b></div>
+        </div>
+
+        <!-- Motivo de Consulta -->
+        <div class="sf-input-group">
+          <label class="sf-label">Motivo de Consulta y Padecimiento Actual</label>
+          <textarea [(ngModel)]="motivo" rows="2" class="sf-textarea" placeholder="ej. Control de hipertensión y revisión de dolor de garganta..."></textarea>
+        </div>
+
+        <!-- Signos Vitales Rápidos -->
+        <div class="vitals-subform">
+          <label class="sf-label">Signos Vitales del Día</label>
+          <div class="vitals-row">
+            <div>
+              <span class="sub-lbl">T/A Sistólica</span>
+              <input type="number" [(ngModel)]="vitals.ta_sistolica" class="sf-input mini-input" placeholder="120">
+            </div>
+            <div>
+              <span class="sub-lbl">T/A Diastólica</span>
+              <input type="number" [(ngModel)]="vitals.ta_diastolica" class="sf-input mini-input" placeholder="80">
+            </div>
+            <div>
+              <span class="sub-lbl">Glucosa (mg/dL)</span>
+              <input type="number" [(ngModel)]="vitals.glucosa" class="sf-input mini-input" placeholder="95">
+            </div>
+            <div>
+              <span class="sub-lbl">Peso (kg)</span>
+              <input type="number" step="0.1" [(ngModel)]="vitals.peso" class="sf-input mini-input" placeholder="78.5">
+            </div>
+            <div>
+              <span class="sub-lbl">Talla (m)</span>
+              <input type="number" step="0.01" [(ngModel)]="vitals.talla" class="sf-input mini-input" placeholder="1.75">
+            </div>
+          </div>
+        </div>
+
+        <!-- Diagnóstico CIE-10 Inteligente -->
+        <div class="sf-input-group cie10-search-box">
+          <label class="sf-label">Diagnóstico CIE-10 (Catálogo Oficial)</label>
+          <div class="cie10-inputs-row">
+            <input type="text" [(ngModel)]="diagnostico_codigo" class="sf-input code-input" placeholder="Clave CIE-10 (ej. J06.9)">
+            <input 
+              type="text" 
+              [(ngModel)]="diagnostico_desc" 
+              (input)="searchCie10()"
+              class="sf-input desc-input" 
+              placeholder="Descripción del diagnóstico (ej. Infección respiratoria aguda...)"
+            >
+          </div>
+
+          <!-- Sugerencias desplegables de CIE-10 -->
+          <div *ngIf="cie10Suggestions.length > 0" class="cie10-dropdown">
+            <div *ngFor="let s of cie10Suggestions" (click)="selectCie10(s)" class="cie10-item">
+              <span class="s-code">{{ s.codigo }}</span>
+              <span class="s-desc">{{ s.descripcion }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notas de Exploración y Plan -->
+        <div class="sf-input-group">
+          <label class="sf-label">Exploración Física y Notas Clínicas</label>
+          <textarea [(ngModel)]="notas_clinicas" rows="2" class="sf-textarea" placeholder="Hallazgos físicos, auscultación cardiopulmonar, reflejos..."></textarea>
+        </div>
+
+        <!-- Prescripción de Medicamentos Dinámica -->
+        <div class="prescriptions-manager">
+          <div class="manager-head">
+            <label class="sf-label">Prescripción de Medicamentos</label>
+            <button class="btn-add-med" (click)="addMedication()">
+              <ion-icon name="add-circle"></ion-icon>
+              <span>+ Agregar Medicamento</span>
+            </button>
+          </div>
+
+          <div *ngFor="let m of medicamentos; let i = index" class="medication-edit-card">
+            <div class="med-card-header">
+              <span class="med-index">#{{ i + 1 }}</span>
+              <input type="text" [(ngModel)]="m.farmaco" class="sf-input med-name-input" placeholder="Fármaco (ej. Amoxicilina / Ácido Clavulánico 500/125mg)">
+              <button class="btn-remove-med" (click)="removeMedication(i)" title="Eliminar">
+                <ion-icon name="trash-outline"></ion-icon>
+              </button>
+            </div>
+
+            <div class="med-details-grid">
+              <div>
+                <span class="sub-lbl">Presentación</span>
+                <input type="text" [(ngModel)]="m.presentacion" class="sf-input" placeholder="Tabletas / Caja con 21">
+              </div>
+              <div>
+                <span class="sub-lbl">Dosis</span>
+                <input type="text" [(ngModel)]="m.dosis" class="sf-input" placeholder="1 tableta">
+              </div>
+              <div>
+                <span class="sub-lbl">Frecuencia</span>
+                <input type="text" [(ngModel)]="m.frecuencia" class="sf-input" placeholder="cada 8 horas">
+              </div>
+              <div>
+                <span class="sub-lbl">Duración</span>
+                <input type="text" [(ngModel)]="m.duracion" class="sf-input" placeholder="por 7 días">
+              </div>
+            </div>
+
+            <div class="med-note-row">
+              <input type="text" [(ngModel)]="m.indicaciones" class="sf-input note-input" placeholder="Indicaciones específicas: Tomar junto con alimentos, abundante agua...">
+            </div>
+          </div>
+        </div>
+
+        <!-- Recomendaciones Dietéticas y Cuidados -->
+        <div class="sf-input-group" style="margin-top: 14px;">
+          <label class="sf-label">Recomendaciones Dietéticas y Cuidados Generales</label>
+          <textarea [(ngModel)]="recomendaciones_dieteticas" rows="2" class="sf-textarea"></textarea>
+        </div>
+      </div>
+
+      <!-- PANEL DERECHO: PREVISUALIZACIÓN EN VIVO RECETA OFICIAL SAGRADA FAMILIA (Página 9) -->
+      <div class="preview-right-card">
+        <div class="preview-banner-tag">
+          <ion-icon name="eye-outline"></ion-icon>
+          <span>Previsualización en Vivo de la Receta Oficial (300 DPI / Vectorial)</span>
+        </div>
+
+        <!-- REPLICACIÓN FIDELÍSIMA DEL FORMATO VECTORIAL OFICIAL DE SAGRADA FAMILIA -->
+        <div class="rx-vector-sheet" id="printable-rx">
+          <!-- Marca de agua de fondo -->
+          <div class="rx-bg-watermark">
+            SAGRADA FAMILIA<br>Centro Médico Integral
+          </div>
+
+          <!-- Cabecera Oficial -->
+          <div class="rx-head-table">
+            <div class="rx-brand-col">
+              <div class="rx-main-logo">
+                <span class="rx-cross">✚</span>
+                <span class="rx-name">SA<span class="orange-plus">+</span>RADA FAMILIA</span>
+              </div>
+              <div class="rx-clinic-sub">Centro Médico Integral</div>
+            </div>
+
+            <div class="rx-pills-col">
+              <div class="pills-line">
+                <span class="rx-pill pill-enf">Enfermería / Medicina</span>
+                <span class="rx-pill pill-psi">Psicología Clínica</span>
+              </div>
+              <div class="pills-line" style="margin-top: 4px;">
+                <span class="rx-pill pill-lab">Análisis Clínicos</span>
+                <span class="rx-pill pill-far">Farmacia Integral</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque de Médicos Responsables -->
+          <div class="rx-doctors-divider">
+            <div class="caduceus-left">⚕️</div>
+            <div class="doctors-center-text">
+              <div class="doc-title-main">Dr. Ricardo Ramírez García</div>
+              <div class="doc-spec-sub">MÉDICO GENERAL Y NATURISTA • Céd. Prof. 8492011</div>
+              <div class="doc-title-main" style="margin-top: 3px;">Dra. Norma Angelina Cortina García</div>
+              <div class="doc-spec-sub">PSICÓLOGA CLÍNICA • Céd. Prof. 9572023</div>
+            </div>
+            <div class="caduceus-right">Ψ</div>
+          </div>
+
+          <!-- Rejilla de Datos del Paciente y Signos (Replicando la plantilla impresa) -->
+          <div class="rx-patient-info-frame">
+            <div class="info-row">
+              <div class="col-grow"><span class="t-lbl">NOMBRE:</span> <span class="t-val">{{ patient?.nombre_completo || 'Juan Pérez Pérez' }}</span></div>
+              <div class="col-fixed"><span class="t-lbl">FECHA:</span> <span class="t-val">{{ todayDate }}</span></div>
+            </div>
+            <div class="info-row">
+              <div><span class="t-lbl">F.N.:</span> <span class="t-val">{{ patient?.fecha_nacimiento || '12/05/1984' }}</span></div>
+              <div><span class="t-lbl">HORA:</span> <span class="t-val">{{ currentTime }}</span></div>
+            </div>
+            <div class="info-row signs-row">
+              <div><span class="t-lbl">EDAD:</span> <span class="t-val">{{ patient?.edad || 42 }}</span></div>
+              <div><span class="t-lbl">PESO:</span> <span class="t-val">{{ vitals.peso || 78.5 }} kg</span></div>
+              <div><span class="t-lbl">GLUC.:</span> <span class="t-val">{{ vitals.glucosa || 95 }} mg/dl</span></div>
+              <div><span class="t-lbl">T/A:</span> <span class="t-val">{{ vitals.ta_sistolica }}/{{ vitals.ta_diastolica }}</span></div>
+              <div><span class="t-lbl">TEMP:</span> <span class="t-val">{{ vitals.temperatura || 36.5 }} °C</span></div>
+              <div><span class="t-lbl">TALLA:</span> <span class="t-val">{{ vitals.talla || 1.75 }} m</span></div>
+              <div><span class="t-lbl text-danger">ALERGIA:</span> <span class="t-val text-danger font-bold">{{ patient?.alergias || 'Penicilina' }}</span></div>
+              <div><span class="t-lbl">SPO:</span> <span class="t-val">98%</span></div>
+              <div><span class="t-lbl">SEX:</span> <span class="t-val">{{ patient?.sexo === 'Femenino' ? 'F' : 'M' }}</span></div>
+            </div>
+            <div class="info-row" *ngIf="diagnostico_codigo">
+              <div class="col-grow">
+                <span class="t-lbl">DX:</span> 
+                <span class="t-val">{{ diagnostico_codigo }} - {{ diagnostico_desc }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Símbolo Rx y Medicamentos en Vivo -->
+          <div class="rx-prescription-body">
+            <div class="rx-symbol-large">℞</div>
+
+            <div class="prescribed-items-list">
+              <div *ngFor="let m of medicamentos; let idx = index" class="rx-item-render">
+                <div class="rx-item-title">
+                  {{ idx + 1 }}. <b>{{ m.farmaco }}</b> <span class="rx-item-pres">({{ m.presentacion }})</span>
+                </div>
+                <div class="rx-item-sig">
+                  Tomar {{ m.dosis }} {{ m.frecuencia }} por un periodo de {{ m.duracion }}.
+                </div>
+                <div *ngIf="m.indicaciones" class="rx-item-custom-note">
+                  Indicación: {{ m.indicaciones }}
+                </div>
+              </div>
+
+              <div *ngIf="medicamentos.length === 0" class="rx-empty-placeholder">
+                (Escriba los medicamentos en el panel izquierdo para previsualizar la receta aquí...)
+              </div>
+            </div>
+          </div>
+
+          <!-- Barra de advertencia de alimentos y cuidados -->
+          <div class="rx-warning-strip">
+            {{ recomendaciones_dieteticas }}
+          </div>
+
+          <!-- Pie Oficial Sagrada Familia -->
+          <div class="rx-official-footer">
+            <div class="footer-address">
+              <div><b>Calle:</b> Juan de Dios Peza #531 &nbsp;&bull;&nbsp; <b>Col:</b> Manantiales</div>
+              <div><b>Ciudad:</b> Coatepec, Ver. &nbsp;&bull;&nbsp; <b>C.P.:</b> 91570</div>
+              <div><b>Email:</b> centrosagradafam@gmail.com</div>
+              <div class="phones-line"><b>WhatsApp y Cel:</b> 2281294511 y 2281503007</div>
+              <div class="slogan-line">FARMACIA COMPLETA Y CITAS DIRECTAS</div>
+            </div>
+
+            <div class="footer-signature">
+              <div class="sig-space"></div>
+              <div class="sig-line">FIRMA DEL MÉDICO</div>
+              <div class="sig-ced">Céd. Prof. 8492011 / 9572023</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-content>

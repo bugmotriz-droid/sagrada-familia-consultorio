@@ -1,0 +1,217 @@
+<ion-content class="recepcion-content">
+  <div class="sf-container">
+    <div class="recepcion-header">
+      <div>
+        <h1 class="page-title">Registro de Pacientes y Agenda Médica</h1>
+        <p class="page-subtitle">Captura ágil en clínica y coordinación multimédico con confirmación por WhatsApp</p>
+      </div>
+
+      <div class="quick-status-pills">
+        <span class="badge-pill badge-general">Dr. Ricardo Ramírez (Medicina General)</span>
+        <span class="badge-pill badge-psico">Dra. Norma Cortina (Psicología)</span>
+      </div>
+    </div>
+
+    <!-- Layout Dual de Página 7 -->
+    <div class="recepcion-grid">
+      <!-- PANEL IZQUIERDO: ALTA DE NUEVO PACIENTE -->
+      <div class="sf-card patient-create-card">
+        <div class="card-title-row">
+          <ion-icon name="person-add-outline"></ion-icon>
+          <h3>Alta de Nuevo Paciente</h3>
+        </div>
+        <p class="section-hint">Registro rápido en menos de 1 minuto conforme a NOM-004-SSA3</p>
+
+        <form (ngSubmit)="savePatient()">
+          <div class="sf-input-group">
+            <label class="sf-label">Nombre Completo</label>
+            <input type="text" [(ngModel)]="newPatient.nombre_completo" name="nombre" class="sf-input" placeholder="ej. María del Carmen González" required>
+          </div>
+
+          <div class="sf-input-group">
+            <label class="sf-label">Teléfono / WhatsApp</label>
+            <input type="tel" [(ngModel)]="newPatient.telefono" name="tel" class="sf-input" placeholder="ej. 2281234567" required>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="sf-input-group">
+              <label class="sf-label">Fecha de Nacimiento</label>
+              <input type="date" [(ngModel)]="newPatient.fecha_nacimiento" (change)="calcAge()" name="fn" class="sf-input" required>
+            </div>
+
+            <div class="sf-input-group">
+              <label class="sf-label">Sexo</label>
+              <div class="radio-group-inline">
+                <label class="radio-label">
+                  <input type="radio" [(ngModel)]="newPatient.sexo" name="sexo" value="Masculino"> Masc
+                </label>
+                <label class="radio-label">
+                  <input type="radio" [(ngModel)]="newPatient.sexo" name="sexo" value="Femenino"> Fem
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alergias Destacadas con Chips -->
+          <div class="sf-input-group">
+            <label class="sf-label">Alergias Destacadas (Genera Alerta Roja)</label>
+            <div class="chips-editor-container">
+              <span *ngFor="let a of selectedAllergies; let idx = index" class="allergy-chip">
+                {{ a }}
+                <ion-icon name="close-circle" (click)="removeAllergy(idx)"></ion-icon>
+              </span>
+              <input 
+                type="text" 
+                [(ngModel)]="newAllergyInput" 
+                (keydown.enter)="$event.preventDefault(); addAllergy()"
+                placeholder="Escribe alergia y presiona Enter..."
+                class="chip-text-input"
+                name="allergy"
+              />
+            </div>
+            <div class="quick-allergies-suggest">
+              <span class="suggest-lbl">Sugerencias rápidas:</span>
+              <button type="button" (click)="quickAddAllergy('Penicilina')" class="btn-sugg">Penicilina</button>
+              <button type="button" (click)="quickAddAllergy('Sulfas')" class="btn-sugg">Sulfas</button>
+              <button type="button" (click)="quickAddAllergy('Aspirina')" class="btn-sugg">Aspirina</button>
+              <button type="button" (click)="quickAddAllergy('Mariscos')" class="btn-sugg">Mariscos</button>
+            </div>
+          </div>
+
+          <div class="sf-input-group">
+            <label class="sf-label">Antecedentes Clínicos Relevantes</label>
+            <textarea [(ngModel)]="newPatient.antecedentes" name="antecedentes" rows="2" class="sf-textarea" placeholder="Hipertensión, diabetes, cirugías previas..."></textarea>
+          </div>
+
+          <div class="form-btn-actions">
+            <button type="button" class="btn-clean" (click)="cleanForm()">Limpiar Datos</button>
+            <button type="submit" class="btn-save-continue" [disabled]="saving">
+              <span>{{ saving ? 'Guardando...' : 'Guardar y Continuar' }}</span>
+              <ion-icon name="arrow-forward-outline"></ion-icon>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- PANEL DERECHO: AGENDA MULTIMÉDICO (Página 7) -->
+      <div class="sf-card calendar-card">
+        <div class="card-title-row" style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <h3>Agenda de Citas Médicas</h3>
+          </div>
+          <button type="button" class="btn-settings-tarifas" (click)="openSettingsModal()">
+            <ion-icon name="settings-outline"></ion-icon>
+            <span>Configurar Tarifas</span>
+          </button>
+        </div>
+
+        <!-- Selector de Médico / Especialidad (Página 7) -->
+        <div class="doctor-tabs-toggle">
+          <button class="doc-tab-btn" [class.active]="selectedDoctorId === 1" (click)="selectDoctor(1)">
+            <div class="doc-avatar avatar-dr"><ion-icon name="medkit"></ion-icon></div>
+            <div>
+              <div class="doc-tab-name">Dr. Ricardo Ramírez</div>
+              <div class="doc-tab-sub">Medicina General y Naturista</div>
+            </div>
+          </button>
+
+          <button class="doc-tab-btn" [class.active]="selectedDoctorId === 2" (click)="selectDoctor(2)">
+            <div class="doc-avatar avatar-dra"><ion-icon name="heart"></ion-icon></div>
+            <div>
+              <div class="doc-tab-name">Dra. Norma Cortina</div>
+              <div class="doc-tab-sub">Psicología Clínica</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Selector de Días Semanal -->
+        <div class="calendar-days-strip">
+          <div *ngFor="let d of weekDays" class="day-slot" [class.active]="d.active" (click)="selectDay(d)">
+            <div class="day-code">{{ d.code }}</div>
+            <div class="day-num">{{ d.num }}</div>
+          </div>
+        </div>
+
+        <!-- Slots Horarios de Citas con Estados -->
+        <div class="schedule-slots-list">
+          <div *ngFor="let s of currentSlots" class="slot-item-row" [ngClass]="s.estado">
+            <div class="slot-time-col">{{ s.hora }}</div>
+
+            <div class="slot-patient-col">
+              <div *ngIf="s.patient_name" class="booked-patient">
+                <div class="pt-name">{{ s.patient_name }}</div>
+                <div class="pt-reason">{{ s.motivo || 'Consulta médica general' }}</div>
+              </div>
+              <div *ngIf="!s.patient_name" class="free-slot-text">
+                <ion-icon name="checkmark-circle-outline"></ion-icon>
+                <span>Horario Disponible (Grate slot)</span>
+              </div>
+            </div>
+
+            <div class="slot-status-col">
+              <span class="badge-slot" [ngClass]="s.estado">
+                {{ formatSlotState(s.estado) }}
+              </span>
+            </div>
+
+            <div class="slot-action-col">
+              <button *ngIf="s.id" (click)="sendWhatsAppConfirm(s.id)" class="btn-wa-slot" title="Enviar WhatsApp de Confirmación">
+                <ion-icon name="logo-whatsapp"></ion-icon>
+              </button>
+              <button *ngIf="!s.patient_name" (click)="openQuickBook(s.hora)" class="btn-book-slot">
+                <span>Agendar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón Inferior de Agendamiento Masivo / WhatsApp (Página 7) -->
+        <div class="agenda-footer-action">
+          <button class="btn-main-schedule" (click)="openScheduleModal()">
+            <ion-icon name="logo-whatsapp"></ion-icon>
+            <span>Agendar Cita y Enviar WhatsApp</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE CONFIGURACIÓN DE TARIFAS -->
+    <div *ngIf="showSettingsModal" class="settings-modal-backdrop">
+      <div class="settings-modal-card">
+        <div class="settings-modal-header">
+          <h3>⚙️ Configuración de Tarifas de Consulta</h3>
+          <button type="button" class="btn-close-modal" (click)="showSettingsModal = false">✕</button>
+        </div>
+        <div class="settings-modal-body">
+          <p style="color: #64748b; font-size: 13px; margin: 0 0 14px 0;">
+            Define o modifica las tarifas por consulta. Si dejas el campo vacío o desmarcas la casilla, no se mostrará ningún precio y se acordará en la clínica.
+          </p>
+
+          <div class="sf-input-group">
+            <label class="sf-label">Tarifa Medicina General (Dr. Ricardo Ramírez):</label>
+            <input type="text" [(ngModel)]="clinicSettings.precio_consulta_general" placeholder="Ingrese monto o dejar vacío para ocultar" class="sf-input" />
+          </div>
+
+          <div class="sf-input-group" style="margin-top: 10px;">
+            <label class="sf-label">Tarifa Psicología Clínica (Dra. Norma Cortina):</label>
+            <input type="text" [(ngModel)]="clinicSettings.precio_consulta_psicologia" placeholder="Ingrese monto o dejar vacío para ocultar" class="sf-input" />
+          </div>
+
+          <div class="sf-input-group" style="margin-top: 14px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; color: #1e293b;">
+              <input type="checkbox" [checked]="clinicSettings.mostrar_precios_portal === '1'" (change)="clinicSettings.mostrar_precios_portal = $any($event.target).checked ? '1' : '0'" />
+              <span>Mostrar precios en el portal público de pacientes</span>
+            </label>
+          </div>
+        </div>
+        <div class="settings-modal-footer">
+          <button type="button" class="btn-clean" (click)="showSettingsModal = false">Cancelar</button>
+          <button type="button" class="btn-save-continue" (click)="saveSettings()" [disabled]="savingSettings">
+            <span>{{ savingSettings ? 'Guardando...' : 'Guardar Cambios' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-content>
