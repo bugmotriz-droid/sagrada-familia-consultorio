@@ -26,24 +26,15 @@ export class AuthService {
 
   constructor(private http: HttpClient) {
     const saved = localStorage.getItem('sf_user');
-    if (saved) {
+    const token = localStorage.getItem('sf_token');
+    if (saved && token) {
       try {
         this.currentUserSubject.next(JSON.parse(saved));
       } catch (e) {
-        localStorage.removeItem('sf_user');
+        this.logout();
       }
     } else {
-      // Perfil demo predeterminado: Dr. Ricardo Ramírez
-      const defaultUser: User = {
-        id: 1,
-        username: 'dr.ricardo',
-        email: 'ricardo.ramirez@sagradafamilia.com',
-        full_name: 'Dr. Ricardo Ramírez García',
-        role: 'medico_general',
-        cedula: 'SF-RP-2022 / 8492011',
-        specialty: 'Médico General y Naturista'
-      };
-      this.setUser(defaultUser);
+      this.logout();
     }
   }
 

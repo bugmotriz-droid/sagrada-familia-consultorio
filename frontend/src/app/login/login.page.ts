@@ -9,9 +9,9 @@ import { AuthService } from '../services/auth.service';
   standalone: false
 })
 export class LoginPage implements OnInit {
-  username = 'dr.ricardo';
-  password = 'medico123';
-  selectedRole = 'medico_general';
+  username = '';
+  password = '';
+  selectedRole = '';
   showPassword = false;
   loading = false;
   errorMessage = '';
@@ -26,7 +26,11 @@ export class LoginPage implements OnInit {
 
   constructor(private authService: AuthService, private router: Router) {}
 
-  ngOnInit() {}
+  ngOnInit() {
+    this.username = '';
+    this.password = '';
+    this.selectedRole = '';
+  }
 
   selectProfile(role: string, u: string, p: string) {
     this.selectedRole = role;
