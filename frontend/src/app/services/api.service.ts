@@ -177,4 +177,25 @@ export class ApiService {
   importWordText(rawText: string, doctorId: number = 1): Observable<any> {
     return this.http.post(`${this.apiUrl}/prescriptions/import-word-text`, { raw_text: rawText, doctor_id: doctorId });
   }
+
+  // Monitor de Errores y Salud del Sistema (Exclusivo superadmin)
+  getAdminErrors(source: string = '', onlyUnresolved: boolean = false): Observable<any> {
+    const params: string[] = [];
+    if (source) params.push(`source=${encodeURIComponent(source)}`);
+    if (onlyUnresolved) params.push('only_unresolved=true');
+    const qs = params.length ? `?${params.join('&')}` : '';
+    return this.http.get(`${this.apiUrl}/admin/errors${qs}`);
+  }
+
+  resolveAdminError(id: number, resolved: boolean): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/admin/errors/${id}/resolve?resolved=${resolved ? 1 : 0}`, {});
+  }
+
+  clearResolvedAdminErrors(): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/admin/errors/clear-resolved`);
+  }
+
+  getSystemHealth(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/admin/system-health`);
+  }
 }

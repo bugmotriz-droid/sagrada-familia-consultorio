@@ -1,0 +1,129 @@
+<ion-content class="errores-content">
+  <div class="errores-wrapper">
+    <div class="errores-shell">
+      <!-- Encabezado Exclusivo Superadmin -->
+      <div class="errores-header">
+        <div>
+          <span class="admin-kicker">ACCESO PRIVADO • SOLO ADMINISTRADOR</span>
+          <h1>Monitor de Errores y Salud del Sistema</h1>
+          <p>Registro automático en tiempo real de excepciones de servidor (Backend) y navegador (Frontend)</p>
+        </div>
+
+        <div class="header-btns">
+          <button type="button" class="btn-err-refresh" (click)="loadAll()">
+            <ion-icon name="refresh-outline"></ion-icon>
+            <span>Actualizar</span>
+          </button>
+          <button type="button" class="btn-err-clear" (click)="clearResolved()" *ngIf="summary.total > summary.unresolved">
+            <ion-icon name="trash-outline"></ion-icon>
+            <span>Limpiar resueltos</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs + Salud del Servidor -->
+      <div class="err-kpi-grid">
+        <div class="err-kpi-card kpi-total">
+          <span class="kpi-lbl">Total Registrados</span>
+          <strong class="kpi-num">{{ summary.total }}</strong>
+        </div>
+        <div class="err-kpi-card kpi-open">
+          <span class="kpi-lbl">Pendientes</span>
+          <strong class="kpi-num">{{ summary.unresolved }}</strong>
+        </div>
+        <div class="err-kpi-card kpi-back">
+          <span class="kpi-lbl">Backend (API)</span>
+          <strong class="kpi-num">{{ summary.backend }}</strong>
+        </div>
+        <div class="err-kpi-card kpi-front">
+          <span class="kpi-lbl">Frontend (UI)</span>
+          <strong class="kpi-num">{{ summary.frontend }}</strong>
+        </div>
+      </div>
+
+      <div class="health-strip" *ngIf="health">
+        <span><ion-icon name="pulse-outline"></ion-icon> Estado: <b>Operativo</b></span>
+        <span>Hora clínica: <b>{{ health.server_time_mx }}</b></span>
+        <span>Usuarios: <b>{{ health.users }}</b></span>
+        <span>Pacientes: <b>{{ health.patients }}</b></span>
+        <span>Citas: <b>{{ health.appointments }}</b></span>
+        <span>Recetas: <b>{{ health.prescriptions }}</b></span>
+      </div>
+
+      <!-- Filtros -->
+      <div class="err-filters-bar">
+        <div class="filter-group">
+          <button type="button" class="filter-chip" [class.active]="sourceFilter === ''" (click)="setSourceFilter('')">Todos</button>
+          <button type="button" class="filter-chip" [class.active]="sourceFilter === 'backend'" (click)="setSourceFilter('backend')">Backend</button>
+          <button type="button" class="filter-chip" [class.active]="sourceFilter === 'frontend'" (click)="setSourceFilter('frontend')">Frontend</button>
+        </div>
+
+        <label class="unresolved-toggle">
+          <input type="checkbox" [checked]="onlyUnresolved" (change)="toggleUnresolvedOnly()">
+          <span>Solo pendientes</span>
+        </label>
+      </div>
+
+      <div *ngIf="errorMsg" class="err-alert-box">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <span>{{ errorMsg }}</span>
+      </div>
+
+      <div *ngIf="loading" class="err-empty-state">
+        <ion-spinner name="crescent"></ion-spinner>
+        <span>Cargando registros de errores...</span>
+      </div>
+
+      <div *ngIf="!loading && errors.length === 0" class="err-empty-state ok-state">
+        <ion-icon name="checkmark-circle-outline"></ion-icon>
+        <h3>Sin errores registrados</h3>
+        <p>El sistema está operando limpiamente para el filtro seleccionado.</p>
+      </div>
+
+      <!-- Lista de Errores -->
+      <div class="errors-list" *ngIf="!loading && errors.length > 0">
+        <div
+          *ngFor="let e of errors"
+          class="error-row-card"
+          [class.is-resolved]="e.resolved"
+          (click)="toggleExpand(e.id)"
+        >
+          <div class="err-row-top">
+            <div class="err-badges">
+              <span class="badge-src" [ngClass]="e.source">{{ e.source | uppercase }}</span>
+              <span class="badge-lvl" [ngClass]="(e.level || 'ERROR').toLowerCase()">{{ e.level }}</span>
+              <span class="badge-code" *ngIf="e.status_code">HTTP {{ e.status_code }}</span>
+              <span class="err-id">#{{ e.id }}</span>
+            </div>
+
+            <div class="err-meta-right">
+              <span class="err-time">{{ e.timestamp }}</span>
+              <button
+                type="button"
+                class="btn-resolve-toggle"
+                [class.resolved]="e.resolved"
+                (click)="toggleResolved(e, $event)"
+              >
+                <ion-icon [name]="e.resolved ? 'checkmark-done-outline' : 'checkmark-outline'"></ion-icon>
+                <span>{{ e.resolved ? 'Resuelto' : 'Marcar resuelto' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="err-message">{{ e.message }}</div>
+
+          <div class="err-sub-meta">
+            <span *ngIf="e.path"><b>Ruta:</b> {{ e.method }} {{ e.path }}</span>
+            <span *ngIf="e.user_username"><b>Usuario:</b> {{ e.user_username }} ({{ e.user_role }})</span>
+          </div>
+
+          <div class="err-stack-box" *ngIf="expandedId === e.id">
+            <div class="stack-lbl">Detalle técnico / Stack Trace:</div>
+            <pre>{{ e.stack_trace || 'Sin stack trace adicional.' }}</pre>
+            <div class="ua-line" *ngIf="e.user_agent"><b>Navegador:</b> {{ e.user_agent }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-content>

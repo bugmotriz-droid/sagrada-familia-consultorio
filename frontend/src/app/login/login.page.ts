@@ -89,7 +89,9 @@ export class LoginPage implements OnInit {
   }
 
   redirectUser(role: string) {
-    if (role === 'farmacia') {
+    if (role === 'superadmin') {
+      this.router.navigate(['/errores']);
+    } else if (role === 'farmacia') {
       this.router.navigate(['/farmacia']);
     } else if (role === 'recepcion') {
       this.router.navigate(['/recepcion']);

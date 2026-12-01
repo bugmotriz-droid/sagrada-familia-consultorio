@@ -27,13 +27,13 @@ const routes: Routes = [
     path: 'consulta',
     loadChildren: () => import('./consulta/consulta.module').then(m => m.ConsultaPageModule),
     canActivate: [AuthGuard, RoleGuard],
-    data: { roles: ['medico_general', 'psicologia'] }
+    data: { roles: ['medico_general', 'psicologia', 'superadmin'] }
   },
   {
     path: 'recepcion',
     loadChildren: () => import('./recepcion/recepcion.module').then(m => m.RecepcionPageModule),
     canActivate: [AuthGuard, RoleGuard],
-    data: { roles: ['recepcion', 'medico_general', 'psicologia'] }
+    data: { roles: ['recepcion', 'medico_general', 'psicologia', 'superadmin'] }
   },
   {
     path: 'portal',
@@ -44,7 +44,13 @@ const routes: Routes = [
     path: 'farmacia',
     loadChildren: () => import('./farmacia/farmacia.module').then(m => m.FarmaciaPageModule),
     canActivate: [AuthGuard, RoleGuard],
-    data: { roles: ['farmacia', 'medico_general'] }
+    data: { roles: ['farmacia', 'medico_general', 'superadmin'] }
+  },
+  {
+    path: 'errores',
+    loadChildren: () => import('./errores/errores.module').then(m => m.ErroresPageModule),
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ['superadmin'] }
   },
   {
     path: '**',

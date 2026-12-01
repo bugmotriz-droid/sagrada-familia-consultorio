@@ -40,6 +40,16 @@
             <ion-icon name="globe-outline"></ion-icon>
             <span>Portal Pacientes</span>
           </button>
+
+          <button
+            *ngIf="currentUser?.role === 'superadmin'"
+            class="nav-item-btn admin-err-btn"
+            [class.active]="currentRoute.includes('errores')"
+            routerLink="/errores"
+          >
+            <ion-icon name="bug-outline"></ion-icon>
+            <span>Errores</span>
+          </button>
         </div>
 
         <!-- Current User Role & Logout -->

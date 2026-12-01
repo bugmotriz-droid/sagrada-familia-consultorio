@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import traceback
 import urllib.parse
 from datetime import datetime
 from typing import List, Optional
@@ -59,10 +60,79 @@ app.add_middleware(
 )
 
 
-# Middleware de Seguridad y Protección de Cabeceras HTTP (NOM-024-SSA3)
+# Helper para registrar errores en system_error_logs sin interrumpir peticiones
+def record_system_error(
+    source: str,
+    level: str,
+    message: str,
+    method: Optional[str] = None,
+    path: Optional[str] = None,
+    status_code: int = 500,
+    stack_trace: Optional[str] = None,
+    user_username: Optional[str] = None,
+    user_role: Optional[str] = None,
+    user_agent: Optional[str] = None,
+):
+    try:
+        with get_db() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                INSERT INTO system_error_logs
+                (source, level, method, path, status_code, message, stack_trace, user_username, user_role, user_agent, resolved)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                """,
+                (
+                    source[:30],
+                    level[:20],
+                    (method or "")[:16],
+                    (path or "")[:300],
+                    int(status_code or 500),
+                    str(message or "Error sin mensaje")[:1000],
+                    (str(stack_trace)[:6000] if stack_trace else None),
+                    (user_username or "")[:80] if user_username else None,
+                    (user_role or "")[:40] if user_role else None,
+                    (user_agent or "")[:300] if user_agent else None,
+                ),
+            )
+            conn.commit()
+    except Exception:
+        pass
+
+
+# Middleware de Seguridad, Cabeceras HTTP (NOM-024-SSA3) y Captura de Errores Backend
 @app.middleware("http")
 async def add_security_headers(request, call_next):
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        tb = traceback.format_exc()
+        record_system_error(
+            source="backend",
+            level="CRITICAL",
+            message=f"{type(exc).__name__}: {str(exc)}",
+            method=request.method,
+            path=str(request.url.path),
+            status_code=500,
+            stack_trace=tb,
+            user_agent=request.headers.get("user-agent"),
+        )
+        response = JSONResponse(
+            status_code=500,
+            content={"detail": "Error interno del servidor. El incidente fue registrado para revisión."},
+        )
+
+    if response.status_code >= 500 and not str(request.url.path).startswith("/api/admin/errors"):
+        record_system_error(
+            source="backend",
+            level="ERROR",
+            message=f"HTTP {response.status_code} en {request.method} {request.url.path}",
+            method=request.method,
+            path=str(request.url.path),
+            status_code=response.status_code,
+            user_agent=request.headers.get("user-agent"),
+        )
+
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["X-XSS-Protection"] = "1; mode=block"
@@ -1687,6 +1757,149 @@ for p in FRONTEND_PATHS:
     if os.path.isdir(p) and os.path.exists(os.path.join(p, "index.html")):
         frontend_dir = p
         break
+
+# ----------------- MONITOR DE ERRORES Y SALUD (EXCLUSIVO SUPERADMIN) -----------------
+class ClientErrorReport(BaseModel):
+    level: str = "ERROR"
+    message: str
+    stack_trace: Optional[str] = None
+    path: Optional[str] = None
+    status_code: Optional[int] = 0
+    method: Optional[str] = "UI"
+    user_username: Optional[str] = None
+    user_role: Optional[str] = None
+    user_agent: Optional[str] = None
+
+
+def require_superadmin(current_user: dict = Depends(get_strict_user)) -> dict:
+    if (current_user.get("role") or "").lower() != "superadmin":
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso restringido exclusivamente al Administrador del Sistema.",
+        )
+    return current_user
+
+
+@app.post("/api/system/client-error")
+def report_client_error(report: ClientErrorReport):
+    """Recibe reportes automáticos de errores del navegador/Angular para el panel del administrador."""
+    record_system_error(
+        source="frontend",
+        level=report.level or "ERROR",
+        message=report.message,
+        method=report.method or "UI",
+        path=report.path or "",
+        status_code=report.status_code or 0,
+        stack_trace=report.stack_trace,
+        user_username=report.user_username,
+        user_role=report.user_role,
+        user_agent=report.user_agent,
+    )
+    return {"status": "logged"}
+
+
+@app.get("/api/admin/errors")
+def list_system_errors(
+    source: Optional[str] = Query(None),
+    only_unresolved: bool = Query(False),
+    limit: int = Query(100, ge=1, le=500),
+    _: dict = Depends(require_superadmin),
+):
+    """Lista los errores registrados del sistema (exclusivo superadmin)."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        where_clauses = []
+        params: list = []
+        if source in ("backend", "frontend"):
+            where_clauses.append("source = ?")
+            params.append(source)
+        if only_unresolved:
+            where_clauses.append("resolved = 0")
+
+        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+        cursor.execute(
+            f"SELECT * FROM system_error_logs {where_sql} ORDER BY id DESC LIMIT ?",
+            (*params, limit),
+        )
+        rows = cursor.fetchall()
+
+        cursor.execute("SELECT COUNT(*) as total FROM system_error_logs")
+        total = cursor.fetchone()["total"]
+        cursor.execute("SELECT COUNT(*) as unresolved FROM system_error_logs WHERE resolved = 0")
+        unresolved = cursor.fetchone()["unresolved"]
+        cursor.execute("SELECT COUNT(*) as backend_cnt FROM system_error_logs WHERE source = 'backend'")
+        backend_cnt = cursor.fetchone()["backend_cnt"]
+        cursor.execute("SELECT COUNT(*) as frontend_cnt FROM system_error_logs WHERE source = 'frontend'")
+        frontend_cnt = cursor.fetchone()["frontend_cnt"]
+
+        return {
+            "summary": {
+                "total": total,
+                "unresolved": unresolved,
+                "backend": backend_cnt,
+                "frontend": frontend_cnt,
+            },
+            "errors": rows,
+        }
+
+
+@app.patch("/api/admin/errors/{error_id}/resolve")
+def toggle_error_resolved(
+    error_id: int,
+    resolved: int = Query(1),
+    _: dict = Depends(require_superadmin),
+):
+    """Marca un error como resuelto o pendiente (exclusivo superadmin)."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE system_error_logs SET resolved = ? WHERE id = ?",
+            (1 if resolved else 0, error_id),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Registro de error no encontrado")
+        conn.commit()
+    return {"status": "success", "id": error_id, "resolved": 1 if resolved else 0}
+
+
+@app.delete("/api/admin/errors/clear-resolved")
+def clear_resolved_errors(_: dict = Depends(require_superadmin)):
+    """Elimina del historial los errores ya marcados como resueltos (exclusivo superadmin)."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM system_error_logs WHERE resolved = 1")
+        deleted = cursor.rowcount
+        conn.commit()
+    return {"status": "success", "deleted": deleted}
+
+
+@app.get("/api/admin/system-health")
+def get_system_health(_: dict = Depends(require_superadmin)):
+    """Diagnóstico rápido del estado del servidor (exclusivo superadmin)."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) as c FROM users")
+        users_cnt = cursor.fetchone()["c"]
+        cursor.execute("SELECT COUNT(*) as c FROM patients")
+        patients_cnt = cursor.fetchone()["c"]
+        cursor.execute("SELECT COUNT(*) as c FROM appointments")
+        appts_cnt = cursor.fetchone()["c"]
+        cursor.execute("SELECT COUNT(*) as c FROM prescriptions")
+        rx_cnt = cursor.fetchone()["c"]
+        cursor.execute("SELECT COUNT(*) as c FROM system_error_logs WHERE resolved = 0")
+        open_errors = cursor.fetchone()["c"]
+
+    now_mx = datetime.now(CLINIC_TZ)
+    return {
+        "status": "ok",
+        "server_time_mx": now_mx.strftime("%Y-%m-%d %I:%M:%S %p"),
+        "users": users_cnt,
+        "patients": patients_cnt,
+        "appointments": appts_cnt,
+        "prescriptions": rx_cnt,
+        "open_errors": open_errors,
+    }
+
 
 # ----------------- CONTROL DE VERSIÓN EN VIVO (AUTO-NOTIFICACIÓN) -----------------
 @app.get("/api/version")

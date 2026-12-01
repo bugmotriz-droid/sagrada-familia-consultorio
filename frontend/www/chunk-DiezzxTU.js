@@ -1,0 +1,1 @@
+import{Pn as f}from"./main-MP7D72VI.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

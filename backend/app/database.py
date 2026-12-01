@@ -202,3 +202,22 @@ def init_db():
             description TEXT
         );
         """)
+
+        # System Error Logs (Solo visible para superadmin)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS system_error_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source TEXT NOT NULL DEFAULT 'backend',
+            level TEXT NOT NULL DEFAULT 'ERROR',
+            method TEXT,
+            path TEXT,
+            status_code INTEGER DEFAULT 500,
+            message TEXT NOT NULL,
+            stack_trace TEXT,
+            user_username TEXT,
+            user_role TEXT,
+            user_agent TEXT,
+            resolved INTEGER DEFAULT 0,
+            timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """)

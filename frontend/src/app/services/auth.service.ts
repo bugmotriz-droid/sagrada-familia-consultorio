@@ -8,7 +8,7 @@ export interface User {
   username: string;
   email: string;
   full_name: string;
-  role: 'medico_general' | 'psicologia' | 'recepcion' | 'farmacia' | 'paciente';
+  role: 'medico_general' | 'psicologia' | 'recepcion' | 'farmacia' | 'paciente' | 'superadmin';
   cedula?: string;
   specialty?: string;
   must_change_password?: boolean;

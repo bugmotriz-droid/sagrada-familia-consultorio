@@ -388,6 +388,31 @@ def run_all_tests():
     )
     assert_test("Word: Importar archivo binario .docx", word_file_resp.status_code == 200 and word_file_resp.json().get("paciente_nombre") == "Ana Morales")
 
+    # 12. TESTEO DE PERFIL SUPERADMIN (ALBERTO) Y MONITOR DE ERRORES
+    print("\n--- 12. Pruebas de Perfil Superadmin y Monitor de Errores ---")
+    admin_login = client.post("/api/auth/login", json={"username": "alberto.admin", "password": "SagradaAdmin2026!"})
+    assert_test("Superadmin: Login exitoso de alberto.admin", admin_login.status_code == 200 and admin_login.json().get("user", {}).get("role") == "superadmin")
+    admin_token = admin_login.json().get("access_token", "")
+
+    err_unauth = client.get("/api/admin/errors")
+    assert_test("Seguridad Errores: Bloqueado sin token (401)", err_unauth.status_code == 401)
+
+    err_dr = client.get("/api/admin/errors", headers={"Authorization": f"Bearer {tokens['medico_general']}"})
+    assert_test("Seguridad Errores: Bloqueado para médicos (403)", err_dr.status_code == 403)
+
+    rep_err = client.post("/api/system/client-error", json={"level": "ERROR", "message": "Prueba E2E error UI", "path": "/portal", "method": "UI"})
+    assert_test("Monitor Errores: Registro de error frontend (200)", rep_err.status_code == 200)
+
+    err_list = client.get("/api/admin/errors", headers={"Authorization": f"Bearer {admin_token}"})
+    assert_test("Monitor Errores: Superadmin visualiza errores registrados (200)", err_list.status_code == 200 and err_list.json().get("summary", {}).get("total", 0) >= 1)
+
+    first_err_id = err_list.json()["errors"][0]["id"]
+    err_res = client.patch(f"/api/admin/errors/{first_err_id}/resolve?resolved=1", headers={"Authorization": f"Bearer {admin_token}"})
+    assert_test("Monitor Errores: Superadmin marca error como resuelto (200)", err_res.status_code == 200)
+
+    health_resp = client.get("/api/admin/system-health", headers={"Authorization": f"Bearer {admin_token}"})
+    assert_test("Monitor Errores: Diagnóstico de salud del servidor (200)", health_resp.status_code == 200 and health_resp.json().get("status") == "ok")
+
     print("\n" + "=" * 65)
     print(f"📊 RESULTADOS DEL TESTEO INTEGRAL:")
     print(f"   Pruebas Exitosas: {passed}")

@@ -81,6 +81,7 @@ export class AppComponent {
 
   getRoleLabel(role: string): string {
     switch (role) {
+      case 'superadmin': return 'Administrador';
       case 'medico_general': return 'Médico General';
       case 'psicologia': return 'Psicología Clínica';
       case 'recepcion': return 'Recepción';

@@ -2,13 +2,37 @@ import json
 from .database import get_db, init_db
 from .auth import get_password_hash
 
+def ensure_superadmin(conn):
+    """Garantiza que el perfil exclusivo de Alberto (superadmin) exista siempre."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM users WHERE username = 'alberto.admin'")
+    if not cursor.fetchone():
+        cursor.execute(
+            """
+            INSERT INTO users (username, email, hashed_password, full_name, role, cedula, specialty, must_change_password)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0)
+            """,
+            (
+                "alberto.admin",
+                "alberto.admin@sagradafamilia.com",
+                get_password_hash("SagradaAdmin2026!"),
+                "Alberto Hernández (Administrador)",
+                "superadmin",
+                None,
+                "Administración y Soporte Técnico",
+            ),
+        )
+        conn.commit()
+
+
 def seed_database():
     init_db()
     with get_db() as conn:
         cursor = conn.cursor()
-        
-        # Check if users exist
-        cursor.execute("SELECT COUNT(*) as count FROM users")
+        ensure_superadmin(conn)
+
+        # Check if users exist (more than just superadmin)
+        cursor.execute("SELECT COUNT(*) as count FROM users WHERE username != 'alberto.admin'")
         if cursor.fetchone()["count"] > 0:
             return # Ya sembrado
 
