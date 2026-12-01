@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { timeout } from 'rxjs/operators';
 import { ApiService } from '../services/api.service';
 
 @Component({
@@ -52,7 +53,7 @@ export class PortalPage implements OnInit {
   loadDoctors() {
     this.loadingDoctors = true;
     this.errorMessage = '';
-    this.api.getPortalDoctors().subscribe({
+    this.api.getPortalDoctors().pipe(timeout(15000)).subscribe({
       next: (res) => {
         this.doctors = Array.isArray(res) ? res : [];
         this.loadingDoctors = false;
@@ -62,7 +63,7 @@ export class PortalPage implements OnInit {
       },
       error: () => {
         this.loadingDoctors = false;
-        this.errorMessage = 'No fue posible conectar con la clínica en este momento. Intente nuevamente.';
+        this.errorMessage = 'No fue posible cargar los doctores disponibles en este momento. Intente nuevamente.';
       }
     });
   }
@@ -77,7 +78,7 @@ export class PortalPage implements OnInit {
     if (!this.selectedDoctor || !this.bookingDate) return;
     this.loadingSlots = true;
     this.errorMessage = '';
-    this.api.getPortalSlots(this.selectedDoctor.id, this.bookingDate).subscribe({
+    this.api.getPortalSlots(this.selectedDoctor.id, this.bookingDate).pipe(timeout(15000)).subscribe({
       next: (res) => {
         this.loadingSlots = false;
         this.availableSlots = res?.available_slots || [];
@@ -151,7 +152,7 @@ export class PortalPage implements OnInit {
 
     if (!this.selectedDoctor) {
       this.currentStep = 1;
-      this.errorMessage = 'Seleccione primero a un especialista.';
+      this.errorMessage = 'Seleccione primero a un doctor.';
       return;
     }
     if (!this.bookingDate || !this.selectedSlot) {

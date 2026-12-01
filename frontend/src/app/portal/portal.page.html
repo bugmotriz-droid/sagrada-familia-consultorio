@@ -27,7 +27,7 @@
           <span>Portal de Citas en Línea • Coatepec, Ver.</span>
         </div>
         <h1>Reserva tu Cita Médica en Línea</h1>
-        <p>Elige especialista, selecciona tu horario disponible y recibe confirmación inmediata en tu WhatsApp</p>
+        <p>Elige a tu doctor disponible, selecciona tu horario y recibe confirmación inmediata en tu WhatsApp</p>
       </section>
 
       <!-- Stepper de 3 Pasos -->
@@ -43,7 +43,7 @@
             <ion-icon *ngIf="currentStep > 1" name="checkmark-outline"></ion-icon>
             <span *ngIf="currentStep <= 1">1</span>
           </div>
-          <div class="step-name">Especialista</div>
+          <div class="step-name">Doctor</div>
         </button>
 
         <div class="step-connector" [class.filled]="currentStep >= 2"></div>
@@ -94,7 +94,7 @@
             <strong>{{ bookingSuccess.patient_name }}</strong>
           </div>
           <div class="detail-pill">
-            <span class="d-lbl">Especialista</span>
+            <span class="d-lbl">Doctor</span>
             <strong>{{ bookingSuccess.doctor_name }}</strong>
           </div>
           <div class="detail-pill">
@@ -136,20 +136,20 @@
             <span>{{ errorMessage }}</span>
           </div>
 
-          <!-- PASO 1: SELECCIONA MÉDICO -->
+          <!-- PASO 1: SELECCIONA DOCTOR -->
           <div *ngIf="currentStep === 1" class="step-content">
             <span class="step-kicker">PASO 1 DE 3</span>
-            <h2 class="step-title">Selecciona a tu Especialista</h2>
-            <p class="step-desc">Elige entre atención médica general y naturista o psicología clínica:</p>
+            <h2 class="step-title">Doctores Disponibles</h2>
+            <p class="step-desc">Selecciona al doctor con quien deseas agendar tu consulta:</p>
 
             <div *ngIf="loadingDoctors" class="loading-box">
               <ion-spinner name="crescent"></ion-spinner>
-              <span>Cargando especialistas disponibles...</span>
+              <span>Cargando doctores disponibles...</span>
             </div>
 
             <div *ngIf="!loadingDoctors && doctors.length === 0" class="empty-box">
               <ion-icon name="cloud-offline-outline"></ion-icon>
-              <p>No se pudieron cargar los especialistas.</p>
+              <p>No se pudieron cargar los doctores disponibles.</p>
               <button type="button" class="btn-retry" (click)="loadDoctors()">Reintentar</button>
             </div>
 
@@ -336,7 +336,7 @@
 
           <div class="summary-items-list">
             <div class="summary-row">
-              <span class="sm-lbl">Especialista</span>
+              <span class="sm-lbl">Doctor</span>
               <span class="sm-val">{{ selectedDoctor?.name || 'Por seleccionar' }}</span>
             </div>
 
