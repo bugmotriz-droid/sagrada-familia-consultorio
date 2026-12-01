@@ -1,0 +1,1 @@
+import{Pn as f}from"./main-DXBPOWEW.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

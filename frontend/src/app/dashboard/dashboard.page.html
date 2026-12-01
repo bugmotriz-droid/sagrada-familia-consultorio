@@ -8,6 +8,10 @@
       </div>
 
       <div class="header-actions">
+        <button *ngIf="isDrRicardo" class="btn-config-schedule" (click)="openScheduleModal()">
+          <ion-icon name="options-outline"></ion-icon>
+          <span>Horarios y Doctores</span>
+        </button>
         <button class="btn-refresh" (click)="loadDashboardData()">
           <ion-icon name="refresh-outline"></ion-icon>
           <span>Actualizar</span>
@@ -215,6 +219,177 @@
             Promedio de afluencia mensual en aumento (+18.4% vs periodo anterior).
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EXCLUSIVO DR. RICARDO: CONFIGURACIÓN DE HORARIOS, DÍAS Y DOCTORES DISPONIBLES -->
+  <div class="sched-modal-overlay" *ngIf="showScheduleModal">
+    <div class="sched-modal-card">
+      <div class="sched-modal-header">
+        <div>
+          <span class="sched-kicker">CONTROL EXCLUSIVO • DR. RICARDO RAMÍREZ</span>
+          <h3>Configuración de Horarios, Días y Doctores Disponibles</h3>
+        </div>
+        <button type="button" class="sched-close-btn" (click)="closeScheduleModal()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+
+      <div class="sched-modal-body">
+        <div *ngIf="loadingSchedule" class="sched-loading">
+          <ion-spinner name="crescent"></ion-spinner>
+          <span>Cargando configuración actual...</span>
+        </div>
+
+        <ng-container *ngIf="!loadingSchedule">
+          <div *ngIf="scheduleError" class="sched-alert error">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <span>{{ scheduleError }}</span>
+          </div>
+
+          <div *ngIf="scheduleMessage" class="sched-alert success">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+            <span>{{ scheduleMessage }}</span>
+          </div>
+
+          <!-- Parámetro global de anticipación respecto a la hora actual -->
+          <div class="sched-global-bar">
+            <div class="global-bar-text">
+              <strong>Validación con la hora actual (Coatepec, Ver.)</strong>
+              <span>Antelación mínima para agendar citas el mismo día:</span>
+            </div>
+            <select [(ngModel)]="minLeadMinutes" class="sched-select-sm">
+              <option [ngValue]="0">Sin margen (inmediato)</option>
+              <option [ngValue]="15">15 minutos antes</option>
+              <option [ngValue]="30">30 minutos antes</option>
+              <option [ngValue]="60">1 hora antes</option>
+              <option [ngValue]="120">2 horas antes</option>
+            </select>
+          </div>
+
+          <!-- Lista configurable de Doctores -->
+          <div class="sched-doctors-list">
+            <div class="sched-doc-card" *ngFor="let doc of scheduleDoctors; let i = index" [class.inactive-doc]="!doc.active">
+              <div class="sched-doc-top">
+                <div class="sched-doc-title-row">
+                  <label class="sched-toggle">
+                    <input type="checkbox" [(ngModel)]="doc.active">
+                    <span class="toggle-slider"></span>
+                    <span class="toggle-text">{{ doc.active ? 'Disponible en Portal' : 'Oculto / No disponible' }}</span>
+                  </label>
+                </div>
+                <button
+                  *ngIf="doc.id > 2"
+                  type="button"
+                  class="btn-remove-doc"
+                  (click)="removeDoctor(i)"
+                  title="Eliminar doctor"
+                >
+                  <ion-icon name="trash-outline"></ion-icon>
+                </button>
+              </div>
+
+              <div class="sched-fields-row">
+                <div class="sched-field">
+                  <label>Nombre del Doctor</label>
+                  <input type="text" [(ngModel)]="doc.name" placeholder="Ej. Dr. Ricardo Ramírez García" />
+                </div>
+                <div class="sched-field">
+                  <label>Especialidad</label>
+                  <input type="text" [(ngModel)]="doc.specialty" placeholder="Ej. Médico General y Naturista" />
+                </div>
+              </div>
+
+              <div class="sched-field" style="margin-top: 8px;">
+                <label>Descripción visible en el Portal</label>
+                <input type="text" [(ngModel)]="doc.description" placeholder="Breve descripción de consulta..." />
+              </div>
+
+              <!-- Días Disponibles -->
+              <div class="sched-section">
+                <label class="sched-sec-lbl">Días disponibles:</label>
+                <div class="days-toggle-group">
+                  <button
+                    type="button"
+                    *ngFor="let d of weekDays"
+                    class="day-pill-btn"
+                    [class.active]="hasDay(doc, d.id)"
+                    (click)="toggleDoctorDay(doc, d.id)"
+                  >
+                    {{ d.label }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Horarios Designados (Matutino / Vespertino / Intervalo) -->
+              <div class="sched-shifts-grid">
+                <div class="shift-box">
+                  <label class="shift-check">
+                    <input type="checkbox" [(ngModel)]="doc.morning_enabled">
+                    <span>Turno Matutino</span>
+                  </label>
+                  <div class="shift-times" *ngIf="doc.morning_enabled">
+                    <input type="time" [(ngModel)]="doc.morning_start" />
+                    <span>a</span>
+                    <input type="time" [(ngModel)]="doc.morning_end" />
+                  </div>
+                </div>
+
+                <div class="shift-box">
+                  <label class="shift-check">
+                    <input type="checkbox" [(ngModel)]="doc.afternoon_enabled">
+                    <span>Turno Vespertino</span>
+                  </label>
+                  <div class="shift-times" *ngIf="doc.afternoon_enabled">
+                    <input type="time" [(ngModel)]="doc.afternoon_start" />
+                    <span>a</span>
+                    <input type="time" [(ngModel)]="doc.afternoon_end" />
+                  </div>
+                </div>
+
+                <div class="shift-box">
+                  <span class="shift-title-plain">Duración por cita</span>
+                  <select [(ngModel)]="doc.slot_interval_minutes" class="sched-select-sm" style="margin-top: 6px; width: 100%;">
+                    <option [ngValue]="15">Cada 15 min</option>
+                    <option [ngValue]="20">Cada 20 min</option>
+                    <option [ngValue]="30">Cada 30 min</option>
+                    <option [ngValue]="45">Cada 45 min</option>
+                    <option [ngValue]="60">Cada 60 min</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Fechas bloqueadas / días festivos -->
+              <div class="sched-section">
+                <label class="sched-sec-lbl">Días inhábiles / vacaciones (opcional):</label>
+                <div class="blocked-add-row">
+                  <input type="date" [(ngModel)]="doc.newBlockedDate" class="blocked-date-input" />
+                  <button type="button" class="btn-add-blocked" (click)="addBlockedDate(doc)">+ Bloquear fecha</button>
+                </div>
+                <div class="blocked-chips" *ngIf="doc.blocked_dates.length > 0">
+                  <span class="blocked-chip" *ngFor="let bd of doc.blocked_dates">
+                    {{ bd }}
+                    <button type="button" (click)="removeBlockedDate(doc, bd)">×</button>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-add-doctor" (click)="addNewDoctor()">
+            <ion-icon name="person-add-outline"></ion-icon>
+            <span>Agregar otro Doctor Disponible</span>
+          </button>
+        </ng-container>
+      </div>
+
+      <div class="sched-modal-footer">
+        <button type="button" class="btn-sched-cancel" (click)="closeScheduleModal()">Cerrar</button>
+        <button type="button" class="btn-sched-save" (click)="saveScheduleConfig()" [disabled]="savingSchedule || loadingSchedule">
+          <ion-spinner *ngIf="savingSchedule" name="crescent"></ion-spinner>
+          <span *ngIf="!savingSchedule">Guardar Configuración</span>
+        </button>
       </div>
     </div>
   </div>

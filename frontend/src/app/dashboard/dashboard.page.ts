@@ -1,12 +1,31 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
+import { AuthService } from '../services/auth.service';
+
+export interface DoctorScheduleConfig {
+  id: number;
+  name: string;
+  specialty: string;
+  description: string;
+  active: boolean;
+  days: number[];
+  morning_enabled: boolean;
+  morning_start: string;
+  morning_end: string;
+  afternoon_enabled: boolean;
+  afternoon_start: string;
+  afternoon_end: string;
+  slot_interval_minutes: number;
+  blocked_dates: string[];
+  newBlockedDate?: string;
+}
 
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],
-  standalone: false
+  standalone: false,
 })
 export class DashboardPage implements OnInit {
   kpis = {
@@ -19,21 +38,196 @@ export class DashboardPage implements OnInit {
   waitingPatients: any[] = [];
   statusFilter = 'todos';
 
-  constructor(private api: ApiService, private router: Router) {}
+  // Panel de configuración exclusivo del Dr. Ricardo Ramírez
+  showScheduleModal = false;
+  loadingSchedule = false;
+  savingSchedule = false;
+  scheduleMessage = '';
+  scheduleError = '';
+  minLeadMinutes = 15;
+  scheduleDoctors: DoctorScheduleConfig[] = [];
+
+  readonly weekDays = [
+    { id: 0, label: 'Lun' },
+    { id: 1, label: 'Mar' },
+    { id: 2, label: 'Mié' },
+    { id: 3, label: 'Jue' },
+    { id: 4, label: 'Vie' },
+    { id: 5, label: 'Sáb' },
+    { id: 6, label: 'Dom' },
+  ];
+
+  constructor(
+    private api: ApiService,
+    private router: Router,
+    private auth: AuthService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit() {
     this.loadDashboardData();
   }
 
+  get isDrRicardo(): boolean {
+    const user = this.auth.currentUser;
+    if (!user) return false;
+    return (user.username || '').toLowerCase() === 'dr.ricardo' || user.role === 'medico_general';
+  }
+
   loadDashboardData() {
     this.api.getKPIs().subscribe({
-      next: (res) => this.kpis = res,
+      next: (res) => {
+        this.kpis = res;
+        this.cdr.detectChanges();
+      },
       error: (e) => console.log('KPI fallback', e)
     });
 
     this.api.getWaitingRoom().subscribe({
-      next: (res) => this.waitingPatients = res,
+      next: (res) => {
+        this.waitingPatients = res;
+        this.cdr.detectChanges();
+      },
       error: (e) => console.log('Waiting room fallback', e)
+    });
+  }
+
+  openScheduleModal() {
+    if (!this.isDrRicardo) return;
+    this.showScheduleModal = true;
+    this.loadingSchedule = true;
+    this.scheduleMessage = '';
+    this.scheduleError = '';
+    this.cdr.detectChanges();
+
+    this.api.getScheduleConfig().subscribe({
+      next: (res) => {
+        this.loadingSchedule = false;
+        this.minLeadMinutes = Number(res?.min_lead_minutes ?? 15);
+        this.scheduleDoctors = (res?.doctors || []).map((d: any) => ({
+          ...d,
+          days: Array.isArray(d.days) ? [...d.days] : [0, 1, 2, 3, 4, 5],
+          blocked_dates: Array.isArray(d.blocked_dates) ? [...d.blocked_dates] : [],
+          newBlockedDate: ''
+        }));
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.loadingSchedule = false;
+        this.scheduleError = 'No se pudo cargar la configuración de horarios.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  closeScheduleModal() {
+    this.showScheduleModal = false;
+    this.scheduleMessage = '';
+    this.scheduleError = '';
+    this.cdr.detectChanges();
+  }
+
+  toggleDoctorDay(doc: DoctorScheduleConfig, dayId: number) {
+    const idx = doc.days.indexOf(dayId);
+    if (idx >= 0) {
+      doc.days = doc.days.filter(d => d !== dayId);
+    } else {
+      doc.days = [...doc.days, dayId].sort((a, b) => a - b);
+    }
+    this.cdr.detectChanges();
+  }
+
+  hasDay(doc: DoctorScheduleConfig, dayId: number): boolean {
+    return doc.days.includes(dayId);
+  }
+
+  addBlockedDate(doc: DoctorScheduleConfig) {
+    const val = (doc.newBlockedDate || '').trim();
+    if (!val) return;
+    if (!doc.blocked_dates.includes(val)) {
+      doc.blocked_dates = [...doc.blocked_dates, val].sort();
+    }
+    doc.newBlockedDate = '';
+    this.cdr.detectChanges();
+  }
+
+  removeBlockedDate(doc: DoctorScheduleConfig, dateStr: string) {
+    doc.blocked_dates = doc.blocked_dates.filter(d => d !== dateStr);
+    this.cdr.detectChanges();
+  }
+
+  addNewDoctor() {
+    const maxId = this.scheduleDoctors.reduce((acc, d) => Math.max(acc, d.id || 0), 0);
+    this.scheduleDoctors.push({
+      id: maxId + 1,
+      name: '',
+      specialty: 'Medicina General',
+      description: 'Atención médica profesional en Centro Médico Sagrada Familia.',
+      active: true,
+      days: [0, 1, 2, 3, 4, 5],
+      morning_enabled: true,
+      morning_start: '09:00',
+      morning_end: '13:30',
+      afternoon_enabled: true,
+      afternoon_start: '16:30',
+      afternoon_end: '19:00',
+      slot_interval_minutes: 30,
+      blocked_dates: [],
+      newBlockedDate: ''
+    });
+    this.cdr.detectChanges();
+  }
+
+  removeDoctor(index: number) {
+    if (this.scheduleDoctors.length <= 1) return;
+    this.scheduleDoctors.splice(index, 1);
+    this.cdr.detectChanges();
+  }
+
+  saveScheduleConfig() {
+    this.scheduleError = '';
+    this.scheduleMessage = '';
+
+    for (const d of this.scheduleDoctors) {
+      if (!d.name || !d.name.trim()) {
+        this.scheduleError = 'Todos los doctores deben tener un nombre.';
+        this.cdr.detectChanges();
+        return;
+      }
+      if (d.morning_enabled && d.morning_start >= d.morning_end) {
+        this.scheduleError = `Horario matutino inválido para ${d.name}: la hora de inicio debe ser menor a la de fin.`;
+        this.cdr.detectChanges();
+        return;
+      }
+      if (d.afternoon_enabled && d.afternoon_start >= d.afternoon_end) {
+        this.scheduleError = `Horario vespertino inválido para ${d.name}: la hora de inicio debe ser menor a la de fin.`;
+        this.cdr.detectChanges();
+        return;
+      }
+    }
+
+    this.savingSchedule = true;
+    this.cdr.detectChanges();
+
+    const payload = {
+      min_lead_minutes: Number(this.minLeadMinutes) || 15,
+      doctors: this.scheduleDoctors.map(({ newBlockedDate, ...rest }) => ({
+        ...rest,
+        slot_interval_minutes: Number(rest.slot_interval_minutes) || 30
+      }))
+    };
+
+    this.api.updateScheduleConfig(payload).subscribe({
+      next: () => {
+        this.savingSchedule = false;
+        this.scheduleMessage = 'Configuración guardada. El Portal de Pacientes ya aplica los nuevos horarios, días y doctores.';
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.savingSchedule = false;
+        this.scheduleError = err?.error?.detail || 'No se pudo guardar la configuración.';
+        this.cdr.detectChanges();
+      }
     });
   }
 
@@ -62,6 +256,7 @@ export class DashboardPage implements OnInit {
           if (newStatus === 'en_consulta') {
             this.announcePatientCall(patient);
           }
+          this.cdr.detectChanges();
         }
       }
     });

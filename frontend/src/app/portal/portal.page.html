@@ -168,8 +168,13 @@
                   <h3 class="doc-select-name">{{ doc.name }}</h3>
                   <span class="doc-select-spec">{{ doc.specialty }}</span>
                   <p class="doc-select-bio">{{ doc.description }}</p>
-                  <div class="doc-price-tag" *ngIf="doc.cost_display">
-                    Tarifa de Consulta: <b>{{ doc.cost_display }}</b>
+                  <div class="doc-meta-tags">
+                    <span class="doc-schedule-tag" *ngIf="doc.schedule_label">
+                      <ion-icon name="calendar-outline"></ion-icon> {{ doc.schedule_label }}
+                    </span>
+                    <span class="doc-price-tag" *ngIf="doc.cost_display">
+                      Tarifa: <b>{{ doc.cost_display }}</b>
+                    </span>
                   </div>
                 </div>
 
@@ -192,7 +197,14 @@
           <div *ngIf="currentStep === 2" class="step-content">
             <span class="step-kicker">PASO 2 DE 3</span>
             <h2 class="step-title">Elige Fecha y Horario</h2>
-            <p class="step-desc">Disponibilidad en tiempo real para <b>{{ selectedDoctor?.name }}</b>:</p>
+            <p class="step-desc">
+              Disponibilidad validada en tiempo real para <b>{{ selectedDoctor?.name }}</b>
+              <span *ngIf="currentTimeMx" class="clinic-clock-badge">• Hora clínica: {{ currentTimeMx }}</span>
+            </p>
+            <div class="designated-schedule-pill" *ngIf="selectedDoctor?.schedule_label">
+              <ion-icon name="time-outline"></ion-icon>
+              <span>Horario designado: <b>{{ selectedDoctor.schedule_label }}</b></span>
+            </div>
 
             <div class="form-group">
               <label class="input-label" for="bookingDate">Fecha de la Consulta</label>
@@ -214,12 +226,21 @@
 
               <div *ngIf="loadingSlots" class="loading-box compact">
                 <ion-spinner name="crescent"></ion-spinner>
-                <span>Consultando horarios disponibles...</span>
+                <span>Validando horarios disponibles...</span>
               </div>
 
               <div *ngIf="!loadingSlots && availableSlots.length === 0" class="empty-box compact">
                 <ion-icon name="time-outline"></ion-icon>
-                <p>No hay horarios disponibles para esta fecha. Selecciona otro día.</p>
+                <p>{{ slotReason || 'No hay horarios disponibles para esta fecha. Selecciona otro día.' }}</p>
+                <button
+                  *ngIf="nextAvailableDate"
+                  type="button"
+                  class="btn-next-available"
+                  (click)="jumpToNextAvailableDate()"
+                >
+                  <ion-icon name="calendar-outline"></ion-icon>
+                  <span>Ir al próximo día disponible ({{ formatIsoDate(nextAvailableDate) }})</span>
+                </button>
               </div>
 
               <div class="slots-chips-grid" *ngIf="!loadingSlots && availableSlots.length > 0">

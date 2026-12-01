@@ -141,6 +141,14 @@ export class ApiService {
     return this.http.put(`${this.apiUrl}/config/settings`, settings);
   }
 
+  getScheduleConfig(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/config/schedule`);
+  }
+
+  updateScheduleConfig(config: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/config/schedule`, config);
+  }
+
   getPortalSlots(doctorId: number, fecha: string): Observable<any> {
     return this.http.get(`${this.apiUrl}/portal/available-slots?doctor_id=${doctorId}&fecha=${fecha}`);
   }

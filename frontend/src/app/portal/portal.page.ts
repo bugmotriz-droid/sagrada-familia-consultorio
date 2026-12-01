@@ -17,6 +17,9 @@ export class PortalPage implements OnInit {
   bookingDate = '';
   availableSlots: string[] = [];
   selectedSlot = '';
+  slotReason = '';
+  currentTimeMx = '';
+  nextAvailableDate: string | null = null;
 
   patientName = '';
   patientPhone = '';
@@ -82,11 +85,19 @@ export class PortalPage implements OnInit {
     if (!this.selectedDoctor || !this.bookingDate) return;
     this.loadingSlots = true;
     this.errorMessage = '';
+    this.slotReason = '';
+    this.nextAvailableDate = null;
     this.cdr.detectChanges();
     this.api.getPortalSlots(this.selectedDoctor.id, this.bookingDate).pipe(timeout(15000)).subscribe({
       next: (res) => {
         this.loadingSlots = false;
         this.availableSlots = res?.available_slots || [];
+        this.slotReason = res?.reason || '';
+        this.currentTimeMx = res?.current_time_mx || '';
+        this.nextAvailableDate = res?.next_available_date || null;
+        if (res?.current_date_mx) {
+          this.todayDate = res.current_date_mx;
+        }
         if (this.availableSlots.length > 0) {
           if (!this.availableSlots.includes(this.selectedSlot)) {
             this.selectedSlot = this.availableSlots[0];
@@ -104,6 +115,21 @@ export class PortalPage implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  jumpToNextAvailableDate() {
+    if (!this.nextAvailableDate) return;
+    this.bookingDate = this.nextAvailableDate;
+    this.loadSlots();
+  }
+
+  formatIsoDate(isoDate: string | null): string {
+    if (!isoDate) return '';
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const mName = months[parseInt(parts[1], 10) - 1] || parts[1];
+    return `${parseInt(parts[2], 10)} ${mName} ${parts[0]}`;
   }
 
   goToStep(step: number) {

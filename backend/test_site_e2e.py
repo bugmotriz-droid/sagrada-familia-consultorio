@@ -288,10 +288,19 @@ def run_all_tests():
     disp_resp = client.post(f"/api/pharmacy/dispense/{rx_id_to_test}")
     assert_test("Surtido de Receta en Dispensario", disp_resp.status_code == 200 and disp_resp.json().get("status") == "success")
 
-    # 10. TESTEO DEL PORTAL DE PACIENTES (AUTOSERVICIO PÚBLICO)
-    print("\n--- 10. Pruebas del Portal Web de Pacientes (Autoservicio) ---")
+    # 10. TESTEO DEL PORTAL DE PACIENTES Y CONFIGURACIÓN DE HORARIOS (DR. RICARDO)
+    print("\n--- 10. Pruebas del Portal Web de Pacientes y Horarios (Dr. Ricardo) ---")
+    from datetime import date, timedelta
+    # Buscar próximo día laboral futuro (lunes a sábado) y próximo domingo
+    today_d = date.today()
+    next_workday = today_d + timedelta(days=1)
+    while next_workday.weekday() == 6:
+        next_workday += timedelta(days=1)
+    next_sunday = today_d + timedelta(days=(6 - today_d.weekday()) % 7 or 7)
+    past_day = (today_d - timedelta(days=3)).isoformat()
+
     portal_docs = client.get("/api/portal/doctors")
-    assert_test("Portal: Lista de Médicos y configuración de tarifas", portal_docs.status_code == 200 and len(portal_docs.json()) == 2)
+    assert_test("Portal: Lista de Doctores Disponibles y configuración de tarifas", portal_docs.status_code == 200 and len(portal_docs.json()) == 2)
 
     # Prueba de configuración de tarifas clínicas
     cfg_get = client.get("/api/config/settings")
@@ -300,21 +309,47 @@ def run_all_tests():
     cfg_put = client.put("/api/config/settings", json={"precio_consulta_general": "380", "mostrar_precios_portal": "1"})
     assert_test("Configuración: Actualización de tarifas de consulta", cfg_put.status_code == 200 and cfg_put.json().get("status") == "success")
 
-    portal_slots = client.get("/api/portal/available-slots?doctor_id=1&fecha=2026-11-26")
-    assert_test("Portal: Cálculo de horarios disponibles en tiempo real", portal_slots.status_code == 200 and "available_slots" in portal_slots.json())
+    # Prueba de configuración de horarios/días/doctores (solo Dr. Ricardo)
+    sched_get = client.get("/api/config/schedule")
+    assert_test("Horarios: Consulta de configuración de horarios y doctores", sched_get.status_code == 200 and len(sched_get.json().get("doctors", [])) >= 2)
 
+    sched_payload = {"min_lead_minutes": 15, "doctors": sched_get.json()["doctors"]}
+    sched_denied = client.put("/api/config/schedule", json=sched_payload, headers={"Authorization": f"Bearer {tokens['recepcion']}"})
+    assert_test("Seguridad Horarios: Recepción bloqueada para editar horarios (403)", sched_denied.status_code == 403)
+
+    sched_ok = client.put("/api/config/schedule", json=sched_payload, headers={"Authorization": f"Bearer {tokens['medico_general']}"})
+    assert_test("Seguridad Horarios: Dr. Ricardo puede configurar horarios y doctores (200)", sched_ok.status_code == 200)
+
+    portal_slots = client.get(f"/api/portal/available-slots?doctor_id=1&fecha={next_workday.isoformat()}")
+    assert_test("Portal: Cálculo de horarios disponibles en tiempo real", portal_slots.status_code == 200 and len(portal_slots.json().get("available_slots", [])) > 0)
+
+    # Validar rechazo de fecha pasada y día no laboral (domingo)
+    past_slots = client.get(f"/api/portal/available-slots?doctor_id=1&fecha={past_day}")
+    assert_test("Validación Horarios: Fecha pasada sin horarios disponibles", past_slots.status_code == 200 and len(past_slots.json().get("available_slots", [])) == 0)
+
+    sunday_slots = client.get(f"/api/portal/available-slots?doctor_id=1&fecha={next_sunday.isoformat()}")
+    assert_test("Validación Horarios: Domingo (día no laboral) sin horarios", sunday_slots.status_code == 200 and len(sunday_slots.json().get("available_slots", [])) == 0)
+
+    chosen_slot = portal_slots.json()["available_slots"][0]
     portal_booking = {
         "doctor_id": 1,
         "doctor_name": "Dr. Ricardo Ramírez García",
-        "fecha": "2026-11-26",
-        "hora": "04:30 PM",
+        "fecha": next_workday.isoformat(),
+        "hora": chosen_slot,
         "nombre_completo": "Patricia Morales Rivera",
         "telefono": "2289991122",
         "motivo": "Control de presión arterial"
     }
     book_resp = client.post("/api/portal/book-appointment", json=portal_booking)
-    assert_test("Portal: Reserva de Cita en 3 Pasos", book_resp.status_code == 200)
+    assert_test("Portal: Reserva de Cita en 3 Pasos validada", book_resp.status_code == 200)
     assert_test("Portal: Confirmación WhatsApp con Google Maps en Coatepec", "maps.google.com" in book_resp.json().get("message", ""))
+
+    # Rechazar reserva duplicada / fuera de horario
+    dup_resp = client.post("/api/portal/book-appointment", json=portal_booking)
+    assert_test("Validación Horarios: Bloqueo de horario ya ocupado (400)", dup_resp.status_code == 400)
+
+    past_book_resp = client.post("/api/portal/book-appointment", json={**portal_booking, "fecha": past_day})
+    assert_test("Validación Horarios: Bloqueo de reserva en fecha pasada (400)", past_book_resp.status_code == 400)
 
     # 11. TESTEO DEL IMPORTADOR DE RECETAS EN WORD (.DOCX Y TEXTO)
     print("\n--- 11. Pruebas de Importación de Recetas en Microsoft Word ---")

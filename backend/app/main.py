@@ -33,6 +33,14 @@ from .word_importer import (
     parse_prescription_text,
     save_imported_prescription_to_db,
 )
+from .schedule_service import (
+    load_schedule_config,
+    save_schedule_config,
+    compute_doctor_slots_for_date,
+    build_days_label,
+    build_schedule_label,
+    CLINIC_TZ,
+)
 
 app = FastAPI(
     title="Sagrada Familia - Centro Médico Integral API",
@@ -1484,6 +1492,70 @@ def update_clinic_settings(req: ClinicSettingsUpdate):
     return {"status": "success", "message": "Tarifas de consulta actualizadas correctamente"}
 
 
+class DoctorScheduleItem(BaseModel):
+    id: Optional[int] = None
+    name: str
+    specialty: str
+    description: Optional[str] = ""
+    active: bool = True
+    days: List[int] = [0, 1, 2, 3, 4, 5]
+    morning_enabled: bool = True
+    morning_start: str = "09:00"
+    morning_end: str = "13:30"
+    afternoon_enabled: bool = True
+    afternoon_start: str = "16:30"
+    afternoon_end: str = "19:00"
+    slot_interval_minutes: int = 30
+    blocked_dates: List[str] = []
+
+
+class ScheduleConfigUpdate(BaseModel):
+    min_lead_minutes: int = 15
+    doctors: List[DoctorScheduleItem]
+
+
+@app.get("/api/config/schedule")
+def get_schedule_config():
+    """Obtiene la configuración completa de horarios, días y doctores disponibles."""
+    with get_db() as conn:
+        cfg = load_schedule_config(conn)
+    now_mx = datetime.now(CLINIC_TZ)
+    return {
+        **cfg,
+        "current_time_mx": now_mx.strftime("%I:%M %p"),
+        "current_date_mx": now_mx.date().isoformat(),
+    }
+
+
+@app.put("/api/config/schedule")
+def update_schedule_config(
+    req: ScheduleConfigUpdate,
+    current_user: dict = Depends(get_current_user),
+):
+    """Actualiza horarios, días y doctores disponibles (exclusivo Dr. Ricardo Ramírez)."""
+    username = (current_user.get("username") or "").lower()
+    role = (current_user.get("role") or "").lower()
+    if username != "dr.ricardo" and role != "medico_general":
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el Dr. Ricardo Ramírez puede configurar los horarios, días y doctores disponibles.",
+        )
+    if not req.doctors:
+        raise HTTPException(
+            status_code=400,
+            detail="Debe existir al menos un doctor en la configuración.",
+        )
+
+    with get_db() as conn:
+        saved = save_schedule_config(conn, req.model_dump())
+
+    return {
+        "status": "success",
+        "message": "Configuración de horarios, días y doctores actualizada correctamente.",
+        "config": saved,
+    }
+
+
 # ----------------- PORTAL PÚBLICO DE PACIENTES (AUTOSERVICIO) -----------------
 
 
@@ -1493,70 +1565,58 @@ def get_portal_doctors():
         cursor = conn.cursor()
         cursor.execute("SELECT key, value FROM clinic_settings")
         settings = {r["key"]: r["value"] for r in cursor.fetchall()}
+        schedule_cfg = load_schedule_config(conn)
 
     mostrar_precios = settings.get("mostrar_precios_portal", "0") == "1"
     cost_dr = settings.get("precio_consulta_general", "").strip()
     cost_dra = settings.get("precio_consulta_psicologia", "").strip()
 
-    return [
-        {
-            "id": 1,
-            "name": "Dr. Ricardo Ramírez García",
-            "specialty": "Médico General y Naturista",
-            "cost": float(cost_dr) if (mostrar_precios and cost_dr.replace('.', '', 1).isdigit()) else 0,
-            "cost_display": f"${cost_dr} MXN" if (mostrar_precios and cost_dr) else None,
-            "avatar": "dr-ricardo.jpg",
-            "description": "Atención integral de medicina familiar, naturismo, prevención y control metabólico.",
-        },
-        {
-            "id": 2,
-            "name": "Dra. Norma Angelina Cortina García",
-            "specialty": "Psicología Clínica",
-            "cost": float(cost_dra) if (mostrar_precios and cost_dra.replace('.', '', 1).isdigit()) else 0,
-            "cost_display": f"${cost_dra} MXN" if (mostrar_precios and cost_dra) else None,
-            "avatar": "dra-norma.jpg",
-            "description": "Psicoterapia individual, manejo de estrés, ansiedad, depresión y salud mental familiar.",
-        },
-    ]
+    result = []
+    for doc in schedule_cfg.get("doctors", []):
+        if not doc.get("active", True):
+            continue
+        is_psico = "psicol" in (doc.get("specialty") or "").lower() or doc["id"] == 2
+        raw_cost = cost_dra if is_psico else cost_dr
+        result.append(
+            {
+                "id": doc["id"],
+                "name": doc["name"],
+                "specialty": doc["specialty"],
+                "cost": float(raw_cost) if (mostrar_precios and raw_cost.replace(".", "", 1).isdigit()) else 0,
+                "cost_display": f"${raw_cost} MXN" if (mostrar_precios and raw_cost) else None,
+                "avatar": "dra-norma.jpg" if is_psico else "dr-ricardo.jpg",
+                "description": doc.get("description", ""),
+                "days": doc.get("days", []),
+                "days_label": build_days_label(doc.get("days", [])),
+                "schedule_label": build_schedule_label(doc),
+                "slot_interval_minutes": doc.get("slot_interval_minutes", 30),
+            }
+        )
+    return result
 
 
 @app.get("/api/portal/available-slots")
 def get_available_slots(doctor_id: int, fecha: str):
-    # Horarios estándar disponibles
-    all_slots = [
-        "09:00 AM",
-        "09:30 AM",
-        "10:15 AM",
-        "11:00 AM",
-        "11:30 AM",
-        "12:00 PM",
-        "12:30 PM",
-        "01:00 PM",
-        "04:30 PM",
-        "05:15 PM",
-        "06:00 PM",
-    ]
     with get_db() as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT hora FROM appointments WHERE doctor_id = ? AND fecha = ? AND estado != 'cancelada'",
-            (doctor_id, fecha),
-        )
-        taken = [row["hora"] for row in cursor.fetchall()]
-        available = [s for s in all_slots if s not in taken]
-        return {
-            "doctor_id": doctor_id,
-            "fecha": fecha,
-            "available_slots": available,
-            "taken_slots": taken,
-        }
+        schedule_cfg = load_schedule_config(conn)
+        return compute_doctor_slots_for_date(conn, schedule_cfg, doctor_id, fecha)
 
 
 @app.post("/api/portal/book-appointment")
 def book_portal_appointment(b: PortalBooking):
     with get_db() as conn:
         cursor = conn.cursor()
-        specialty = (
+        schedule_cfg = load_schedule_config(conn)
+
+        # Validación estricta contra horario designado, días disponibles, disponibilidad y hora actual
+        slot_check = compute_doctor_slots_for_date(conn, schedule_cfg, b.doctor_id, b.fecha)
+        if b.hora not in slot_check.get("available_slots", []):
+            reason = slot_check.get("reason") or f"El horario {b.hora} ya no está disponible o está fuera del horario designado."
+            raise HTTPException(status_code=400, detail=reason)
+
+        doc_cfg = next((d for d in schedule_cfg.get("doctors", []) if d["id"] == b.doctor_id), None)
+        doctor_name = doc_cfg["name"] if doc_cfg else b.doctor_name
+        specialty = doc_cfg["specialty"] if doc_cfg else (
             "Médico General y Naturista" if b.doctor_id == 1 else "Psicología Clínica"
         )
 
@@ -1575,7 +1635,7 @@ def book_portal_appointment(b: PortalBooking):
                 b.nombre_completo,
                 b.telefono,
                 b.doctor_id,
-                b.doctor_name,
+                doctor_name,
                 specialty,
                 b.fecha,
                 b.hora,
@@ -1588,11 +1648,12 @@ def book_portal_appointment(b: PortalBooking):
         # Mensaje de WhatsApp institucional
         cursor.execute("SELECT key, value FROM clinic_settings")
         settings = {r["key"]: r["value"] for r in cursor.fetchall()}
-        cost_key = "precio_consulta_general" if b.doctor_id == 1 else "precio_consulta_psicologia"
+        is_psico = "psicol" in specialty.lower() or b.doctor_id == 2
+        cost_key = "precio_consulta_psicologia" if is_psico else "precio_consulta_general"
         tarifa_conf = settings.get(cost_key, "").strip()
         linea_costo = f"\n💵 *Tarifa Consulta:* ${tarifa_conf} MXN" if tarifa_conf else ""
 
-        msg = f"🏥 *Sagrada Familia - Reserva Confirmada*\n\nHola *{b.nombre_completo}*, confirmamos tu cita:\n👨‍⚕️ *Especialista:* {b.doctor_name}\n📅 *Fecha:* {b.fecha}\n⏰ *Hora:* {b.hora}{linea_costo}\n\n📍 *Ubicación:* Centro Médico Integral Sagrada Familia, Coatepec, Veracruz.\nhttps://maps.google.com/?q=Centro+Medico+Sagrada+Familia+Coatepec+Veracruz\n📞 *Citas y Farmacia:* 228 203 8059\n\n¡Gracias por confiar en Centro Médico Sagrada Familia!"
+        msg = f"🏥 *Sagrada Familia - Reserva Confirmada*\n\nHola *{b.nombre_completo}*, confirmamos tu cita:\n👨‍⚕️ *Doctor:* {doctor_name}\n📅 *Fecha:* {b.fecha}\n⏰ *Hora:* {b.hora}{linea_costo}\n\n📍 *Ubicación:* Centro Médico Integral Sagrada Familia, Coatepec, Veracruz.\nhttps://maps.google.com/?q=Centro+Medico+Sagrada+Familia+Coatepec+Veracruz\n📞 *Citas y Farmacia:* 228 203 8059\n\n¡Gracias por confiar en Centro Médico Sagrada Familia!"
 
         whatsapp_url = f"https://api.whatsapp.com/send?phone=52{b.telefono}&text={urllib.parse.quote(msg)}"
 
