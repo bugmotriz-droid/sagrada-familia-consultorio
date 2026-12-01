@@ -1,5 +1,5 @@
 .login-background {
-  --background: #f0f9ff;
+  --background: #041c2c;
 }
 
 .login-wrapper {
@@ -8,73 +8,86 @@
   align-items: center;
   justify-content: center;
   padding: 28px 20px;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(14, 165, 233, 0.14) 0%, transparent 45%),
-    radial-gradient(circle at 88% 15%, rgba(244, 114, 182, 0.12) 0%, transparent 42%),
-    radial-gradient(circle at 75% 88%, rgba(251, 191, 36, 0.12) 0%, transparent 42%),
-    linear-gradient(145deg, #f0f9ff 0%, #f8fafc 48%, #fff7ed 100%);
+  background-color: #041c2c;
+  background-image:
+    radial-gradient(rgba(186, 230, 253, 0.08) 1px, transparent 1px),
+    radial-gradient(circle at 14% 20%, rgba(6, 182, 212, 0.26) 0%, transparent 45%),
+    radial-gradient(circle at 86% 18%, rgba(244, 107, 92, 0.22) 0%, transparent 44%),
+    radial-gradient(circle at 72% 88%, rgba(245, 166, 35, 0.16) 0%, transparent 42%),
+    linear-gradient(140deg, #031522 0%, #072940 48%, #0a3652 78%, #051e30 100%);
+  background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   position: relative;
   overflow: hidden;
 }
 
-/* Orbes atmosféricos suaves */
+/* Orbes atmosféricos luminosos en la paleta de Sagrada Familia */
 .bg-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(70px);
+  filter: blur(85px);
   pointer-events: none;
   z-index: 0;
+  animation: orbFloat 12s ease-in-out infinite alternate;
 }
 
 .orb-cyan {
-  width: 340px;
-  height: 340px;
-  background: rgba(6, 182, 212, 0.16);
-  top: -80px;
-  left: -80px;
+  width: 420px;
+  height: 420px;
+  background: rgba(6, 182, 212, 0.24);
+  top: -120px;
+  left: -100px;
 }
 
 .orb-coral {
-  width: 300px;
-  height: 300px;
-  background: rgba(244, 107, 92, 0.14);
-  bottom: -70px;
-  right: -50px;
+  width: 360px;
+  height: 360px;
+  background: rgba(244, 107, 92, 0.2);
+  bottom: -90px;
+  right: -70px;
+  animation-delay: -4s;
 }
 
 .orb-amber {
-  width: 240px;
-  height: 240px;
-  background: rgba(245, 166, 35, 0.12);
-  top: 42%;
-  right: 12%;
+  width: 280px;
+  height: 280px;
+  background: rgba(245, 166, 35, 0.14);
+  top: 44%;
+  right: 16%;
+  animation-delay: -8s;
+}
+
+@keyframes orbFloat {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(18px, -16px) scale(1.06); }
 }
 
 /* =========================================
-   TARJETA PRINCIPAL SPLIT-SCREEN PREMIUM
+   TARJETA PRINCIPAL DARK GLASSMORPHISM
 ========================================= */
 .login-card {
   position: relative;
   z-index: 1;
-  max-width: 1040px;
+  max-width: 1050px;
   width: 100%;
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(7, 26, 42, 0.72);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 28px;
+  border: 1px solid rgba(125, 211, 252, 0.22);
   box-shadow:
-    0 24px 64px -16px rgba(12, 74, 110, 0.18),
-    0 8px 24px -8px rgba(14, 116, 144, 0.1),
-    0 0 0 1px rgba(186, 230, 253, 0.65);
+    0 32px 80px -12px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+    0 0 60px rgba(6, 182, 212, 0.12);
   display: grid;
-  grid-template-columns: 1.04fr 1fr;
+  grid-template-columns: 1.05fr 1fr;
   overflow: hidden;
-  animation: cardSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: cardSlideUp 0.48s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes cardSlideUp {
   from {
     opacity: 0;
-    transform: translateY(20px) scale(0.99);
+    transform: translateY(22px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -87,11 +100,12 @@
 ========================================= */
 .brand-panel {
   background:
-    radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.25) 0%, transparent 50%),
-    radial-gradient(circle at 12% 92%, rgba(244, 107, 92, 0.18) 0%, transparent 48%),
-    linear-gradient(158deg, #082f49 0%, #0c4a6e 48%, #0e7490 100%);
+    radial-gradient(circle at 88% 10%, rgba(56, 189, 248, 0.22) 0%, transparent 52%),
+    radial-gradient(circle at 12% 90%, rgba(244, 107, 92, 0.16) 0%, transparent 48%),
+    linear-gradient(160deg, rgba(14, 116, 144, 0.32) 0%, rgba(8, 47, 73, 0.65) 55%, rgba(6, 30, 48, 0.82) 100%);
+  border-right: 1px solid rgba(148, 163, 184, 0.15);
   color: #ffffff;
-  padding: 40px 38px 34px;
+  padding: 42px 38px 36px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -101,12 +115,12 @@
 
 .brand-watermark {
   position: absolute;
-  right: -38px;
-  bottom: 42px;
-  width: 240px;
-  opacity: 0.07;
+  right: -42px;
+  bottom: 36px;
+  width: 250px;
+  opacity: 0.06;
   pointer-events: none;
-  filter: brightness(2.5) saturate(0);
+  filter: brightness(2.6) saturate(0);
 
   img {
     width: 100%;
@@ -120,45 +134,46 @@
   z-index: 2;
 }
 
-/* Vitrina blanca cristalina para el logotipo oficial HD */
+/* Medallón perlado luminoso que hace brillar el logotipo oficial */
 .brand-logo-showcase {
-  background: rgba(255, 255, 255, 0.98);
-  border-radius: 18px;
-  padding: 16px 22px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 254, 255, 0.92) 100%);
+  border-radius: 20px;
+  padding: 18px 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow:
-    0 14px 32px rgba(2, 6, 23, 0.26),
+    0 18px 36px -8px rgba(0, 0, 0, 0.42),
+    0 0 28px rgba(56, 189, 248, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 1);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  margin-bottom: 26px;
+  border: 1px solid rgba(186, 230, 253, 0.7);
+  margin-bottom: 28px;
 }
 
 .brand-logo-full {
   width: 100%;
-  max-width: 265px;
+  max-width: 270px;
   height: auto;
   display: block;
   object-fit: contain;
 }
 
 .clinic-intro {
-  margin-bottom: 24px;
+  margin-bottom: 26px;
 
   h2 {
-    font-size: 22px;
+    font-size: 22.5px;
     font-weight: 800;
     line-height: 1.28;
     letter-spacing: -0.4px;
     margin: 0 0 10px;
-    color: #ffffff;
+    color: #f8fafc;
   }
 
   p {
     font-size: 13px;
-    line-height: 1.6;
-    color: #dbeafe;
+    line-height: 1.62;
+    color: #bae6fd;
     margin: 0;
   }
 }
@@ -167,15 +182,15 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(255, 255, 255, 0.13);
+  background: rgba(6, 182, 212, 0.16);
   backdrop-filter: blur(8px);
-  padding: 5px 13px;
+  padding: 5px 14px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
-  color: #e0f2fe;
+  color: #a5f3fc;
   margin-bottom: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(34, 211, 238, 0.3);
 }
 
 .pulsing-green-dot {
@@ -183,13 +198,13 @@
   height: 8px;
   background: #34d399;
   border-radius: 50%;
-  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75);
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.8);
   animation: pulseDot 2s infinite;
 }
 
 @keyframes pulseDot {
-  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); }
-  70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.8); }
+  70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
   100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
 }
 
@@ -197,29 +212,30 @@
 .services-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 11px;
 }
 
 .service-chip {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(15, 42, 66, 0.52);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 13px;
-  padding: 10px 12px;
-  transition: transform 0.2s ease, background 0.2s ease;
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  border-radius: 14px;
+  padding: 11px 12px;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.15);
-    transform: translateY(-1px);
+    background: rgba(14, 116, 144, 0.34);
+    border-color: rgba(56, 189, 248, 0.4);
+    transform: translateY(-2px);
   }
 }
 
 .service-icon {
-  width: 34px;
-  height: 34px;
+  width: 35px;
+  height: 35px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -227,17 +243,18 @@
   font-size: 17px;
   flex-shrink: 0;
   color: #ffffff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
 
   &.icon-cyan {
-    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    background: linear-gradient(135deg, #22d3ee, #0284c7);
   }
 
   &.icon-coral {
-    background: linear-gradient(135deg, #fb7185, #f43f5e);
+    background: linear-gradient(135deg, #fb7185, #e11d48);
   }
 
   &.icon-amber {
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    background: linear-gradient(135deg, #fbbf24, #d97706);
   }
 
   &.icon-emerald {
@@ -253,13 +270,13 @@
   strong {
     font-size: 12px;
     font-weight: 700;
-    color: #ffffff;
+    color: #f8fafc;
     line-height: 1.2;
   }
 
   span {
     font-size: 10.5px;
-    color: #bae6fd;
+    color: #94a3b8;
     line-height: 1.25;
     margin-top: 2px;
   }
@@ -268,7 +285,7 @@
 .brand-bottom {
   position: relative;
   z-index: 2;
-  margin-top: 26px;
+  margin-top: 28px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -277,42 +294,44 @@
 .brand-footer-seal {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   font-size: 11px;
-  background: rgba(2, 6, 23, 0.28);
-  padding: 9px 13px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #e2e8f0;
+  background: rgba(2, 12, 24, 0.42);
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(125, 211, 252, 0.14);
+  color: #cbd5e1;
 
   ion-icon {
-    font-size: 15px;
+    font-size: 16px;
     color: #34d399;
     flex-shrink: 0;
   }
 }
 
 /* =========================================
-   PANEL DERECHO: FORMULARIO EJECUTIVO
+   PANEL DERECHO: FORMULARIO DARK GLASS
 ========================================= */
 .form-panel {
-  padding: 44px 44px 36px;
+  padding: 46px 44px 38px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: #ffffff;
+  background: linear-gradient(180deg, rgba(6, 22, 36, 0.56) 0%, rgba(4, 17, 29, 0.78) 100%);
 }
 
 .mobile-header {
   display: none;
   justify-content: center;
   align-items: center;
-  margin-bottom: 22px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 16px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
 
   .mobile-logo-full {
-    max-width: 220px;
+    max-width: 225px;
     width: 100%;
     height: auto;
     display: block;
@@ -323,21 +342,21 @@
 .form-header-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 28px;
+  gap: 15px;
+  margin-bottom: 30px;
 }
 
 .form-emblem-badge {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 16px;
-  background: linear-gradient(145deg, #f0f9ff 0%, #fff7ed 100%);
-  border: 1px solid #bae6fd;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(125, 211, 252, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 7px;
-  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.12);
+  box-shadow: 0 8px 22px rgba(6, 182, 212, 0.25);
   flex-shrink: 0;
 
   .form-emblem-img {
@@ -352,15 +371,15 @@
     display: inline-block;
     font-size: 10.5px;
     font-weight: 800;
-    letter-spacing: 1.1px;
-    color: #0284c7;
+    letter-spacing: 1.3px;
+    color: #38bdf8;
     margin-bottom: 3px;
   }
 
   h2 {
-    font-size: 24px;
+    font-size: 25px;
     font-weight: 800;
-    color: #0f172a;
+    color: #f8fafc;
     margin: 0 0 4px;
     letter-spacing: -0.4px;
     line-height: 1.15;
@@ -368,22 +387,22 @@
 
   p {
     font-size: 12.8px;
-    color: #64748b;
+    color: #94a3b8;
     margin: 0;
     line-height: 1.4;
   }
 }
 
 .form-group {
-  margin-bottom: 18px;
+  margin-bottom: 19px;
 
   .input-label {
     display: block;
     font-size: 12.5px;
-    font-weight: 700;
-    color: #1e293b;
+    font-weight: 600;
+    color: #cbd5e1;
     margin-bottom: 7px;
-    letter-spacing: 0.1px;
+    letter-spacing: 0.15px;
   }
 }
 
@@ -395,42 +414,52 @@
   .leading-icon {
     position: absolute;
     left: 15px;
-    color: #94a3b8;
+    color: #64748b;
     font-size: 19px;
     pointer-events: none;
     transition: color 0.2s ease;
   }
 
   &:focus-within .leading-icon {
-    color: #0284c7;
+    color: #38bdf8;
   }
 
   .form-control {
     width: 100%;
-    height: 50px;
-    padding: 0 44px 0 46px;
+    height: 52px;
+    padding: 0 46px 0 46px;
     font-size: 14.5px;
-    color: #0f172a;
-    background: #f8fafc;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 13px;
+    color: #f8fafc;
+    background: rgba(15, 42, 64, 0.72);
+    border: 1.5px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px;
     outline: none;
-    transition: all 0.2s ease;
+    transition: all 0.22s ease;
 
     &::placeholder {
-      color: #94a3b8;
+      color: #64748b;
       font-size: 13.5px;
     }
 
     &:hover:not(:focus) {
-      border-color: #94a3b8;
-      background: #ffffff;
+      border-color: rgba(125, 211, 252, 0.4);
+      background: rgba(15, 46, 70, 0.85);
     }
 
     &:focus {
-      background: #ffffff;
-      border-color: #0284c7;
-      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.14);
+      background: rgba(13, 44, 68, 0.96);
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
+    }
+
+    /* Evita el fondo blanco/amarillo de autocompletado de Chrome/Safari */
+    &:-webkit-autofill,
+    &:-webkit-autofill:hover,
+    &:-webkit-autofill:focus {
+      -webkit-text-fill-color: #f8fafc !important;
+      -webkit-box-shadow: 0 0 0 1000px #0d2c44 inset !important;
+      transition: background-color 5000s ease-in-out 0s;
+      caret-color: #f8fafc;
     }
   }
 
@@ -450,8 +479,8 @@
     transition: all 0.15s ease;
 
     &:hover {
-      color: #0284c7;
-      background: #f0f9ff;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
     }
   }
 }
@@ -461,20 +490,20 @@
   justify-content: space-between;
   align-items: center;
   font-size: 12.5px;
-  margin: 14px 0 22px;
+  margin: 14px 0 24px;
 }
 
 .remember-option {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #475569;
+  color: #cbd5e1;
   font-weight: 500;
   cursor: pointer;
   user-select: none;
 
   input[type="checkbox"] {
-    accent-color: #0284c7;
+    accent-color: #06b6d4;
     width: 16px;
     height: 16px;
     cursor: pointer;
@@ -487,10 +516,10 @@
   gap: 5px;
   font-size: 11px;
   font-weight: 700;
-  color: #0369a1;
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
-  padding: 4px 9px;
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  padding: 4px 10px;
   border-radius: 999px;
 
   ion-icon {
@@ -499,11 +528,11 @@
 }
 
 .error-alert {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
+  background: rgba(127, 29, 29, 0.45);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
   padding: 11px 14px;
-  border-radius: 11px;
+  border-radius: 12px;
   font-size: 12.5px;
   font-weight: 500;
   display: flex;
@@ -513,25 +542,28 @@
 
   ion-icon {
     font-size: 18px;
+    color: #f87171;
     flex-shrink: 0;
   }
 }
 
 .btn-primary-login {
   width: 100%;
-  height: 52px;
-  background: linear-gradient(135deg, #0284c7 0%, #0891b2 55%, #0d9488 100%);
+  height: 54px;
+  background: linear-gradient(135deg, #06b6d4 0%, #0284c7 52%, #0d9488 100%);
   color: #ffffff;
-  border: none;
-  border-radius: 13px;
-  font-size: 15px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  border-radius: 14px;
+  font-size: 15.5px;
   font-weight: 700;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.25px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 24px -6px rgba(2, 132, 199, 0.45);
+  box-shadow:
+    0 12px 28px -6px rgba(6, 182, 212, 0.48),
+    0 0 20px rgba(2, 132, 199, 0.25);
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 
   .btn-label-flex {
@@ -547,8 +579,10 @@
 
   &:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 14px 28px -6px rgba(2, 132, 199, 0.52);
-    filter: brightness(1.04);
+    box-shadow:
+      0 16px 34px -6px rgba(6, 182, 212, 0.58),
+      0 0 28px rgba(56, 189, 248, 0.32);
+    filter: brightness(1.07);
 
     ion-icon {
       transform: translateX(4px);
@@ -560,49 +594,54 @@
   }
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
     box-shadow: none;
   }
 }
 
 /* =========================================
-   TARJETA PORTAL DE PACIENTES
+   TARJETA PORTAL DE PACIENTES (DARK GLASS)
 ========================================= */
 .patient-portal-card {
   margin-top: 24px;
   padding: 14px 16px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%);
-  border: 1px solid #e0f2fe;
+  border-radius: 15px;
+  background: rgba(15, 42, 66, 0.55);
+  border: 1px solid rgba(125, 211, 252, 0.16);
   display: flex;
   align-items: center;
   gap: 13px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+
+  &:hover {
+    background: rgba(15, 48, 76, 0.72);
+    border-color: rgba(56, 189, 248, 0.34);
+  }
 }
 
 .portal-icon-circle {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #bae6fd;
-  color: #0284c7;
+  background: rgba(6, 182, 212, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #38bdf8;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 19px;
   flex-shrink: 0;
-  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.08);
 }
 
 .patient-portal-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 
   .portal-question {
     font-size: 12px;
-    color: #64748b;
+    color: #94a3b8;
   }
 }
 
@@ -610,10 +649,10 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: #0284c7;
+  color: #38bdf8;
   font-weight: 700;
   text-decoration: none;
-  font-size: 12.8px;
+  font-size: 13px;
   transition: color 0.15s ease;
 
   ion-icon {
@@ -622,24 +661,24 @@
   }
 
   &:hover {
-    color: #0369a1;
+    color: #7dd3fc;
     text-decoration: underline;
 
     ion-icon {
-      transform: translateX(2px);
+      transform: translateX(3px);
     }
   }
 }
 
 .form-copyright {
-  margin-top: 18px;
+  margin-top: 20px;
   text-align: center;
   font-size: 11px;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 /* =========================================
-   MODAL OBLIGATORIO DE CONTRASEÑA
+   MODAL OBLIGATORIO DE CONTRASEÑA (DARK GLASS)
 ========================================= */
 .sf-modal-overlay {
   position: fixed;
@@ -647,8 +686,8 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(15, 23, 42, 0.72);
-  backdrop-filter: blur(8px);
+  background: rgba(2, 10, 20, 0.8);
+  backdrop-filter: blur(10px);
   z-index: 9999;
   display: flex;
   align-items: center;
@@ -657,12 +696,14 @@
 }
 
 .sf-modal-card {
-  background: #ffffff;
-  border-radius: 20px;
+  background: #072236;
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  border-radius: 22px;
   max-width: 480px;
   width: 100%;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.6);
   overflow: hidden;
+  color: #f8fafc;
 }
 
 .sf-modal-header {
@@ -676,7 +717,7 @@
   .modal-badge {
     width: 40px;
     height: 40px;
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.18);
     border-radius: 10px;
     display: flex;
     align-items: center;
@@ -703,17 +744,17 @@
 }
 
 .security-notice {
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
-  border-radius: 10px;
-  padding: 10px 12px;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 12px;
+  padding: 11px 13px;
   display: flex;
   gap: 9px;
   margin-bottom: 14px;
 
   ion-icon {
     font-size: 18px;
-    color: #0284c7;
+    color: #38bdf8;
     flex-shrink: 0;
     margin-top: 1px;
   }
@@ -721,61 +762,62 @@
   strong {
     display: block;
     font-size: 11.5px;
-    color: #0369a1;
+    color: #7dd3fc;
     margin-bottom: 2px;
   }
 
   p {
     margin: 0;
     font-size: 11px;
-    color: #0c4a6e;
-    line-height: 1.35;
+    color: #cbd5e1;
+    line-height: 1.38;
   }
 }
 
 .user-pill {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  padding: 9px 11px;
+  background: rgba(15, 42, 66, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  padding: 9px 12px;
   border-radius: 10px;
   font-size: 12px;
-  color: #334155;
+  color: #e2e8f0;
   display: flex;
   align-items: center;
   gap: 8px;
 
   ion-icon {
     font-size: 17px;
-    color: #0284c7;
+    color: #38bdf8;
   }
 }
 
 .sf-modal-footer {
-  padding: 14px 22px 18px;
-  border-top: 1px solid #f1f5f9;
+  padding: 14px 22px 20px;
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
 }
 
 .btn-submit-pwd {
   width: 100%;
-  height: 46px;
-  background: linear-gradient(135deg, #0284c7, #0891b2);
+  height: 48px;
+  background: linear-gradient(135deg, #06b6d4, #0284c7);
   color: #ffffff;
   border: none;
-  border-radius: 11px;
-  font-size: 13.5px;
+  border-radius: 12px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);
+  box-shadow: 0 8px 20px rgba(6, 182, 212, 0.35);
 
   &:hover:not(:disabled) {
     transform: translateY(-1px);
+    filter: brightness(1.06);
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 }
@@ -791,7 +833,7 @@
   .login-card {
     grid-template-columns: 1fr;
     max-width: 460px;
-    border-radius: 22px;
+    border-radius: 24px;
   }
 
   .brand-panel {
@@ -807,12 +849,12 @@
   }
 
   .form-header-row {
-    margin-bottom: 22px;
+    margin-bottom: 24px;
     text-align: center;
     justify-content: center;
   }
 
   .form-panel {
-    padding: 30px 24px 26px;
+    padding: 28px 24px 26px;
   }
 }

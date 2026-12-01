@@ -1,0 +1,1 @@
+import{a as I,dn as u}from"./main-DVD2MFVA.js";export{I as createGesture};

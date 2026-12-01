@@ -1,1 +1,0 @@
-import{kn as f}from"./main-EQUO4CZP.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};
