@@ -97,6 +97,10 @@
           <ion-icon name="stats-chart-outline"></ion-icon>
           <span>Resumen Clínico</span>
         </button>
+        <button class="exp-tab-btn" [class.active]="activeTab === 'nueva_consulta'" (click)="activeTab = 'nueva_consulta'" style="border-color: rgba(14,165,233,0.45); font-weight: 700;">
+          <ion-icon name="medkit-outline"></ion-icon>
+          <span>Nueva Consulta y Receta</span>
+        </button>
         <button class="exp-tab-btn" [class.active]="activeTab === 'signos'" (click)="activeTab = 'signos'">
           <ion-icon name="pulse-outline"></ion-icon>
           <span>Signos Vitales</span>
@@ -113,6 +117,100 @@
           <ion-icon name="clipboard-outline"></ion-icon>
           <span>Antecedentes</span>
         </button>
+      </div>
+
+      <!-- CONTENIDO PESTAÑA INTEGRADA: NUEVA CONSULTA Y RECETA -->
+      <div *ngIf="activeTab === 'nueva_consulta'" class="sf-card" style="padding: 24px; margin-bottom: 24px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+          <div>
+            <h3 style="margin:0;font-size:18px;font-weight:700;color:#0f172a;">Atención de Consulta y Receta Médica</h3>
+            <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Paciente: <b>{{ patientDetail.patient.nombre_completo }}</b> ({{ patientDetail.patient.folio }})</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" (click)="openAdvancedConsulta(patientDetail.patient.id)">
+              <ion-icon name="document-text-outline"></ion-icon>
+              <span>Editor Completo / Importar Word</span>
+            </button>
+            <button *ngIf="lastCreatedRxId" type="button" class="btn-secondary" (click)="printLastRx()">
+              <ion-icon name="print-outline"></ion-icon>
+              <span>Imprimir Receta</span>
+            </button>
+            <button *ngIf="lastCreatedRxId" type="button" class="btn-primary" (click)="downloadLastRxPdf()">
+              <ion-icon name="download-outline"></ion-icon>
+              <span>Descargar PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:14px;">
+          <div class="sf-input-group">
+            <label class="sf-label">Motivo de Consulta *</label>
+            <input type="text" [(ngModel)]="consultForm.motivo" class="sf-input" placeholder="Ej. Dolor de garganta, control de presión arterial...">
+          </div>
+          <div class="sf-input-group" style="position:relative;">
+            <label class="sf-label">Diagnóstico CIE-10</label>
+            <input type="text" [(ngModel)]="consultForm.diagnostico_cie10_desc" (input)="searchCie10()" class="sf-input" placeholder="Escribe para buscar diagnóstico CIE-10...">
+            <div *ngIf="cie10Suggestions.length > 0" style="position:absolute;top:100%;left:0;right:0;z-index:20;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,0.12);overflow:hidden;">
+              <div *ngFor="let c of cie10Suggestions" (click)="selectCie10(c)" style="padding:9px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #f1f5f9;">
+                <b>{{ c.codigo }}</b> — {{ c.descripcion }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:16px;">
+          <div class="sf-input-group">
+            <label class="sf-label">Notas Clínicas / Exploración</label>
+            <textarea [(ngModel)]="consultForm.notas_clinicas" rows="3" class="sf-input" placeholder="Hallazgos en exploración física y evolución..."></textarea>
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Plan de Tratamiento y Recomendaciones</label>
+            <textarea [(ngModel)]="consultForm.plan_tratamiento" rows="3" class="sf-input" placeholder="Indicaciones generales, estudios o próxima cita..."></textarea>
+          </div>
+        </div>
+
+        <div class="sf-input-group" style="margin-bottom:16px;">
+          <label class="sf-label">Recomendaciones Dietéticas (Aparece en Receta Oficial)</label>
+          <input type="text" [(ngModel)]="consultForm.recomendaciones_dieteticas" class="sf-input">
+        </div>
+
+        <!-- Medicamentos de la Receta -->
+        <div style="border-top:1px solid #e2e8f0;padding-top:16px;margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h4 style="margin:0;font-size:15px;font-weight:700;color:#0f172a;">Medicamentos de la Receta</h4>
+            <button type="button" class="btn-secondary" (click)="addMedicamento()">+ Agregar Medicamento</button>
+          </div>
+
+          <div *ngFor="let med of medicamentos; let i = index" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;padding:12px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;">
+            <div>
+              <label class="sf-label" style="font-size:11.5px;">Fármaco y concentración</label>
+              <input type="text" [(ngModel)]="med.farmaco" class="sf-input" placeholder="Ej. Paracetamol 500mg">
+            </div>
+            <div>
+              <label class="sf-label" style="font-size:11.5px;">Dosis</label>
+              <input type="text" [(ngModel)]="med.dosis" class="sf-input" placeholder="1 tableta">
+            </div>
+            <div>
+              <label class="sf-label" style="font-size:11.5px;">Frecuencia</label>
+              <input type="text" [(ngModel)]="med.frecuencia" class="sf-input" placeholder="cada 8 horas">
+            </div>
+            <div>
+              <label class="sf-label" style="font-size:11.5px;">Duración</label>
+              <input type="text" [(ngModel)]="med.duracion" class="sf-input" placeholder="5 días">
+            </div>
+            <button type="button" (click)="removeMedicamento(i)" [disabled]="medicamentos.length === 1" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;cursor:pointer;">
+              <ion-icon name="trash-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+          <button type="button" class="btn-secondary" (click)="activeTab = 'resumen'">Cancelar</button>
+          <button type="button" class="btn-primary" [disabled]="savingConsult" (click)="saveIntegratedConsultation()">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+            <span>{{ savingConsult ? 'Guardando...' : 'Guardar Consulta y Generar Receta' }}</span>
+          </button>
+        </div>
       </div>
 
       <!-- CONTENIDO PESTAÑA 1 & 2: SIGNOS VITALES Y RESUMEN -->

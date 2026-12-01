@@ -16,14 +16,9 @@
             <span class="nav-unread-badge" *ngIf="unreadAppointments > 0">{{ unreadAppointments }}</span>
           </button>
           
-          <button class="nav-item-btn" [class.active]="currentRoute.includes('expediente')" routerLink="/expediente">
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('expediente') || currentRoute.includes('consulta')" routerLink="/expediente">
             <ion-icon name="folder-open-outline"></ion-icon>
-            <span>Expediente</span>
-          </button>
-
-          <button class="nav-item-btn" [class.active]="currentRoute.includes('consulta')" routerLink="/consulta">
-            <ion-icon name="medkit-outline"></ion-icon>
-            <span>Nueva Consulta</span>
+            <span>Expediente y Consulta</span>
           </button>
 
           <button class="nav-item-btn" [class.active]="currentRoute.includes('recepcion')" routerLink="/recepcion">

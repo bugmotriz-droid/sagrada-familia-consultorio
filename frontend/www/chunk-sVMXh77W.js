@@ -1,1 +1,0 @@
-import{a as I,vn as u}from"./main-XKVBGV5C.js";export{I as createGesture};

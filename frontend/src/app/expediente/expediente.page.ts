@@ -19,8 +19,24 @@ export class ExpedientePage implements OnInit {
   searchResults: any[] = [];
   showSearchResults = false;
 
-  activeTab: 'resumen' | 'signos' | 'consultas' | 'recetas' | 'antecedentes' = 'resumen';
+  activeTab: 'resumen' | 'signos' | 'nueva_consulta' | 'consultas' | 'recetas' | 'antecedentes' = 'resumen';
   showNewVitalsModal = false;
+
+  // Formulario integrado de Nueva Consulta y Receta
+  savingConsult = false;
+  lastCreatedRxId: number | null = null;
+  cie10Suggestions: any[] = [];
+  consultForm = {
+    motivo: '',
+    diagnostico_cie10_codigo: '',
+    diagnostico_cie10_desc: '',
+    notas_clinicas: '',
+    plan_tratamiento: '',
+    recomendaciones_dieteticas: 'NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO.'
+  };
+  medicamentos: any[] = [
+    { farmaco: '', presentacion: 'Tabletas', dosis: '1 tableta', frecuencia: 'cada 8 horas', duracion: '7 días', indicaciones: '' }
+  ];
 
   newVs = {
     ta_sistolica: 120,
@@ -45,6 +61,9 @@ export class ExpedientePage implements OnInit {
   ngOnInit() {
     this.route.queryParams.subscribe(params => {
       const pid = params['patientId'] ? parseInt(params['patientId'], 10) : 1;
+      if (params['tab'] === 'nueva_consulta') {
+        this.activeTab = 'nueva_consulta';
+      }
       this.currentPatientId = pid;
       this.loadPatientDetail(pid);
     });
@@ -111,7 +130,109 @@ export class ExpedientePage implements OnInit {
   }
 
   startConsultation(patientId: number) {
+    this.activeTab = 'nueva_consulta';
+    this.cdr.detectChanges();
+  }
+
+  openAdvancedConsulta(patientId: number) {
     this.router.navigate(['/consulta'], { queryParams: { patientId } });
+  }
+
+  searchCie10() {
+    const q = this.consultForm.diagnostico_cie10_desc.trim();
+    if (q.length < 2) {
+      this.cie10Suggestions = [];
+      return;
+    }
+    this.api.searchCIE10(q).subscribe({
+      next: (res: any[]) => {
+        this.cie10Suggestions = res.slice(0, 6);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  selectCie10(item: any) {
+    this.consultForm.diagnostico_cie10_codigo = item.codigo;
+    this.consultForm.diagnostico_cie10_desc = item.descripcion;
+    this.cie10Suggestions = [];
+    this.cdr.detectChanges();
+  }
+
+  addMedicamento() {
+    this.medicamentos.push({
+      farmaco: '',
+      presentacion: 'Tabletas',
+      dosis: '1 tableta',
+      frecuencia: 'cada 8 horas',
+      duracion: '7 días',
+      indicaciones: ''
+    });
+  }
+
+  removeMedicamento(index: number) {
+    if (this.medicamentos.length > 1) {
+      this.medicamentos.splice(index, 1);
+    }
+  }
+
+  saveIntegratedConsultation() {
+    if (!this.consultForm.motivo.trim()) {
+      this.notify.warning('Ingresa el motivo de la consulta.', 'Campo requerido');
+      return;
+    }
+    this.savingConsult = true;
+    const user = this.auth.currentUser;
+    const payload = {
+      patient_id: this.currentPatientId,
+      doctor_id: user?.id || 1,
+      doctor_name: user?.full_name || 'Dr. Ricardo Ramírez García',
+      specialty: user?.specialty || 'Médico General y Naturista',
+      motivo: this.consultForm.motivo,
+      diagnostico_cie10_codigo: this.consultForm.diagnostico_cie10_codigo || 'Z00.0',
+      diagnostico_cie10_desc: this.consultForm.diagnostico_cie10_desc || 'Consulta médica general',
+      notas_clinicas: this.consultForm.notas_clinicas,
+      plan_tratamiento: this.consultForm.plan_tratamiento,
+      recomendaciones_dieteticas: this.consultForm.recomendaciones_dieteticas,
+      es_psicologia: user?.role === 'psicologia',
+      medicamentos: this.medicamentos.filter(m => m.farmaco && m.farmaco.trim())
+    };
+    this.api.createConsultation(payload).subscribe({
+      next: (res) => {
+        this.savingConsult = false;
+        this.lastCreatedRxId = res.prescription_id;
+        this.notify.success(`Folio de receta: ${res.folio_receta || 'Generada'}`, 'Consulta guardada');
+        this.consultForm = {
+          motivo: '',
+          diagnostico_cie10_codigo: '',
+          diagnostico_cie10_desc: '',
+          notas_clinicas: '',
+          plan_tratamiento: '',
+          recomendaciones_dieteticas: 'NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO.'
+        };
+        this.medicamentos = [
+          { farmaco: '', presentacion: 'Tabletas', dosis: '1 tableta', frecuencia: 'cada 8 horas', duracion: '7 días', indicaciones: '' }
+        ];
+        this.loadPatientDetail(this.currentPatientId);
+      },
+      error: (err) => {
+        this.savingConsult = false;
+        this.notify.error(err.error?.detail || err.message, 'Error al guardar consulta');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  printLastRx() {
+    if (this.lastCreatedRxId) {
+      window.open(this.api.getPrescriptionPrintUrl(this.lastCreatedRxId), '_blank');
+    }
+  }
+
+  downloadLastRxPdf() {
+    if (this.lastCreatedRxId) {
+      window.open(this.api.getPrescriptionPdfUrl(this.lastCreatedRxId), '_blank');
+    }
   }
 
   sendRxWhatsApp(rxId: number) {
