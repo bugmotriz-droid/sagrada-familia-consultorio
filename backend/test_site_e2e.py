@@ -313,12 +313,20 @@ def run_all_tests():
     sched_get = client.get("/api/config/schedule")
     assert_test("Horarios: Consulta de configuración de horarios y doctores", sched_get.status_code == 200 and len(sched_get.json().get("doctors", [])) >= 2)
 
-    sched_payload = {"min_lead_minutes": 15, "doctors": sched_get.json()["doctors"]}
+    sched_payload = {
+        "min_lead_minutes": 15,
+        "mostrar_precios_portal": True,
+        "doctors": sched_get.json()["doctors"],
+    }
+    sched_payload["doctors"][0]["cost"] = "420"
     sched_denied = client.put("/api/config/schedule", json=sched_payload, headers={"Authorization": f"Bearer {tokens['recepcion']}"})
     assert_test("Seguridad Horarios: Recepción bloqueada para editar horarios (403)", sched_denied.status_code == 403)
 
     sched_ok = client.put("/api/config/schedule", json=sched_payload, headers={"Authorization": f"Bearer {tokens['medico_general']}"})
-    assert_test("Seguridad Horarios: Dr. Ricardo puede configurar horarios y doctores (200)", sched_ok.status_code == 200)
+    assert_test("Seguridad Horarios: Dr. Ricardo puede configurar horarios, costos y doctores (200)", sched_ok.status_code == 200)
+
+    portal_docs_after = client.get("/api/portal/doctors")
+    assert_test("Costo Consulta: Nuevo costo ($420 MXN) reflejado en Portal de Pacientes", portal_docs_after.status_code == 200 and portal_docs_after.json()[0].get("cost_display") == "$420 MXN")
 
     portal_slots = client.get(f"/api/portal/available-slots?doctor_id=1&fecha={next_workday.isoformat()}")
     assert_test("Portal: Cálculo de horarios disponibles en tiempo real", portal_slots.status_code == 200 and len(portal_slots.json().get("available_slots", [])) > 0)

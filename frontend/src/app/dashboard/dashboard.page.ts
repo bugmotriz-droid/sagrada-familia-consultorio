@@ -9,6 +9,8 @@ export interface DoctorScheduleConfig {
   specialty: string;
   description: string;
   active: boolean;
+  cost: string;
+  show_cost: boolean;
   days: number[];
   morning_enabled: boolean;
   morning_start: string;
@@ -45,6 +47,7 @@ export class DashboardPage implements OnInit {
   scheduleMessage = '';
   scheduleError = '';
   minLeadMinutes = 15;
+  mostrarPreciosPortal = true;
   scheduleDoctors: DoctorScheduleConfig[] = [];
 
   readonly weekDays = [
@@ -104,8 +107,11 @@ export class DashboardPage implements OnInit {
       next: (res) => {
         this.loadingSchedule = false;
         this.minLeadMinutes = Number(res?.min_lead_minutes ?? 15);
+        this.mostrarPreciosPortal = res?.mostrar_precios_portal !== false;
         this.scheduleDoctors = (res?.doctors || []).map((d: any) => ({
           ...d,
+          cost: d.cost !== undefined && d.cost !== null ? String(d.cost) : '',
+          show_cost: d.show_cost !== false,
           days: Array.isArray(d.days) ? [...d.days] : [0, 1, 2, 3, 4, 5],
           blocked_dates: Array.isArray(d.blocked_dates) ? [...d.blocked_dates] : [],
           newBlockedDate: ''
@@ -164,6 +170,8 @@ export class DashboardPage implements OnInit {
       specialty: 'Medicina General',
       description: 'Atención médica profesional en Centro Médico Sagrada Familia.',
       active: true,
+      cost: '',
+      show_cost: true,
       days: [0, 1, 2, 3, 4, 5],
       morning_enabled: true,
       morning_start: '09:00',
@@ -211,8 +219,11 @@ export class DashboardPage implements OnInit {
 
     const payload = {
       min_lead_minutes: Number(this.minLeadMinutes) || 15,
+      mostrar_precios_portal: this.mostrarPreciosPortal,
       doctors: this.scheduleDoctors.map(({ newBlockedDate, ...rest }) => ({
         ...rest,
+        cost: (rest.cost || '').toString().trim(),
+        show_cost: Boolean(rest.show_cost),
         slot_interval_minutes: Number(rest.slot_interval_minutes) || 30
       }))
     };
@@ -220,7 +231,7 @@ export class DashboardPage implements OnInit {
     this.api.updateScheduleConfig(payload).subscribe({
       next: () => {
         this.savingSchedule = false;
-        this.scheduleMessage = 'Configuración guardada. El Portal de Pacientes ya aplica los nuevos horarios, días y doctores.';
+        this.scheduleMessage = 'Configuración guardada. El Portal de Pacientes ya aplica los nuevos costos, horarios, días y doctores.';
         this.cdr.detectChanges();
       },
       error: (err) => {

@@ -34,6 +34,7 @@ DAY_SHORT_ES = {
 def get_default_schedule_config() -> Dict:
     return {
         "min_lead_minutes": 15,
+        "mostrar_precios_portal": True,
         "doctors": [
             {
                 "id": 1,
@@ -41,6 +42,8 @@ def get_default_schedule_config() -> Dict:
                 "specialty": "Médico General y Naturista",
                 "description": "Atención integral de medicina familiar, naturismo, prevención y control metabólico.",
                 "active": True,
+                "cost": "",
+                "show_cost": True,
                 "days": [0, 1, 2, 3, 4, 5],  # Lunes a Sábado
                 "morning_enabled": True,
                 "morning_start": "09:00",
@@ -57,6 +60,8 @@ def get_default_schedule_config() -> Dict:
                 "specialty": "Psicología Clínica",
                 "description": "Psicoterapia individual, manejo de estrés, ansiedad, depresión y salud mental familiar.",
                 "active": True,
+                "cost": "",
+                "show_cost": True,
                 "days": [0, 1, 2, 3, 4, 5],  # Lunes a Sábado
                 "morning_enabled": True,
                 "morning_start": "09:00",
@@ -73,24 +78,49 @@ def get_default_schedule_config() -> Dict:
 
 def load_schedule_config(conn) -> Dict:
     cursor = conn.cursor()
-    cursor.execute("SELECT value FROM clinic_settings WHERE key = 'portal_schedule_config'")
-    row = cursor.fetchone()
-    if row and row["value"]:
+    cursor.execute("SELECT key, value FROM clinic_settings")
+    settings = {r["key"]: r["value"] for r in cursor.fetchall()}
+
+    raw_cfg = settings.get("portal_schedule_config")
+    parsed = None
+    if raw_cfg:
         try:
-            parsed = json.loads(row["value"])
-            if isinstance(parsed, dict) and isinstance(parsed.get("doctors"), list):
-                if "min_lead_minutes" not in parsed:
-                    parsed["min_lead_minutes"] = 15
-                return parsed
+            candidate = json.loads(raw_cfg)
+            if isinstance(candidate, dict) and isinstance(candidate.get("doctors"), list):
+                parsed = candidate
         except Exception:
-            pass
-    return get_default_schedule_config()
+            parsed = None
+
+    if not parsed:
+        parsed = get_default_schedule_config()
+
+    if "min_lead_minutes" not in parsed:
+        parsed["min_lead_minutes"] = 15
+
+    # Sincronizar con tarifas globales de clinic_settings
+    mostrar_portal = settings.get("mostrar_precios_portal", "0") == "1"
+    parsed["mostrar_precios_portal"] = mostrar_portal
+    cost_gen = (settings.get("precio_consulta_general") or "").strip()
+    cost_psi = (settings.get("precio_consulta_psicologia") or "").strip()
+
+    for doc in parsed["doctors"]:
+        if "show_cost" not in doc:
+            doc["show_cost"] = True
+        if doc.get("id") == 1 and cost_gen and not str(doc.get("cost", "")).strip():
+            doc["cost"] = cost_gen
+        elif doc.get("id") == 2 and cost_psi and not str(doc.get("cost", "")).strip():
+            doc["cost"] = cost_psi
+        elif "cost" not in doc:
+            doc["cost"] = ""
+
+    return parsed
 
 
 def save_schedule_config(conn, config: Dict) -> Dict:
     # Normalizar y sanitizar estructura
     lead = int(config.get("min_lead_minutes", 15))
     lead = max(0, min(lead, 240))
+    mostrar_precios = bool(config.get("mostrar_precios_portal", True))
 
     cleaned_doctors = []
     next_id = 1
@@ -116,6 +146,8 @@ def save_schedule_config(conn, config: Dict) -> Dict:
             if len(s) == 10 and s[4] == "-" and s[7] == "-":
                 blocked.append(s)
 
+        raw_cost = str(raw_doc.get("cost", "") or "").strip().replace("$", "").replace(",", "")
+
         cleaned_doctors.append(
             {
                 "id": doc_id,
@@ -123,6 +155,8 @@ def save_schedule_config(conn, config: Dict) -> Dict:
                 "specialty": str(raw_doc.get("specialty", "")).strip() or "Medicina General",
                 "description": str(raw_doc.get("description", "")).strip(),
                 "active": bool(raw_doc.get("active", True)),
+                "cost": raw_cost,
+                "show_cost": bool(raw_doc.get("show_cost", True)),
                 "days": days,
                 "morning_enabled": bool(raw_doc.get("morning_enabled", True)),
                 "morning_start": _normalize_hhmm(raw_doc.get("morning_start"), "09:00"),
@@ -137,17 +171,37 @@ def save_schedule_config(conn, config: Dict) -> Dict:
 
     final_config = {
         "min_lead_minutes": lead,
+        "mostrar_precios_portal": mostrar_precios,
         "doctors": cleaned_doctors,
     }
     cursor = conn.cursor()
     cursor.execute(
         """
         INSERT INTO clinic_settings (key, value, description)
-        VALUES ('portal_schedule_config', ?, 'Configuración de horarios, días y doctores disponibles')
+        VALUES ('portal_schedule_config', ?, 'Configuración de horarios, costos, días y doctores disponibles')
         ON CONFLICT(key) DO UPDATE SET value=excluded.value
         """,
         (json.dumps(final_config, ensure_ascii=False),),
     )
+
+    # Sincronizar también las llaves clásicas de tarifas para compatibilidad con Recepción y reportes
+    cursor.execute(
+        "INSERT INTO clinic_settings (key, value) VALUES ('mostrar_precios_portal', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        ("1" if mostrar_precios else "0",),
+    )
+    doc1 = next((d for d in cleaned_doctors if d["id"] == 1), None)
+    doc2 = next((d for d in cleaned_doctors if d["id"] == 2), None)
+    if doc1 is not None:
+        cursor.execute(
+            "INSERT INTO clinic_settings (key, value) VALUES ('precio_consulta_general', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (doc1["cost"],),
+        )
+    if doc2 is not None:
+        cursor.execute(
+            "INSERT INTO clinic_settings (key, value) VALUES ('precio_consulta_psicologia', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (doc2["cost"],),
+        )
+
     conn.commit()
     return final_config
 

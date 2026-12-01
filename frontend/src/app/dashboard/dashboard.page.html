@@ -10,7 +10,7 @@
       <div class="header-actions">
         <button *ngIf="isDrRicardo" class="btn-config-schedule" (click)="openScheduleModal()">
           <ion-icon name="options-outline"></ion-icon>
-          <span>Horarios y Doctores</span>
+          <span>Horarios, Costos y Doctores</span>
         </button>
         <button class="btn-refresh" (click)="loadDashboardData()">
           <ion-icon name="refresh-outline"></ion-icon>
@@ -229,7 +229,7 @@
       <div class="sched-modal-header">
         <div>
           <span class="sched-kicker">CONTROL EXCLUSIVO • DR. RICARDO RAMÍREZ</span>
-          <h3>Configuración de Horarios, Días y Doctores Disponibles</h3>
+          <h3>Configuración de Horarios, Costos, Días y Doctores</h3>
         </div>
         <button type="button" class="sched-close-btn" (click)="closeScheduleModal()">
           <ion-icon name="close-outline"></ion-icon>
@@ -253,7 +253,7 @@
             <span>{{ scheduleMessage }}</span>
           </div>
 
-          <!-- Parámetro global de anticipación respecto a la hora actual -->
+          <!-- Parámetro global de anticipación respecto a la hora actual y visibilidad de costos -->
           <div class="sched-global-bar">
             <div class="global-bar-text">
               <strong>Validación con la hora actual (Coatepec, Ver.)</strong>
@@ -266,6 +266,17 @@
               <option [ngValue]="60">1 hora antes</option>
               <option [ngValue]="120">2 horas antes</option>
             </select>
+          </div>
+
+          <div class="sched-global-bar">
+            <div class="global-bar-text">
+              <strong>Visibilidad de Costos en el Portal de Pacientes</strong>
+              <span>Actívalo para mostrar el costo de consulta configurado de cada doctor (o desactívalo para ocultarlos).</span>
+            </div>
+            <label class="sched-toggle">
+              <input type="checkbox" [(ngModel)]="mostrarPreciosPortal">
+              <span class="toggle-text">{{ mostrarPreciosPortal ? 'Mostrar costos' : 'Costos ocultos' }}</span>
+            </label>
           </div>
 
           <!-- Lista configurable de Doctores -->
@@ -298,6 +309,19 @@
                 <div class="sched-field">
                   <label>Especialidad</label>
                   <input type="text" [(ngModel)]="doc.specialty" placeholder="Ej. Médico General y Naturista" />
+                </div>
+              </div>
+
+              <div class="sched-fields-row" style="margin-top: 8px;">
+                <div class="sched-field">
+                  <label>Costo de Consulta (MXN)</label>
+                  <input type="text" [(ngModel)]="doc.cost" placeholder="Ej. 380 (dejar vacío para ocultar)" />
+                </div>
+                <div class="sched-field" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                  <label class="shift-check" style="height: 38px;">
+                    <input type="checkbox" [(ngModel)]="doc.show_cost">
+                    <span>Mostrar costo de este doctor</span>
+                  </label>
                 </div>
               </div>
 
