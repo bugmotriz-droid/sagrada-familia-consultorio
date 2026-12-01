@@ -11,9 +11,11 @@ import { UiNotifyService } from '../services/ui-notify.service';
   standalone: false
 })
 export class ExpedientePage implements OnInit {
-  currentPatientId = 1;
+  currentPatientId: number | null = null;
   patientDetail: any = null;
-  loading = true;
+  allPatients: any[] = [];
+  loadingList = false;
+  loading = false;
   loadError = '';
   searchQuery = '';
   searchResults: any[] = [];
@@ -59,14 +61,47 @@ export class ExpedientePage implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.loadAllPatients();
     this.route.queryParams.subscribe(params => {
-      const pid = params['patientId'] ? parseInt(params['patientId'], 10) : 1;
-      if (params['tab'] === 'nueva_consulta') {
-        this.activeTab = 'nueva_consulta';
+      if (params['patientId']) {
+        const pid = parseInt(params['patientId'], 10);
+        if (params['tab'] === 'nueva_consulta') {
+          this.activeTab = 'nueva_consulta';
+        }
+        this.currentPatientId = pid;
+        this.loadPatientDetail(pid);
+      } else {
+        this.currentPatientId = null;
+        this.patientDetail = null;
+        this.cdr.detectChanges();
       }
-      this.currentPatientId = pid;
-      this.loadPatientDetail(pid);
     });
+  }
+
+  loadAllPatients(query = '') {
+    this.loadingList = true;
+    this.cdr.detectChanges();
+    this.api.getPatients(query).subscribe({
+      next: (res) => {
+        this.allPatients = res || [];
+        this.loadingList = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.loadingList = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  backToPatientList() {
+    this.currentPatientId = null;
+    this.patientDetail = null;
+    this.lastCreatedRxId = null;
+    this.showNewVitalsModal = false;
+    this.activeTab = 'resumen';
+    this.loadAllPatients(this.searchQuery);
+    this.cdr.detectChanges();
   }
 
   loadPatientDetail(id: number) {
@@ -98,13 +133,19 @@ export class ExpedientePage implements OnInit {
   }
 
   onSearchChange() {
-    if (!this.searchQuery.trim()) {
+    const q = this.searchQuery.trim();
+    if (!this.patientDetail) {
+      this.loadAllPatients(q);
+      this.showSearchResults = false;
+      return;
+    }
+    if (!q) {
       this.searchResults = [];
       this.showSearchResults = false;
       this.cdr.detectChanges();
       return;
     }
-    this.api.getPatients(this.searchQuery).subscribe({
+    this.api.getPatients(q).subscribe({
       next: (res) => {
         this.searchResults = res;
         this.showSearchResults = true;
@@ -124,10 +165,14 @@ export class ExpedientePage implements OnInit {
   }
 
   saveVitalSigns() {
+    if (!this.currentPatientId) return;
     this.api.recordVitalSigns(this.currentPatientId, this.newVs).subscribe({
       next: () => {
         this.showNewVitalsModal = false;
-        this.loadPatientDetail(this.currentPatientId);
+        this.notify.success('Signos vitales registrados correctamente.', 'Signos guardados');
+        if (this.currentPatientId) {
+          this.loadPatientDetail(this.currentPatientId);
+        }
       }
     });
   }
@@ -216,7 +261,9 @@ export class ExpedientePage implements OnInit {
         this.medicamentos = [
           { farmaco: '', presentacion: 'Tabletas', dosis: '1 tableta', frecuencia: 'cada 8 horas', duracion: '7 días', indicaciones: '' }
         ];
-        this.loadPatientDetail(this.currentPatientId);
+        if (this.currentPatientId) {
+          this.loadPatientDetail(this.currentPatientId);
+        }
       },
       error: (err) => {
         this.savingConsult = false;

@@ -1,1 +1,0 @@
-import{In as f}from"./main-4Q4RKVJC.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

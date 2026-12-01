@@ -42,10 +42,82 @@
     </div>
     <div *ngIf="loadError && !patientDetail" class="sf-card" style="padding:36px;text-align:center;color:#b91c1c;">
       <p style="margin:0 0 12px;font-size:15px;">{{ loadError }}</p>
-      <button class="btn-new-patient" (click)="loadPatientDetail(currentPatientId)">Reintentar</button>
+      <button class="btn-new-patient" *ngIf="currentPatientId" (click)="loadPatientDetail(currentPatientId)">Reintentar</button>
+    </div>
+
+    <!-- Directorio de Tarjetas Individuales de Pacientes (cuando no hay paciente seleccionado) -->
+    <div *ngIf="!patientDetail && !loading && !loadError" style="margin-top: 8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 style="margin:0;font-size:20px;font-weight:700;color:#0f172a;">Pacientes Registrados</h2>
+          <p style="margin:3px 0 0;font-size:13px;color:#64748b;">Selecciona un paciente para ver su expediente completo o iniciar consulta</p>
+        </div>
+        <span style="font-size:13px;font-weight:600;color:#0284c7;background:#e0f2fe;padding:5px 12px;border-radius:999px;">
+          {{ allPatients.length }} paciente{{ allPatients.length === 1 ? '' : 's' }}
+        </span>
+      </div>
+
+      <div *ngIf="loadingList" class="sf-card" style="padding:32px;text-align:center;color:#64748b;">
+        Cargando pacientes...
+      </div>
+
+      <div *ngIf="!loadingList && allPatients.length === 0" class="sf-card" style="padding:32px;text-align:center;color:#64748b;">
+        No se encontraron pacientes con ese criterio.
+      </div>
+
+      <div *ngIf="!loadingList && allPatients.length > 0" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;">
+        <div
+          *ngFor="let p of allPatients"
+          (click)="selectPatient(p.id)"
+          class="sf-card"
+          style="padding:18px;cursor:pointer;transition:transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;border:1px solid #e2e8f0;display:flex;flex-direction:column;gap:12px;"
+          onmouseenter="this.style.transform='translateY(-3px)';this.style.boxShadow='0 14px 28px rgba(15,23,42,0.10)';this.style.borderColor='#38bdf8';"
+          onmouseleave="this.style.transform='none';this.style.boxShadow='';this.style.borderColor='#e2e8f0';"
+        >
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              {{ p.nombre_completo.charAt(0) }}
+            </div>
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:15px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                {{ p.nombre_completo }}
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap;">
+                <span style="font-size:11.5px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:6px;">{{ p.folio }}</span>
+                <span class="patient-status-badge" [ngClass]="p.estado_atencion" style="font-size:11px;padding:2px 8px;">
+                  {{ formatStatus(p.estado_atencion) }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px;color:#475569;">
+            <span><b>Edad:</b> {{ p.edad }} años</span>
+            <span>•</span>
+            <span>{{ p.sexo }}</span>
+            <span>•</span>
+            <span>{{ p.telefono || 'Sin teléfono' }}</span>
+          </div>
+
+          <div *ngIf="p.alerta_alergia" style="font-size:12px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:5px 10px;border-radius:8px;">
+            ⚠️ {{ p.alerta_alergia }}
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid #f1f5f9;font-size:12.5px;font-weight:600;color:#0284c7;">
+            <span>Abrir expediente y consulta</span>
+            <ion-icon name="arrow-forward-outline"></ion-icon>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div *ngIf="patientDetail" class="expediente-main">
+      <div style="margin-bottom: 12px;">
+        <button type="button" (click)="backToPatientList()" style="display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">
+          <ion-icon name="arrow-back-outline"></ion-icon>
+          <span>Volver a lista de pacientes</span>
+        </button>
+      </div>
       <!-- Encabezado Clínico y Alertas Médicas (Página 5) -->
       <div class="patient-banner sf-card">
         <div class="patient-profile-left">
