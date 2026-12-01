@@ -1,4 +1,5 @@
-/* Estilos Globales para Clínica Sagrada Familia */
+/* Estilos Globales Premium para Clínica Sagrada Familia */
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "@ionic/angular/css/core.css";
 @import "@ionic/angular/css/normalize.css";
 @import "@ionic/angular/css/structure.css";
@@ -10,18 +11,44 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background-color: #f1f5f9;
-  color: #1e293b;
+:root {
+  --sf-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sf-navy: #0f172a;
+  --sf-ocean: #0369a1;
+  --sf-sky: #0284c7;
+  --sf-teal: #0e7490;
+  --sf-surface: #ffffff;
+  --sf-border: rgba(203, 213, 225, 0.72);
+  --sf-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+  --sf-shadow-md: 0 10px 30px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --sf-shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.10);
 }
 
-/* Header de la Clínica */
+body {
+  font-family: var(--sf-font);
+  background: linear-gradient(160deg, #f0f9ff 0%, #f8fafc 48%, #eef2f6 100%);
+  color: var(--sf-navy);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fondo suave institucional para páginas internas (sin afectar Login ni Portal oscuro) */
+ion-content:not(.login-content):not(.portal-content) {
+  --background: linear-gradient(160deg, #f0f9ff 0%, #f8fafc 48%, #eef2f6 100%);
+}
+
+/* Header Glassmorphism de la Clínica */
 .clinic-header {
-  --background: #ffffff;
-  --color: #0f172a;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  --background: rgba(255, 255, 255, 0.86);
+  --color: var(--sf-navy);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(203, 213, 225, 0.65);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+
+  ion-toolbar {
+    --background: transparent;
+  }
 }
 
 .brand-badge {
@@ -29,77 +56,83 @@ body {
   align-items: center;
   gap: 10px;
   font-weight: 800;
-  color: #008080;
-  letter-spacing: -0.5px;
+  color: var(--sf-teal);
+  letter-spacing: -0.4px;
 }
 
 .brand-badge .logo-icon {
   font-size: 24px;
 }
 
-/* Badges de Especialidades */
+/* Badges de Especialidades y Estados */
 .badge-pill {
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
+  gap: 5px;
 }
-.badge-general { background: #e0f2fe; color: #0284c7; }
-.badge-psico { background: #fce7f3; color: #be185d; }
-.badge-lab { background: #dcfce7; color: #15803d; }
-.badge-farma { background: #ffedd5; color: #c2410c; }
-.badge-espera { background: #fef3c7; color: #b45309; }
-.badge-consulta { background: #dcfce7; color: #15803d; }
-.badge-atendido { background: #e0f2fe; color: #0369a1; }
+.badge-general { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+.badge-psico { background: #fce7f3; color: #be185d; border: 1px solid #fbcfe8; }
+.badge-lab { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+.badge-farma { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+.badge-espera { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.badge-consulta { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+.badge-atendido { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
 .badge-alergia {
-  background: #fee2e2;
+  background: #fef2f2;
   color: #b91c1c;
-  border: 1px solid #f87171;
+  border: 1px solid #fca5a5;
   font-weight: 800;
-  letter-spacing: 0.5px;
-  padding: 4px 12px;
-  border-radius: 6px;
-  animation: pulse-border 2s infinite;
+  letter-spacing: 0.4px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  animation: pulse-border 2.2s infinite;
 }
 
 @keyframes pulse-border {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-  70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+  70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
   100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
 }
 
-/* Tarjetas y Contenedores */
+/* Tarjetas y Contenedores Elevados */
 .sf-card {
-  background: #ffffff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-  padding: 20px;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 18px;
+  border: 1px solid var(--sf-border);
+  box-shadow: var(--sf-shadow-md);
+  padding: 22px;
   margin-bottom: 20px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .kpi-card {
-  background: #ffffff;
-  border-radius: 14px;
-  border: 1px solid #e2e8f0;
-  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 18px;
+  border: 1px solid var(--sf-border);
+  padding: 18px 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-  transition: transform 0.2s ease;
+  box-shadow: var(--sf-shadow-md);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .kpi-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  box-shadow: var(--sf-shadow-lg);
+  border-color: rgba(56, 189, 248, 0.55);
 }
 
 .kpi-val {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--sf-navy);
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
@@ -107,42 +140,128 @@ body {
   font-size: 13px;
   font-weight: 600;
   color: #64748b;
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
-/* Botones de acción rápida */
+/* Botones Globales Estilizados */
+.btn-primary,
+.btn-new-patient,
+.btn-start-consult,
+.btn-save-continue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-family: var(--sf-font);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.26);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.btn-primary:hover,
+.btn-new-patient:hover,
+.btn-start-consult:hover,
+.btn-save-continue:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 26px rgba(2, 132, 199, 0.34);
+}
+
+.btn-primary:disabled,
+.btn-save-continue:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #f8fafc;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 9px 16px;
+  font-family: var(--sf-font);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.btn-secondary:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
 .btn-quick {
-  border-radius: 10px;
+  border-radius: 12px;
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
   height: 48px;
 }
 
-/* Form Styles */
+/* Formularios Limpios */
 .sf-input-group {
   margin-bottom: 14px;
 }
 .sf-label {
   display: block;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #475569;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   margin-bottom: 6px;
 }
 .sf-input, .sf-select, .sf-textarea {
   width: 100%;
-  padding: 10px 14px;
+  padding: 11px 14px;
   border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
+  border-radius: 11px;
+  font-family: var(--sf-font);
   font-size: 14px;
-  color: #0f172a;
+  color: var(--sf-navy);
   outline: none;
-  background: #ffffff;
-  transition: border-color 0.2s;
+  background: #f8fafc;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 .sf-input:focus, .sf-select:focus, .sf-textarea:focus {
-  border-color: #008080;
-  box-shadow: 0 0 0 3px rgba(0, 128, 128, 0.1);
+  background: #ffffff;
+  border-color: var(--sf-sky);
+  box-shadow: 0 0 0 3.5px rgba(2, 132, 199, 0.14);
+}
+
+/* Títulos de Página */
+.page-title {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--sf-navy);
+}
+
+/* Scrollbar discreto */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
 }
