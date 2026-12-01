@@ -1,0 +1,1 @@
+import{Fn as f}from"./main-PCVXLIW3.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

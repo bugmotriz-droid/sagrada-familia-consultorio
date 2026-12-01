@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 import re
@@ -10,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse, FileResponse
 from pydantic import BaseModel, Field
 
-from .database import get_db, init_db
+from .database import get_db, init_db, get_db_engine_name
 from .seed import seed_database
 from .auth import (
     create_access_token,
@@ -1890,8 +1892,11 @@ def get_system_health(_: dict = Depends(require_superadmin)):
         open_errors = cursor.fetchone()["c"]
 
     now_mx = datetime.now(CLINIC_TZ)
+    db_engine = get_db_engine_name()
     return {
         "status": "ok",
+        "db_engine": db_engine,
+        "db_persistent": db_engine == "postgresql",
         "server_time_mx": now_mx.strftime("%Y-%m-%d %I:%M:%S %p"),
         "users": users_cnt,
         "patients": patients_cnt,
@@ -1899,6 +1904,223 @@ def get_system_health(_: dict = Depends(require_superadmin)):
         "prescriptions": rx_cnt,
         "open_errors": open_errors,
     }
+
+
+# ----------------- GESTIÓN DE USUARIOS (EXCLUSIVO SUPERADMIN) -----------------
+class AdminUserCreate(BaseModel):
+    username: str
+    email: str
+    full_name: str
+    role: str
+    password: str
+    specialty: Optional[str] = ""
+    cedula: Optional[str] = None
+    must_change_password: bool = True
+
+
+class AdminPasswordReset(BaseModel):
+    new_password: str
+    must_change_password: bool = True
+
+
+@app.get("/api/admin/users")
+def admin_list_users(_: dict = Depends(require_superadmin)):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, username, email, full_name, role, cedula, specialty, must_change_password, created_at FROM users ORDER BY id ASC"
+        )
+        return cursor.fetchall()
+
+
+@app.post("/api/admin/users")
+def admin_create_user(req: AdminUserCreate, _: dict = Depends(require_superadmin)):
+    allowed_roles = {"superadmin", "medico_general", "psicologia", "recepcion", "farmacia", "paciente"}
+    if req.role not in allowed_roles:
+        raise HTTPException(status_code=400, detail=f"Rol inválido. Permitidos: {', '.join(sorted(allowed_roles))}")
+    if len(req.password.strip()) < 6:
+        raise HTTPException(status_code=400, detail="La contraseña debe tener al menos 6 caracteres.")
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id FROM users WHERE username = ? OR email = ?",
+            (req.username.strip().lower(), req.email.strip().lower()),
+        )
+        if cursor.fetchone():
+            raise HTTPException(status_code=400, detail="Ya existe un usuario con ese nombre de usuario o correo.")
+
+        cursor.execute(
+            """
+            INSERT INTO users (username, email, hashed_password, full_name, role, cedula, specialty, must_change_password)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                req.username.strip().lower(),
+                req.email.strip().lower(),
+                get_password_hash(req.password.strip()),
+                req.full_name.strip(),
+                req.role,
+                req.cedula,
+                req.specialty or "",
+                1 if req.must_change_password else 0,
+            ),
+        )
+        new_id = cursor.lastrowid
+        conn.commit()
+    return {"status": "success", "id": new_id, "username": req.username.strip().lower()}
+
+
+@app.patch("/api/admin/users/{user_id}/reset-password")
+def admin_reset_user_password(
+    user_id: int,
+    req: AdminPasswordReset,
+    _: dict = Depends(require_superadmin),
+):
+    if len(req.new_password.strip()) < 6:
+        raise HTTPException(status_code=400, detail="La nueva contraseña debe tener al menos 6 caracteres.")
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE users SET hashed_password = ?, must_change_password = ? WHERE id = ?",
+            (get_password_hash(req.new_password.strip()), 1 if req.must_change_password else 0, user_id),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+        conn.commit()
+    return {"status": "success", "message": "Contraseña restablecida correctamente."}
+
+
+@app.delete("/api/admin/users/{user_id}")
+def admin_delete_user(user_id: int, current_user: dict = Depends(require_superadmin)):
+    if current_user.get("id") == user_id:
+        raise HTTPException(status_code=400, detail="No puedes eliminar tu propia cuenta de administrador.")
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT username FROM users WHERE id = ?", (user_id,))
+        row = cursor.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+        if row["username"] == "alberto.admin":
+            raise HTTPException(status_code=400, detail="La cuenta principal de administrador no puede eliminarse.")
+        cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        conn.commit()
+    return {"status": "success", "deleted_id": user_id}
+
+
+# ----------------- RESPALDOS Y EXPORTACIÓN (EXCLUSIVO SUPERADMIN) -----------------
+@app.get("/api/admin/backup/json")
+def admin_backup_json(_: dict = Depends(require_superadmin)):
+    """Exporta un respaldo completo en JSON de todas las tablas clínicas."""
+    tables = [
+        "users",
+        "patients",
+        "vital_signs",
+        "consultations",
+        "prescriptions",
+        "appointments",
+        "pharmacy_stock",
+        "clinic_settings",
+        "system_error_logs",
+    ]
+    dump = {
+        "generated_at": datetime.now(CLINIC_TZ).isoformat(),
+        "db_engine": get_db_engine_name(),
+        "tables": {},
+    }
+    with get_db() as conn:
+        cursor = conn.cursor()
+        for t in tables:
+            try:
+                cursor.execute(f"SELECT * FROM {t}")
+                rows = cursor.fetchall()
+                if t == "users":
+                    for r in rows:
+                        r.pop("hashed_password", None)
+                dump["tables"][t] = rows
+            except Exception:
+                dump["tables"][t] = []
+
+    raw = json.dumps(dump, ensure_ascii=False, indent=2, default=str).encode("utf-8")
+    fname = f"respaldo_sagrada_familia_{datetime.now(CLINIC_TZ).strftime('%Y%m%d_%H%M')}.json"
+    return StreamingResponse(
+        io.BytesIO(raw),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
+@app.get("/api/admin/export/patients-csv")
+def admin_export_patients_csv(_: dict = Depends(require_superadmin)):
+    """Exporta el directorio de pacientes en formato CSV compatible con Excel."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, folio, nombre_completo, telefono, fecha_nacimiento, edad, sexo, tipo_sangre, alergias, doctor_asignado, estado_atencion FROM patients ORDER BY id ASC"
+        )
+        rows = cursor.fetchall()
+
+    output = io.StringIO()
+    output.write("\ufeff")  # BOM UTF-8 para Excel
+    writer = csv.writer(output)
+    writer.writerow(["ID", "Folio", "Nombre Completo", "Teléfono", "Fecha Nac.", "Edad", "Sexo", "Tipo Sangre", "Alergias", "Doctor Asignado", "Estatus"])
+    for r in rows:
+        writer.writerow([
+            r.get("id"), r.get("folio"), r.get("nombre_completo"), r.get("telefono"),
+            r.get("fecha_nacimiento"), r.get("edad"), r.get("sexo"), r.get("tipo_sangre"),
+            r.get("alergias"), r.get("doctor_asignado"), r.get("estado_atencion"),
+        ])
+
+    fname = f"pacientes_sagrada_familia_{datetime.now(CLINIC_TZ).strftime('%Y%m%d')}.csv"
+    return StreamingResponse(
+        io.BytesIO(output.getvalue().encode("utf-8")),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
+@app.get("/api/admin/export/appointments-csv")
+def admin_export_appointments_csv(_: dict = Depends(require_superadmin)):
+    """Exporta la agenda de citas en formato CSV compatible con Excel."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, fecha, hora, patient_name, patient_phone, doctor_name, specialty, motivo, estado, origen FROM appointments ORDER BY fecha DESC, hora ASC"
+        )
+        rows = cursor.fetchall()
+
+    output = io.StringIO()
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    writer.writerow(["ID", "Fecha", "Hora", "Paciente", "Teléfono", "Doctor", "Especialidad", "Motivo", "Estatus", "Origen"])
+    for r in rows:
+        writer.writerow([
+            r.get("id"), r.get("fecha"), r.get("hora"), r.get("patient_name"),
+            r.get("patient_phone"), r.get("doctor_name"), r.get("specialty"),
+            r.get("motivo"), r.get("estado"), r.get("origen"),
+        ])
+
+    fname = f"citas_sagrada_familia_{datetime.now(CLINIC_TZ).strftime('%Y%m%d')}.csv"
+    return StreamingResponse(
+        io.BytesIO(output.getvalue().encode("utf-8")),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
+# ----------------- HEALTH CHECK LIGERO (UPTIMEROBOT / KEEP-ALIVE) -----------------
+@app.get("/api/health")
+def health_ping():
+    """Endpoint ultraligero para monitoreo de disponibilidad y evitar reposo en Render."""
+    return JSONResponse(
+        content={
+            "status": "ok",
+            "service": "sagrada-familia-consultorio",
+            "db_engine": get_db_engine_name(),
+            "time_mx": datetime.now(CLINIC_TZ).strftime("%Y-%m-%d %H:%M:%S"),
+        },
+        headers={"Cache-Control": "no-cache, no-store"},
+    )
 
 
 # ----------------- CONTROL DE VERSIÓN EN VIVO (AUTO-NOTIFICACIÓN) -----------------

@@ -1,11 +1,20 @@
 import sqlite3
 import os
+import re
 from contextlib import contextmanager
+
+DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
+USE_POSTGRES = DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")
 
 DEFAULT_DB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sagrada_familia.db")
 DB_PATH = os.getenv("DB_PATH", DEFAULT_DB)
 if not os.path.isabs(DB_PATH):
     DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), DB_PATH)
+
+
+def get_db_engine_name() -> str:
+    return "postgresql" if USE_POSTGRES else "sqlite"
+
 
 def dict_factory(cursor, row):
     d = {}
@@ -13,19 +22,106 @@ def dict_factory(cursor, row):
         d[col[0]] = row[idx]
     return d
 
+
+class _PgCursorWrapper:
+    """Wrapper ligero para que queries SQLite (?, AUTOINCREMENT, INSERT OR IGNORE) funcionen en PostgreSQL."""
+    def __init__(self, pg_cursor):
+        self._cur = pg_cursor
+        self.lastrowid = None
+
+    @property
+    def rowcount(self):
+        return self._cur.rowcount
+
+    def _translate_sql(self, sql: str) -> str:
+        s = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+        s = s.replace("REAL", "DOUBLE PRECISION")
+        if re.search(r"INSERT\s+OR\s+IGNORE\s+INTO", s, flags=re.IGNORECASE):
+            s = re.sub(r"INSERT\s+OR\s+IGNORE\s+INTO", "INSERT INTO", s, flags=re.IGNORECASE)
+            if "ON CONFLICT" not in s.upper():
+                s = s.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+        s = s.replace("?", "%s")
+        return s
+
+    def execute(self, sql: str, params=None):
+        translated = self._translate_sql(sql)
+        is_insert = translated.lstrip().upper().startswith("INSERT INTO")
+        wants_returning = is_insert and "RETURNING" not in translated.upper() and "ON CONFLICT" not in translated.upper()
+        if wants_returning:
+            try:
+                self._cur.execute(translated.rstrip().rstrip(";") + " RETURNING id", params)
+                row = self._cur.fetchone()
+                if row and "id" in row:
+                    self.lastrowid = row["id"]
+                return self
+            except Exception:
+                self._cur.connection.rollback()
+        self._cur.execute(translated, params)
+        return self
+
+    def executemany(self, sql: str, seq_of_params):
+        translated = self._translate_sql(sql)
+        self._cur.executemany(translated, seq_of_params)
+        return self
+
+    def fetchone(self):
+        row = self._cur.fetchone()
+        return dict(row) if row is not None else None
+
+    def fetchall(self):
+        return [dict(r) for r in self._cur.fetchall()]
+
+
+class _PgConnectionWrapper:
+    def __init__(self, pg_conn):
+        self._conn = pg_conn
+
+    def cursor(self):
+        import psycopg2.extras
+        return _PgCursorWrapper(self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor))
+
+    def execute(self, sql: str, params=None):
+        cur = self.cursor()
+        cur.execute(sql, params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
+
+
 @contextmanager
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = dict_factory
-    conn.execute("PRAGMA foreign_keys = ON;")
-    try:
-        yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+    if USE_POSTGRES:
+        import psycopg2
+        url = DATABASE_URL.replace("postgres://", "postgresql://", 1) if DATABASE_URL.startswith("postgres://") else DATABASE_URL
+        raw_conn = psycopg2.connect(url)
+        conn = _PgConnectionWrapper(raw_conn)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+    else:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = dict_factory
+        conn.execute("PRAGMA foreign_keys = ON;")
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
 def init_db():
     with get_db() as conn:

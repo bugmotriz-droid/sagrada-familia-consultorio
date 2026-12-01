@@ -198,4 +198,28 @@ export class ApiService {
   getSystemHealth(): Observable<any> {
     return this.http.get(`${this.apiUrl}/admin/system-health`);
   }
+
+  // Gestión de Usuarios y Respaldos (Exclusivo superadmin)
+  getAdminUsers(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/admin/users`);
+  }
+
+  createAdminUser(payload: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/admin/users`, payload);
+  }
+
+  resetAdminUserPassword(userId: number, newPassword: string, mustChange: boolean = true): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/admin/users/${userId}/reset-password`, {
+      new_password: newPassword,
+      must_change_password: mustChange
+    });
+  }
+
+  deleteAdminUser(userId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/admin/users/${userId}`);
+  }
+
+  downloadAdminFile(endpoint: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}${endpoint}`, { responseType: 'blob' });
+  }
 }

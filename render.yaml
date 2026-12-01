@@ -18,3 +18,5 @@ services:
         value: "720"
       - key: CORS_ORIGINS
         value: "*"
+      - key: STRICT_AUTH
+        value: "1"

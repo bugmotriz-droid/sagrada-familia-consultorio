@@ -42,9 +42,17 @@ def decode_token(token: str) -> Optional[dict]:
     except JWTError:
         return None
 
+STRICT_AUTH = os.getenv("STRICT_AUTH", "0") == "1"
+
 def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> dict:
     if not credentials:
-        # Modo fallback para facilitar pruebas directas si no se envía token
+        if STRICT_AUTH:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Se requiere iniciar sesión para acceder a este recurso.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        # Modo fallback solo en desarrollo/pruebas locales cuando STRICT_AUTH=0
         return {
             "id": 1,
             "username": "dr.ricardo",

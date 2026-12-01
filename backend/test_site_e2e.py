@@ -413,6 +413,49 @@ def run_all_tests():
     health_resp = client.get("/api/admin/system-health", headers={"Authorization": f"Bearer {admin_token}"})
     assert_test("Monitor Errores: Diagnóstico de salud del servidor (200)", health_resp.status_code == 200 and health_resp.json().get("status") == "ok")
 
+    # 13. TESTEO DE GESTIÓN DE USUARIOS, RESPALDOS Y HEALTH CHECK
+    print("\n--- 13. Pruebas de Gestión de Usuarios, Respaldos y Health Check ---")
+    ping_resp = client.get("/api/health")
+    assert_test("Keep-Alive: Endpoint /api/health responde 200 OK", ping_resp.status_code == 200 and ping_resp.json().get("status") == "ok")
+
+    u_list = client.get("/api/admin/users", headers={"Authorization": f"Bearer {admin_token}"})
+    assert_test("Admin Usuarios: Listado de cuentas (200)", u_list.status_code == 200 and len(u_list.json()) >= 5)
+
+    u_new = client.post(
+        "/api/admin/users",
+        json={
+            "username": "test.operador",
+            "email": "test.operador@sagradafamilia.com",
+            "full_name": "Operador Prueba",
+            "role": "recepcion",
+            "password": "TempPassword123",
+            "specialty": "Pruebas",
+            "must_change_password": True,
+        },
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert_test("Admin Usuarios: Creación de nuevo usuario (200)", u_new.status_code == 200 and "id" in u_new.json())
+    created_uid = u_new.json().get("id")
+
+    u_rst = client.patch(
+        f"/api/admin/users/{created_uid}/reset-password",
+        json={"new_password": "ResetPassword999", "must_change_password": True},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert_test("Admin Usuarios: Restablecimiento de contraseña (200)", u_rst.status_code == 200)
+
+    u_del = client.delete(f"/api/admin/users/{created_uid}", headers={"Authorization": f"Bearer {admin_token}"})
+    assert_test("Admin Usuarios: Eliminación de usuario de prueba (200)", u_del.status_code == 200)
+
+    bk_json = client.get("/api/admin/backup/json", headers={"Authorization": f"Bearer {admin_token}"})
+    assert_test("Respaldos: Descarga de respaldo completo JSON (200)", bk_json.status_code == 200 and "tables" in bk_json.json())
+
+    exp_pts = client.get("/api/admin/export/patients-csv", headers={"Authorization": f"Bearer {admin_token}"})
+    assert_test("Respaldos: Exportación de Pacientes CSV/Excel (200)", exp_pts.status_code == 200 and "Folio" in exp_pts.text)
+
+    exp_appts = client.get("/api/admin/export/appointments-csv", headers={"Authorization": f"Bearer {admin_token}"})
+    assert_test("Respaldos: Exportación de Citas CSV/Excel (200)", exp_appts.status_code == 200 and "Paciente" in exp_appts.text)
+
     print("\n" + "=" * 65)
     print(f"📊 RESULTADOS DEL TESTEO INTEGRAL:")
     print(f"   Pruebas Exitosas: {passed}")
