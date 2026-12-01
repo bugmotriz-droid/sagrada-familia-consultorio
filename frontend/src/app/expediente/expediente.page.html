@@ -262,7 +262,7 @@
           </div>
         </div>
 
-        <!-- 5 Tarjetas de Signos Vitales con micrográficas (Página 5) -->
+        <!-- 5 Tarjetas de Signos Vitales reales del paciente -->
         <div class="vitals-cards-grid">
           <!-- T/A -->
           <div class="sf-card vital-card">
@@ -273,15 +273,10 @@
                 <span class="vital-unit">mmHg</span>
               </div>
             </div>
-            <div class="vital-value-main">{{ latestVitals?.ta_texto || '120/80' }}</div>
-            <!-- Micro-Gráfica SVG -->
-            <div class="sparkline-container">
-              <svg viewBox="0 0 100 30" class="sparkline-svg">
-                <path d="M 0 20 L 25 15 L 50 18 L 75 10 L 100 8" fill="none" stroke="#0284c7" stroke-width="2.5" />
-                <circle cx="100" cy="8" r="3" fill="#0284c7" />
-              </svg>
+            <div class="vital-value-main">{{ latestVitals?.ta_texto || '—' }}</div>
+            <div class="vital-status-pill" [ngClass]="latestVitals?.ta_texto ? 'status-normal' : 'status-info'">
+              {{ latestVitals?.ta_texto ? 'Última toma: ' + (latestVitals?.fecha || '') : 'Sin registro' }}
             </div>
-            <div class="vital-status-pill status-normal">Rango Óptimo</div>
           </div>
 
           <!-- Glucosa -->
@@ -293,14 +288,10 @@
                 <span class="vital-unit">mg/dL</span>
               </div>
             </div>
-            <div class="vital-value-main">{{ latestVitals?.glucosa || 95 }}</div>
-            <div class="sparkline-container">
-              <svg viewBox="0 0 100 30" class="sparkline-svg">
-                <path d="M 0 24 L 25 20 L 50 16 L 75 12 L 100 10" fill="none" stroke="#0d9488" stroke-width="2.5" />
-                <circle cx="100" cy="10" r="3" fill="#0d9488" />
-              </svg>
+            <div class="vital-value-main">{{ latestVitals?.glucosa != null ? latestVitals.glucosa : '—' }}</div>
+            <div class="vital-status-pill" [ngClass]="latestVitals?.glucosa != null ? 'status-normal' : 'status-info'">
+              {{ latestVitals?.glucosa != null ? (latestVitals.glucosa > 125 ? 'Elevada' : 'En rango') : 'Sin registro' }}
             </div>
-            <div class="vital-status-pill status-normal">Normoglucemia</div>
           </div>
 
           <!-- Peso -->
@@ -312,14 +303,10 @@
                 <span class="vital-unit">kg</span>
               </div>
             </div>
-            <div class="vital-value-main">{{ latestVitals?.peso || 78.5 }}</div>
-            <div class="sparkline-container">
-              <svg viewBox="0 0 100 30" class="sparkline-svg">
-                <path d="M 0 10 L 25 12 L 50 15 L 75 18 L 100 22" fill="none" stroke="#2563eb" stroke-width="2.5" />
-                <circle cx="100" cy="22" r="3" fill="#2563eb" />
-              </svg>
+            <div class="vital-value-main">{{ latestVitals?.peso != null ? latestVitals.peso : '—' }}</div>
+            <div class="vital-status-pill status-info">
+              {{ latestVitals?.peso != null ? 'Talla: ' + (latestVitals?.talla || '—') + ' m' : 'Sin registro' }}
             </div>
-            <div class="vital-status-pill status-info">Tendencia a la baja (-2.7kg)</div>
           </div>
 
           <!-- SpO2 -->
@@ -331,14 +318,10 @@
                 <span class="vital-unit">%</span>
               </div>
             </div>
-            <div class="vital-value-main">{{ latestVitals?.spo2 || 98 }}%</div>
-            <div class="sparkline-container">
-              <svg viewBox="0 0 100 30" class="sparkline-svg">
-                <path d="M 0 14 L 30 12 L 60 10 L 100 10" fill="none" stroke="#059669" stroke-width="2.5" />
-                <circle cx="100" cy="10" r="3" fill="#059669" />
-              </svg>
+            <div class="vital-value-main">{{ latestVitals?.spo2 != null ? (latestVitals.spo2 + '%') : '—' }}</div>
+            <div class="vital-status-pill" [ngClass]="latestVitals?.spo2 != null ? 'status-normal' : 'status-info'">
+              {{ latestVitals?.spo2 != null ? (latestVitals.spo2 >= 95 ? 'Saturación Normal' : 'Revisar SpO2') : 'Sin registro' }}
             </div>
-            <div class="vital-status-pill status-normal">Saturación Normal</div>
           </div>
 
           <!-- IMC -->
@@ -350,14 +333,10 @@
                 <span class="vital-unit">kg/m²</span>
               </div>
             </div>
-            <div class="vital-value-main">{{ latestVitals?.imc || 25.4 }}</div>
-            <div class="sparkline-container">
-              <svg viewBox="0 0 100 30" class="sparkline-svg">
-                <path d="M 0 8 L 30 12 L 60 16 L 100 20" fill="none" stroke="#d97706" stroke-width="2.5" />
-                <circle cx="100" cy="20" r="3" fill="#d97706" />
-              </svg>
+            <div class="vital-value-main">{{ latestVitals?.imc != null ? latestVitals.imc : '—' }}</div>
+            <div class="vital-status-pill" [ngClass]="latestVitals?.imc != null ? (latestVitals.imc >= 25 ? 'status-warning' : 'status-normal') : 'status-info'">
+              {{ latestVitals?.imc == null ? 'Sin registro' : (latestVitals.imc < 18.5 ? 'Bajo peso' : latestVitals.imc < 25 ? 'Peso normal' : latestVitals.imc < 30 ? 'Sobrepeso' : 'Obesidad') }}
             </div>
-            <div class="vital-status-pill status-warning">Sobrepeso Leve (Grado I)</div>
           </div>
         </div>
       </div>
@@ -366,7 +345,11 @@
       <div *ngIf="activeTab === 'resumen' || activeTab === 'consultas'" class="timeline-consultations-section">
         <h3 class="section-title">Línea de Tiempo de Consultas Previas (Timeline)</h3>
         
-        <div class="timeline-container">
+        <div *ngIf="patientDetail.consultations.length === 0" class="sf-card" style="padding:24px;text-align:center;color:#64748b;">
+          Aún no hay consultas registradas para {{ patientDetail.patient.nombre_completo }}.
+        </div>
+
+        <div class="timeline-container" *ngIf="patientDetail.consultations.length > 0">
           <div *ngFor="let c of patientDetail.consultations" class="timeline-item">
             <div class="timeline-date-bubble">
               <div class="timeline-date-day">{{ c.fecha | slice:8:10 }}</div>
@@ -410,7 +393,11 @@
       <div *ngIf="activeTab === 'recetas'" class="prescriptions-tab-section">
         <h3 class="section-title">Recetas Médicas Emitidas para {{ patientDetail.patient.nombre_completo }}</h3>
         
-        <div class="prescriptions-grid">
+        <div *ngIf="patientDetail.prescriptions.length === 0" class="sf-card" style="padding:24px;text-align:center;color:#64748b;">
+          Aún no hay recetas emitidas para {{ patientDetail.patient.nombre_completo }}.
+        </div>
+
+        <div class="prescriptions-grid" *ngIf="patientDetail.prescriptions.length > 0">
           <div *ngFor="let rx of patientDetail.prescriptions" class="sf-card rx-summary-card">
             <div class="rx-head">
               <span class="rx-folio-badge">{{ rx.folio_receta }}</span>

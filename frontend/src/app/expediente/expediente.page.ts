@@ -117,6 +117,9 @@ export class ExpedientePage implements OnInit {
     this.currentPatientId = id;
     this.showSearchResults = false;
     this.searchQuery = '';
+    this.lastCreatedRxId = null;
+    this.showNewVitalsModal = false;
+    this.cie10Suggestions = [];
     this.loadPatientDetail(id);
   }
 
