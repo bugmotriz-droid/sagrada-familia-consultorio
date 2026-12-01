@@ -11,11 +11,9 @@ import { AuthService } from '../services/auth.service';
 export class LoginPage implements OnInit {
   username = '';
   password = '';
-  selectedRole = '';
   showPassword = false;
   loading = false;
   errorMessage = '';
-  showDemoAccounts = false;
 
   // Control de cambio obligatorio de contraseña en primer acceso
   showChangePasswordModal = false;
@@ -30,27 +28,6 @@ export class LoginPage implements OnInit {
   ngOnInit() {
     this.username = '';
     this.password = '';
-    this.selectedRole = '';
-  }
-
-  selectProfile(role: string, u: string, p: string) {
-    if (this.selectedRole === role) {
-      this.selectedRole = '';
-      this.username = '';
-      this.password = '';
-    } else {
-      this.selectedRole = role;
-      this.username = u;
-      this.password = p;
-    }
-    this.errorMessage = '';
-  }
-
-  clearFields() {
-    this.selectedRole = '';
-    this.username = '';
-    this.password = '';
-    this.errorMessage = '';
   }
 
   doLogin() {

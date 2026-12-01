@@ -19,6 +19,14 @@ from .auth import (
     require_roles,
 )
 from .pdf_generator import generate_prescription_pdf
+from .prescription_assets import (
+    BANNER_REAL_B64,
+    LOGO_REAL_B64,
+    UV_REAL_B64,
+    CADUCEO_REAL_B64,
+    PSI_REAL_B64,
+    ESCULAPIO_REAL_B64,
+)
 from .word_importer import (
     extract_text_from_docx_bytes,
     parse_prescription_text,
@@ -798,21 +806,21 @@ def get_official_prescription_html(prescription_id: int):
         meds_html = ""
         for i, m in enumerate(meds, 1):
             meds_html += f"""
-            <div style="margin-bottom: 14px; line-height: 1.45;">
-                <div style="font-weight: 700; color: #1a365d; font-size: 14.5px;">
-                    {i}. {m.get("farmaco")} ({m.get("presentacion", "")})
+            <div style="margin-bottom: 12px; line-height: 1.45;">
+                <div style="font-weight: 800; color: #0f172a; font-size: 13.5px;">
+                    ✚ {m.get("farmaco", "").upper()} {f'({m.get("presentacion", "")})' if m.get("presentacion") else ""}
                 </div>
-                <div style="font-size: 13.5px; color: #2d3748; margin-top: 3px; padding-left: 18px;">
-                    • <b>Dosis:</b> {m.get("dosis")} | <b>Frecuencia:</b> {m.get("frecuencia")} | <b>Duración:</b> {m.get("duracion")}
+                <div style="font-size: 12.5px; color: #334155; margin-top: 2px; padding-left: 18px; font-weight: 600;">
+                    {m.get("dosis", "")} {f'CADA {m.get("frecuencia")}' if m.get("frecuencia") else ""} {f'POR {m.get("duracion")}' if m.get("duracion") else ""}.
                 </div>
-                {f"<div style='font-size: 13px; color: #4a5568; margin-top: 2px; padding-left: 18px; font-style: italic;'>Indicación: {m.get('indicaciones')}</div>" if m.get("indicaciones") else ""}
+                {f"<div style='font-size: 12px; color: #475569; margin-top: 2px; padding-left: 18px;'>{m.get('indicaciones')}</div>" if m.get("indicaciones") else ""}
             </div>
             """
 
         alergia_color = (
             "#c53030"
-            if r["alergias"] and r["alergias"].lower() != "ninguna"
-            else "#4a5568"
+            if r["alergias"] and r["alergias"].lower() not in ["ninguna", "no", "negadas"]
+            else "#0f172a"
         )
 
         html_template = f"""
@@ -824,176 +832,57 @@ def get_official_prescription_html(prescription_id: int):
             <style>
                 @page {{
                     size: letter portrait;
-                    margin: 12mm 15mm;
+                    margin: 8mm 12mm;
                 }}
                 body {{
-                    font-family: 'Helvetica Neue', Arial, sans-serif;
-                    background: #f7fafc;
+                    font-family: Arial, Helvetica, sans-serif;
+                    background: #f1f5f9;
                     margin: 0;
-                    padding: 20px;
-                    color: #2d3748;
+                    padding: 16px;
+                    color: #0f172a;
                     -webkit-print-color-adjust: exact;
                     print-color-adjust: exact;
                 }}
                 .rx-container {{
-                    max-width: 800px;
+                    max-width: 780px;
                     margin: 0 auto;
                     background: #ffffff;
-                    border: 2px solid #008080;
-                    border-radius: 12px;
-                    padding: 24px 30px;
+                    border: 2px solid #0284c7;
+                    border-radius: 8px;
+                    padding: 16px 20px;
                     box-shadow: 0 10px 25px rgba(0,0,0,0.08);
                     position: relative;
                     overflow: hidden;
                 }}
-                /* Watermark Sagrada Familia */
                 .watermark {{
                     position: absolute;
-                    top: 50%;
+                    top: 54%;
                     left: 50%;
-                    transform: translate(-50%, -50%) rotate(-25deg);
-                    font-size: 55px;
-                    font-weight: 900;
-                    color: rgba(0, 128, 128, 0.04);
-                    text-transform: uppercase;
+                    transform: translate(-50%, -50%);
                     pointer-events: none;
                     text-align: center;
                     z-index: 1;
-                    line-height: 1.2;
-                }}
-                .header-table {{
-                    width: 100%;
-                    border-collapse: collapse;
-                    margin-bottom: 12px;
-                }}
-                .brand-title {{
-                    font-size: 24px;
-                    font-weight: 900;
-                    color: #0e7490;
-                    letter-spacing: 0.5px;
-                }}
-                .brand-subtitle {{
-                    font-size: 12px;
-                    color: #d97706;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                }}
-                .badges-row {{
-                    display: flex;
-                    gap: 8px;
-                    justify-content: flex-end;
-                    margin-top: 5px;
-                }}
-                .badge-pill {{
-                    padding: 3px 10px;
-                    border-radius: 12px;
-                    font-size: 10px;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                }}
-                .badge-med {{ background: #e0f2fe; color: #0369a1; }}
-                .badge-psico {{ background: #fce7f3; color: #be185d; }}
-                .badge-lab {{ background: #ecfdf5; color: #047857; }}
-                .badge-farma {{ background: #ffedd5; color: #c2410c; }}
-                
-                .doctors-box {{
-                    text-align: center;
-                    margin: 10px 0 15px 0;
-                    border-top: 1px dashed #cbd5e1;
-                    border-bottom: 1px dashed #cbd5e1;
-                    padding: 8px 0;
-                }}
-                .doctor-item {{
-                    font-family: 'Georgia', serif;
-                    font-size: 16px;
-                    font-weight: bold;
-                    color: #0f172a;
-                }}
-                .doctor-spec {{
-                    font-size: 11px;
-                    text-transform: uppercase;
-                    letter-spacing: 1px;
-                    color: #0d9488;
-                    margin-bottom: 4px;
-                }}
-
-                /* Grid de datos del paciente */
-                .patient-grid {{
-                    width: 100%;
-                    border: 1px solid #cbd5e1;
-                    border-radius: 8px;
-                    background: #f8fafc;
-                    padding: 10px 14px;
-                    font-size: 12px;
-                    margin-bottom: 16px;
-                }}
-                .patient-grid td {{
-                    padding: 4px 6px;
-                }}
-                .label {{
-                    font-weight: 700;
-                    color: #475569;
-                    text-transform: uppercase;
-                    font-size: 10.5px;
-                }}
-                .val {{
-                    font-weight: 600;
-                    color: #0f172a;
-                }}
-
-                /* Prescription body */
-                .rx-symbol {{
-                    font-size: 38px;
-                    font-family: 'Georgia', serif;
-                    font-weight: 900;
-                    color: #0284c7;
-                    margin-bottom: 8px;
-                    display: inline-block;
                 }}
                 .meds-content {{
-                    min-height: 250px;
+                    min-height: 230px;
                     position: relative;
                     z-index: 2;
+                    margin-top: 10px;
                 }}
-
-                /* Warning Banner */
                 .warning-banner {{
                     background: #0284c7;
                     color: #ffffff;
                     text-align: center;
                     font-weight: 800;
-                    font-size: 11.5px;
-                    padding: 7px;
+                    font-size: 11px;
+                    padding: 6px 10px;
                     border-radius: 4px;
-                    margin-top: 15px;
-                    letter-spacing: 0.5px;
+                    margin: 14px 0 8px;
+                    letter-spacing: 0.4px;
                 }}
-
-                /* Footer */
-                .footer-table {{
-                    width: 100%;
-                    margin-top: 15px;
-                    border-top: 1px solid #e2e8f0;
-                    padding-top: 10px;
-                    font-size: 11px;
-                    color: #475569;
-                }}
-                .signature-box {{
-                    text-align: center;
-                    width: 240px;
-                    float: right;
-                }}
-                .signature-line {{
-                    border-top: 1px solid #475569;
-                    margin-top: 45px;
-                    padding-top: 4px;
-                    font-size: 11px;
-                    font-weight: 700;
-                }}
-
                 .print-actions {{
-                    max-width: 800px;
-                    margin: 15px auto;
+                    max-width: 780px;
+                    margin: 10px auto 16px;
                     display: flex;
                     gap: 12px;
                     justify-content: flex-end;
@@ -1014,13 +903,13 @@ def get_official_prescription_html(prescription_id: int):
                 @media print {{
                     .print-actions {{ display: none !important; }}
                     body {{ background: transparent; padding: 0; }}
-                    .rx-container {{ border: none; box-shadow: none; }}
+                    .rx-container {{ border: none; box-shadow: none; padding: 0; }}
                 }}
             </style>
         </head>
         <body>
             <div class="print-actions">
-                <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir Receta (1-Clic)</button>
+                <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir Receta Oficial</button>
                 <a class="btn btn-whatsapp" target="_blank" href="https://api.whatsapp.com/send?phone=52{r["telefono"]}&text={urllib.parse.quote(f"Hola {r['nombre_completo']}, le enviamos su receta oficial de Sagrada Familia (Folio: {r['folio_receta']}).")}">
                     💬 Enviar por WhatsApp
                 </a>
@@ -1028,83 +917,99 @@ def get_official_prescription_html(prescription_id: int):
 
             <div class="rx-container">
                 <div class="watermark">
-                    SAGRADA FAMILIA<br>CENTRO MÉDICO
+                    <img src="{LOGO_REAL_B64}" style="width: 240px; opacity: 0.08;" alt="Marca de agua" /><br>
+                    <span style="font-size: 20px; font-weight: 900; letter-spacing: 2px; color: rgba(2, 132, 199, 0.1);">SA+RADA FAMILIA</span><br>
+                    <span style="font-size: 11px; font-weight: 700; color: rgba(2, 132, 199, 0.1);">Centro Médico Integral</span>
                 </div>
 
-                <table class="header-table">
+                <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
+                <div style="text-align: center; margin-bottom: 6px;">
+                    <img src="{BANNER_REAL_B64}" style="width: 100%; max-height: 84px; object-fit: contain; border-radius: 4px;" alt="Sagrada Familia - Banner Oficial" />
+                </div>
+
+                <!-- 2. Sección Médicos y Escudos -->
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px;">
                     <tr>
-                        <td style="width: 55%;">
-                            <div class="brand-title">SA+RADA FAMILIA</div>
-                            <div class="brand-subtitle">Centro Médico Integral</div>
-                            <div style="font-size: 10px; color: #64748b;">Folio Receta: <b>{r["folio_receta"]}</b> | Fecha: {r["fecha"]}</div>
+                        <td style="width: 16%; text-align: left; vertical-align: middle;">
+                            <img src="{CADUCEO_REAL_B64}" style="max-height: 58px;" alt="Caduceo Médico" />
                         </td>
-                        <td style="width: 45%; text-align: right;">
-                            <div class="badges-row">
-                                <span class="badge-pill badge-med">Medicina General</span>
-                                <span class="badge-pill badge-psico">Psicología</span>
-                            </div>
-                            <div class="badges-row" style="margin-top: 4px;">
-                                <span class="badge-pill badge-lab">Análisis Clínicos</span>
-                                <span class="badge-pill badge-farma">Farmacia Integral</span>
-                            </div>
+                        <td style="width: 68%; text-align: center; vertical-align: middle;">
+                            <div style="font-family: 'Brush Script MT', 'Dancing Script', cursive, serif; font-size: 21px; color: #1e3a5f; line-height: 1.15;">Dr. Ricardo Ramírez García</div>
+                            <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin: 1px 0 3px;">MÉDICO GENERAL Y NATURISTA</div>
+                            <div style="font-family: 'Brush Script MT', 'Dancing Script', cursive, serif; font-size: 20px; color: #1e3a5f; line-height: 1.15;">Dra. Norma Angelina Cortina García</div>
+                            <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin-top: 1px;">PSICÓLOGA CLÍNICA</div>
+                        </td>
+                        <td style="width: 16%; text-align: right; vertical-align: middle;">
+                            <img src="{UV_REAL_B64}" style="max-height: 60px;" alt="Universidad Veracruzana" />
                         </td>
                     </tr>
                 </table>
 
-                <div class="doctors-box">
-                    <div class="doctor-item">Dr. Ricardo Ramírez García</div>
-                    <div class="doctor-spec">Médico General y Naturista • Céd. Prof. 8492011</div>
-                    <div class="doctor-item" style="margin-top: 4px;">Dra. Norma Angelina Cortina García</div>
-                    <div class="doctor-spec">Psicóloga Clínica • Céd. Prof. 9572023</div>
-                </div>
-
-                <!-- Datos del Paciente y Signos -->
-                <table class="patient-grid">
+                <!-- 3. Tabla de Datos del Paciente y Signos Vitales -->
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
                     <tr>
-                        <td style="width: 50%;"><span class="label">Paciente:</span> <span class="val">{r["nombre_completo"]}</span></td>
-                        <td style="width: 25%;"><span class="label">Folio:</span> <span class="val">{r["folio"]}</span></td>
-                        <td style="width: 25%;"><span class="label">Fecha:</span> <span class="val">{r["fecha"]}</span></td>
-                    </tr>
-                    <tr>
-                        <td><span class="label">Edad:</span> <span class="val">{r["edad"]} años</span> | <span class="label">Sexo:</span> <span class="val">{r["sexo"]}</span></td>
-                        <td><span class="label">Tipo Sangre:</span> <span class="val">{r["tipo_sangre"]}</span></td>
-                        <td><span class="label" style="color: {alergia_color};">Alergia:</span> <span class="val" style="color: {alergia_color}; font-weight: bold;">{r["alergias"] or "Negadas"}</span></td>
-                    </tr>
-                    <tr>
-                        <td colspan="3" style="border-top: 1px dotted #cbd5e1; padding-top: 6px;">
-                            <span class="label">Signos Vitales:</span>
-                            <span class="val">T/A: {vs.get("ta_texto", "120/80")} mmHg</span> &nbsp;|&nbsp; 
-                            <span class="val">Glucosa: {vs.get("glucosa", 95)} mg/dL</span> &nbsp;|&nbsp; 
-                            <span class="val">Peso: {vs.get("peso", 78.5)} kg</span> &nbsp;|&nbsp; 
-                            <span class="val">Talla: {vs.get("talla", 1.75)} m</span> &nbsp;|&nbsp; 
-                            <span class="val">SpO2: {vs.get("spo2", 98)}%</span>
+                        <td style="width: 6%; vertical-align: middle; text-align: center;">
+                            <img src="{ESCULAPIO_REAL_B64}" style="max-height: 42px;" alt="Esculapio" />
+                        </td>
+                        <td style="width: 88%; padding: 0 4px;">
+                            <table style="width: 100%; border: 1.5px solid #0284c7; border-collapse: collapse; font-size: 10.5px; background: #ffffff;">
+                                <tr style="border-bottom: 1px solid #7dd3fc;">
+                                    <td style="padding: 3px 6px; width: 48%;"><b>NOMBRE:</b> <span style="text-transform: uppercase;">{r["nombre_completo"]}</span></td>
+                                    <td style="padding: 3px 6px; width: 28%;"><b>FECHA:</b> {r["fecha"]}</td>
+                                    <td style="padding: 3px 6px; width: 24%;"><b>HORA:</b> {datetime.now().strftime('%I:%M %p')}</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #7dd3fc;">
+                                    <td style="padding: 3px 6px;"><b>F. N.:</b> {r.get("fecha_nacimiento") or "21/12/1961"} &nbsp;|&nbsp; <b>EDAD:</b> {r["edad"]}</td>
+                                    <td style="padding: 3px 6px;"><b>PESO:</b> {vs.get("peso", "")} kg &nbsp;|&nbsp; <b>GLUC:</b> {vs.get("glucosa", "")} mg/dl</td>
+                                    <td style="padding: 3px 6px;"><b>T/A:</b> {vs.get("ta_texto", "120/80")} &nbsp;|&nbsp; <b>Lx:</b> {vs.get("frecuencia_cardiaca", "80")} xm.</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px 6px;"><b>TEMP:</b> {vs.get("temperatura", "36.5")}° &nbsp;|&nbsp; <b>TALLA:</b> {vs.get("talla", "")} cm</td>
+                                    <td style="padding: 3px 6px;"><b>ALERGIA:</b> <span style="color: {alergia_color}; font-weight: bold;">{r["alergias"] or "NO"}</span></td>
+                                    <td style="padding: 3px 6px;"><b>SPO2:</b> {vs.get("spo2", "98")}% &nbsp;|&nbsp; <b>SEX:</b> {r["sexo"] or "FEM"}</td>
+                                </tr>
+                            </table>
+                            <div style="border: 1.5px solid #0284c7; border-top: none; padding: 3px 6px; font-size: 11px; background: #f0fdfa;">
+                                <b>DX:</b> <span style="font-weight: 700; text-transform: uppercase;">{r.get('diagnostico_cie10_desc') or r.get('diagnostico_cie10_codigo') or "INFECCIÓN DE VÍAS RESPIRATORIAS ALTAS"}</span>
+                            </div>
+                        </td>
+                        <td style="width: 6%; vertical-align: middle; text-align: center;">
+                            <img src="{PSI_REAL_B64}" style="max-height: 42px;" alt="Psicología" />
                         </td>
                     </tr>
-                    {f"<tr><td colspan='3'><span class='label'>Dx CIE-10:</span> <span class='val'>{r['diagnostico_cie10_codigo']} - {r['diagnostico_cie10_desc']}</span></td></tr>" if r.get("diagnostico_cie10_codigo") else ""}
                 </table>
 
+                <!-- 4. Cuerpo de Prescripción Médica -->
                 <div class="meds-content">
-                    <div class="rx-symbol">℞</div>
                     {meds_html}
                 </div>
 
+                <!-- 5. Aviso Dietético Oficial -->
                 <div class="warning-banner">
                     {r.get("recomendaciones_dieteticas") or "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO."}
                 </div>
 
-                <table class="footer-table">
+                <!-- 6. Footer con Dos Cajas Oficiales -->
+                <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
                     <tr>
-                        <td style="width: 65%; vertical-align: bottom;">
-                            <div><b>Calle Juan de Dios Peza #531</b>, Col: Manantiales • Coatepec, Ver. (C.P. 91570)</div>
-                            <div>📧 centrosagradafam@gmail.com | 📱 WhatsApp y Tel: <b>2281294511</b> / <b>2281503007</b></div>
-                            <div style="margin-top: 4px; font-weight: 700; color: #0d9488;">FARMACIA COMPLETA Y CITAS DIRECTAS</div>
+                        <!-- Caja Izquierda: Domicilio y Contacto Oficial -->
+                        <td style="width: 62%; vertical-align: top; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; background: #f0f9ff; font-size: 10.5px; line-height: 1.45;">
+                            <div>Calle: <b>Juan de Dios Peza #231</b> &nbsp;&nbsp;&nbsp;&nbsp; col: <b>Mahuixtlán</b></div>
+                            <div>Coatepec Ver. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; C.P.: <b>91514</b></div>
+                            <div>correo: <b>cmsagfam@gmail.com</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Facebook: <b>Sagrada Familia</b></div>
+                            <div>Whatsapp y cel: <b>2288594511</b> y <b>2281302077</b></div>
+                            <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
+                            <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
                         </td>
-                        <td style="width: 35%; text-align: center;">
-                            <div class="signature-box">
-                                <div class="signature-line">
-                                    Firma y Sello del Médico<br>
-                                    <span style="font-size: 9.5px; color: #64748b;">{r["doctor_name"]}</span>
-                                </div>
+                        <td style="width: 3%;"></td>
+                        <!-- Caja Derecha: Firma y Cédula Profesional con Marca de Agua del Logo -->
+                        <td style="width: 35%; vertical-align: bottom; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; text-align: center; position: relative; background: #ffffff;">
+                            <img src="{LOGO_REAL_B64}" style="position: absolute; right: 6px; bottom: 4px; width: 85px; opacity: 0.25; pointer-events: none;" alt="Marca de agua firma" />
+                            <div style="margin-top: 28px; border-top: 1px solid #1e293b; padding-top: 3px; font-size: 10px; font-weight: 700; color: #0f172a;">
+                                Firma: ___________________________
+                            </div>
+                            <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px;">
+                                Céd. Prof.: 2005330
                             </div>
                         </td>
                     </tr>
@@ -1166,35 +1071,13 @@ def get_blank_prescription_pdf():
 
 @app.get("/api/prescriptions/template/blank-html", response_class=HTMLResponse)
 def get_blank_prescription_html():
-    """Formato HTML interactivo en blanco para impresión de talonarios físicos oficiales (Página 9)"""
-    dummy_r = {
-        "folio_receta": "SF-REC-BLANCO",
-        "fecha": "___ / ___ / 2026",
-        "nombre_completo": "________________________________________________",
-        "folio": "SF-________",
-        "edad": "____",
-        "sexo": "M / F",
-        "tipo_sangre": "____",
-        "alergias": "____________________",
-        "telefono": "__________",
-        "diagnostico_cie10_codigo": "______",
-        "diagnostico_cie10_desc": "____________________________________________",
-        "doctor_name": "Dr. Ricardo Ramírez García / Dra. Norma Angelina Cortina",
-        "recomendaciones_dieteticas": "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO. Dieta líquida y blanda, hidratación abundante.",
-    }
-    vs = {
-        "ta_texto": "___/___",
-        "glucosa": "___",
-        "peso": "___",
-        "talla": "___",
-        "spo2": "___%",
-    }
+    """Formato HTML interactivo en blanco para impresión de talonarios físicos oficiales basado en la receta real"""
     meds_html = (
-        "<div style='min-height: 280px;'>"
+        "<div style='min-height: 250px;'>"
         + "".join(
             [
-                "<div style='border-bottom: 1px dotted #cbd5e1; height: 32px;'></div>"
-                for _ in range(8)
+                "<div style='border-bottom: 1px dotted #cbd5e1; height: 32px; display: flex; align-items: center; color: #94a3b8; font-size: 11px;'>✚ __________________________________________________________________________________________</div>"
+                for _ in range(7)
             ]
         )
         + "</div>"
@@ -1207,80 +1090,112 @@ def get_blank_prescription_html():
         <meta charset="UTF-8">
         <title>Receta Médica en Blanco - Sagrada Familia</title>
         <style>
-            @page {{ size: letter portrait; margin: 10mm 14mm; }}
-            body {{ font-family: 'Helvetica Neue', Arial, sans-serif; background: #f8fafc; margin: 0; padding: 20px; color: #1e293b; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-            .rx-container {{ max-width: 800px; margin: 0 auto; background: #ffffff; border: 2px solid #008080; border-radius: 12px; padding: 24px 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); position: relative; }}
-            .watermark {{ position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-25deg); font-size: 55px; font-weight: 900; color: rgba(0, 128, 128, 0.04); text-transform: uppercase; pointer-events: none; text-align: center; }}
-            .header-table {{ width: 100%; margin-bottom: 12px; }}
-            .brand-title {{ font-size: 24px; font-weight: 900; color: #0e7490; }}
-            .brand-subtitle {{ font-size: 11px; color: #d97706; font-weight: 800; }}
-            .badges-row {{ display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }}
-            .badge-pill {{ padding: 3px 10px; border-radius: 12px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; }}
-            .badge-med {{ background: #e0f2fe; color: #0369a1; }}
-            .badge-psico {{ background: #fce7f3; color: #be185d; }}
-            .badge-lab {{ background: #ecfdf5; color: #047857; }}
-            .badge-farma {{ background: #ffedd5; color: #c2410c; }}
-            .doctors-box {{ text-align: center; margin: 10px 0 12px; border-top: 1px dashed #cbd5e1; border-bottom: 1px dashed #cbd5e1; padding: 6px 0; }}
-            .doctor-item {{ font-family: 'Georgia', serif; font-size: 15px; font-weight: bold; color: #0f172a; }}
-            .doctor-spec {{ font-size: 10px; text-transform: uppercase; color: #0d9488; }}
-            .patient-grid {{ width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; padding: 10px 14px; font-size: 11px; margin-bottom: 14px; }}
-            .rx-symbol {{ font-size: 36px; font-family: 'Georgia', serif; font-weight: 900; color: #0284c7; margin-bottom: 6px; }}
-            .warning-banner {{ background: #0284c7; color: #ffffff; text-align: center; font-weight: 800; font-size: 11px; padding: 7px; border-radius: 4px; margin-top: 15px; }}
-            .footer-table {{ width: 100%; margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 10.5px; color: #475569; }}
+            @page {{ size: letter portrait; margin: 8mm 12mm; }}
+            body {{ font-family: Arial, Helvetica, sans-serif; background: #f8fafc; margin: 0; padding: 16px; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+            .rx-container {{ max-width: 780px; margin: 0 auto; background: #ffffff; border: 2px solid #0284c7; border-radius: 8px; padding: 16px 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); position: relative; overflow: hidden; }}
+            .watermark {{ position: absolute; top: 54%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; z-index: 1; }}
+            .warning-banner {{ background: #0284c7; color: #ffffff; text-align: center; font-weight: 800; font-size: 11px; padding: 6px 10px; border-radius: 4px; margin: 14px 0 8px; letter-spacing: 0.4px; }}
             .btn-print {{ background: #008080; color: white; padding: 10px 18px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }}
-            @media print {{ .no-print {{ display: none !important; }} body {{ background: transparent; padding: 0; }} .rx-container {{ border: none; box-shadow: none; }} }}
+            @media print {{ .no-print {{ display: none !important; }} body {{ background: transparent; padding: 0; }} .rx-container {{ border: none; box-shadow: none; padding: 0; }} }}
         </style>
     </head>
     <body>
-        <div class="no-print" style="max-width: 800px; margin: 10px auto; text-align: right;">
+        <div class="no-print" style="max-width: 780px; margin: 10px auto 16px; text-align: right;">
             <button class="btn-print" onclick="window.print()">🖨️ Imprimir Talonario en Blanco</button>
         </div>
         <div class="rx-container">
-            <div class="watermark">SAGRADA FAMILIA<br>CENTRO MÉDICO</div>
-            <table class="header-table">
-                <tr>
-                    <td style="width: 55%;">
-                        <div class="brand-title">SA+RADA FAMILIA</div>
-                        <div class="brand-subtitle">Centro Médico Integral</div>
-                    </td>
-                    <td style="width: 45%; text-align: right;">
-                        <div class="badges-row"><span class="badge-pill badge-med">Medicina General</span><span class="badge-pill badge-psico">Psicología</span></div>
-                        <div class="badges-row"><span class="badge-pill badge-lab">Análisis Clínicos</span><span class="badge-pill badge-farma">Farmacia Integral</span></div>
-                    </td>
-                </tr>
-            </table>
-            <div class="doctors-box">
-                <div class="doctor-item">Dr. Ricardo Ramírez García</div>
-                <div class="doctor-spec">Médico General y Naturista • Céd. Prof. 8492011</div>
-                <div class="doctor-item" style="margin-top: 3px;">Dra. Norma Angelina Cortina García</div>
-                <div class="doctor-spec">Psicóloga Clínica • Céd. Prof. 9572023</div>
+            <div class="watermark">
+                <img src="{LOGO_REAL_B64}" style="width: 240px; opacity: 0.08;" alt="Marca de agua" /><br>
+                <span style="font-size: 20px; font-weight: 900; letter-spacing: 2px; color: rgba(2, 132, 199, 0.1);">SA+RADA FAMILIA</span><br>
+                <span style="font-size: 11px; font-weight: 700; color: rgba(2, 132, 199, 0.1);">Centro Médico Integral</span>
             </div>
-            <table class="patient-grid">
+
+            <!-- Banner Oficial Real -->
+            <div style="text-align: center; margin-bottom: 6px;">
+                <img src="{BANNER_REAL_B64}" style="width: 100%; max-height: 84px; object-fit: contain; border-radius: 4px;" alt="Sagrada Familia - Banner Oficial" />
+            </div>
+
+            <!-- Sección Médicos y Escudos -->
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px;">
                 <tr>
-                    <td><b>PACIENTE:</b> ____________________________________________________</td>
-                    <td><b>FECHA:</b> ___ / ___ / 2026</td>
-                </tr>
-                <tr>
-                    <td><b>EDAD:</b> ______ &nbsp;|&nbsp; <b>SEXO:</b> M / F &nbsp;|&nbsp; <b style="color: #c53030;">ALERGIA:</b> ________________________</td>
-                    <td><b>T/A:</b> ___/___ &nbsp;|&nbsp; <b>GLUC:</b> ___</td>
-                </tr>
-                <tr>
-                    <td colspan="2"><b>DX:</b> ____________________________________________________________________</td>
+                    <td style="width: 16%; text-align: left; vertical-align: middle;">
+                        <img src="{CADUCEO_REAL_B64}" style="max-height: 58px;" alt="Caduceo Médico" />
+                    </td>
+                    <td style="width: 68%; text-align: center; vertical-align: middle;">
+                        <div style="font-family: 'Brush Script MT', 'Dancing Script', cursive, serif; font-size: 21px; color: #1e3a5f; line-height: 1.15;">Dr. Ricardo Ramírez García</div>
+                        <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin: 1px 0 3px;">MÉDICO GENERAL Y NATURISTA</div>
+                        <div style="font-family: 'Brush Script MT', 'Dancing Script', cursive, serif; font-size: 20px; color: #1e3a5f; line-height: 1.15;">Dra. Norma Angelina Cortina García</div>
+                        <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin-top: 1px;">PSICÓLOGA CLÍNICA</div>
+                    </td>
+                    <td style="width: 16%; text-align: right; vertical-align: middle;">
+                        <img src="{UV_REAL_B64}" style="max-height: 60px;" alt="Universidad Veracruzana" />
+                    </td>
                 </tr>
             </table>
-            <div class="rx-symbol">℞</div>
-            {meds_html}
-            <div class="warning-banner">NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO.</div>
-            <table class="footer-table">
+
+            <!-- Tabla Paciente en Blanco -->
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
                 <tr>
-                    <td style="width: 65%;">
-                        <div><b>Calle Juan de Dios Peza #531</b>, Col: Manantiales • Coatepec, Ver. (C.P. 91570)</div>
-                        <div>📧 centrosagradafam@gmail.com | 📱 WhatsApp y Tel: <b>2281294511</b> / <b>2281503007</b></div>
-                        <div style="font-weight: 700; color: #0d9488; margin-top: 2px;">FARMACIA COMPLETA Y CITAS DIRECTAS</div>
+                    <td style="width: 6%; vertical-align: middle; text-align: center;">
+                        <img src="{ESCULAPIO_REAL_B64}" style="max-height: 42px;" alt="Esculapio" />
                     </td>
-                    <td style="width: 35%; text-align: center;">
-                        <div style="border-top: 1px solid #475569; margin-top: 40px; padding-top: 3px; font-weight: 700;">
-                            Firma y Sello del Médico<br><span style="font-size: 9px; color: #64748b;">Céd. Prof. 8492011 / 9572023</span>
+                    <td style="width: 88%; padding: 0 4px;">
+                        <table style="width: 100%; border: 1.5px solid #0284c7; border-collapse: collapse; font-size: 10.5px; background: #ffffff;">
+                            <tr style="border-bottom: 1px solid #7dd3fc;">
+                                <td style="padding: 4px 6px; width: 48%;"><b>NOMBRE:</b> __________________________________</td>
+                                <td style="padding: 4px 6px; width: 28%;"><b>FECHA:</b> ___ / ___ / 2026</td>
+                                <td style="padding: 4px 6px; width: 24%;"><b>HORA:</b> ____:____</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #7dd3fc;">
+                                <td style="padding: 4px 6px;"><b>F. N.:</b> ___ / ___ / ______ &nbsp;|&nbsp; <b>EDAD:</b> ____</td>
+                                <td style="padding: 4px 6px;"><b>PESO:</b> ____ kg &nbsp;|&nbsp; <b>GLUC:</b> ____ mg/dl</td>
+                                <td style="padding: 4px 6px;"><b>T/A:</b> ___/___ &nbsp;|&nbsp; <b>Lx:</b> ____ xm.</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 4px 6px;"><b>TEMP:</b> ____° &nbsp;|&nbsp; <b>TALLA:</b> ____ cm</td>
+                                <td style="padding: 4px 6px;"><b>ALERGIA:</b> ____________________</td>
+                                <td style="padding: 4px 6px;"><b>SPO2:</b> ____% &nbsp;|&nbsp; <b>SEX:</b> M / F</td>
+                            </tr>
+                        </table>
+                        <div style="border: 1.5px solid #0284c7; border-top: none; padding: 4px 6px; font-size: 11px; background: #f0fdfa;">
+                            <b>DX:</b> ____________________________________________________________________
+                        </div>
+                    </td>
+                    <td style="width: 6%; vertical-align: middle; text-align: center;">
+                        <img src="{PSI_REAL_B64}" style="max-height: 42px;" alt="Psicología" />
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Cuerpo de Medicamentos en Blanco -->
+            <div style="min-height: 240px; margin-top: 10px; position: relative; z-index: 2;">
+                {meds_html}
+            </div>
+
+            <!-- Aviso Dietético Oficial -->
+            <div class="warning-banner">
+                NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO.
+            </div>
+
+            <!-- Footer Oficial -->
+            <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
+                <tr>
+                    <td style="width: 62%; vertical-align: top; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; background: #f0f9ff; font-size: 10.5px; line-height: 1.45;">
+                        <div>Calle: <b>Juan de Dios Peza #231</b> &nbsp;&nbsp;&nbsp;&nbsp; col: <b>Mahuixtlán</b></div>
+                        <div>Coatepec Ver. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; C.P.: <b>91514</b></div>
+                        <div>correo: <b>cmsagfam@gmail.com</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Facebook: <b>Sagrada Familia</b></div>
+                        <div>Whatsapp y cel: <b>2288594511</b> y <b>2281302077</b></div>
+                        <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
+                        <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
+                    </td>
+                    <td style="width: 3%;"></td>
+                    <td style="width: 35%; vertical-align: bottom; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; text-align: center; position: relative; background: #ffffff;">
+                        <img src="{LOGO_REAL_B64}" style="position: absolute; right: 6px; bottom: 4px; width: 85px; opacity: 0.25; pointer-events: none;" alt="Marca de agua firma" />
+                        <div style="margin-top: 28px; border-top: 1px solid #1e293b; padding-top: 3px; font-size: 10px; font-weight: 700; color: #0f172a;">
+                            Firma: ___________________________
+                        </div>
+                        <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px;">
+                            Céd. Prof.: 2005330
                         </div>
                     </td>
                 </tr>

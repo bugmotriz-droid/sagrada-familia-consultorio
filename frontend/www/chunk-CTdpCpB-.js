@@ -1,0 +1,1 @@
+import{kn as f}from"./main-BL34E44B.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

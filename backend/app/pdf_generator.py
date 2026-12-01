@@ -1,7 +1,8 @@
 import io
+import os
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image as RLImage
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfgen import canvas
 
@@ -81,25 +82,29 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
 
     story = []
 
-    # 1. Cabecera Institucional
-    header_left = [
-        Paragraph("<b>SA+RADA FAMILIA</b>", brand_title_style),
-        Paragraph("CENTRO MÉDICO INTEGRAL", brand_sub_style),
-        Paragraph(f"<font size=8 color='#64748b'>Folio: <b>{prescription_data.get('folio_receta', 'SF-REC-BLANCO')}</b> | Coatepec, Ver.</font>", styles['Normal'])
-    ]
-
-    header_right = [
-        Paragraph("<font size=7.5 color='#0284c7'><b>[ MEDICINA GENERAL ]</b></font> &nbsp; <font size=7.5 color='#be185d'><b>[ PSICOLOGÍA CLÍNICA ]</b></font>", ParagraphStyle('HRPill', alignment=2)),
-        Paragraph("<font size=7.5 color='#047857'><b>[ ANÁLISIS CLÍNICOS ]</b></font> &nbsp; <font size=7.5 color='#c2410c'><b>[ FARMACIA INTEGRAL ]</b></font>", ParagraphStyle('HRPill2', alignment=2))
-    ]
-
-    header_table = Table([[header_left, header_right]], colWidths=[300, 240])
-    header_table.setStyle(TableStyle([
-        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 0),
-    ]))
-    story.append(header_table)
-    story.append(Spacer(1, 10))
+    # 1. Banner Oficial Extraído de la Receta Real
+    banner_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend", "src", "assets", "banner_receta_real.png")
+    if os.path.exists(banner_file):
+        story.append(RLImage(banner_file, width=540, height=110))
+        story.append(Spacer(1, 4))
+    else:
+        # Fallback tipográfico institucional
+        header_left = [
+            Paragraph("<b>SA+RADA FAMILIA</b>", brand_title_style),
+            Paragraph("CENTRO MÉDICO INTEGRAL", brand_sub_style),
+            Paragraph(f"<font size=8 color='#64748b'>Folio: <b>{prescription_data.get('folio_receta', 'SF-REC-BLANCO')}</b> | Coatepec, Ver.</font>", styles['Normal'])
+        ]
+        header_right = [
+            Paragraph("<font size=7.5 color='#0284c7'><b>[ MEDICINA GENERAL ]</b></font> &nbsp; <font size=7.5 color='#be185d'><b>[ PSICOLOGÍA CLÍNICA ]</b></font>", ParagraphStyle('HRPill', alignment=2)),
+            Paragraph("<font size=7.5 color='#047857'><b>[ ANÁLISIS CLÍNICOS ]</b></font> &nbsp; <font size=7.5 color='#c2410c'><b>[ FARMACIA INTEGRAL ]</b></font>", ParagraphStyle('HRPill2', alignment=2))
+        ]
+        header_table = Table([[header_left, header_right]], colWidths=[300, 240])
+        header_table.setStyle(TableStyle([
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+        ]))
+        story.append(header_table)
+        story.append(Spacer(1, 10))
 
     # 2. Bloque de Médicos Responsables
     docs_block = [
@@ -197,18 +202,18 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     story.append(diet_table)
     story.append(Spacer(1, 15))
 
-    # 6. Pie de Página Oficial (Dirección y Firma)
+    # 6. Pie de Página Oficial (Dirección y Firma extraídos de la receta real)
     footer_left = [
-        Paragraph("<b>Calle Juan de Dios Peza #531</b> &bull; Col. Manantiales &bull; Coatepec, Ver. (C.P. 91570)", ParagraphStyle('Foot1', fontSize=8, leading=10, textColor=colors.HexColor('#475569'))),
-        Paragraph("Email: centrosagradafam@gmail.com &bull; Tel / WhatsApp: <b>2281294511</b> / <b>2281503007</b>", ParagraphStyle('Foot2', fontSize=8, leading=10, textColor=colors.HexColor('#475569'))),
-        Paragraph("<font color='#008080'><b>FARMACIA COMPLETA Y CITAS DIRECTAS</b></font>", ParagraphStyle('Foot3', fontSize=8.5, leading=11, fontName='Helvetica-Bold')),
+        Paragraph("<b>Calle Juan de Dios Peza #231</b> &bull; Col. Mahuixtlán &bull; Coatepec, Ver. (C.P. 91514)", ParagraphStyle('Foot1', fontSize=8, leading=10, textColor=colors.HexColor('#0f172a'))),
+        Paragraph("Email: <b>cmsagfam@gmail.com</b> &bull; Tel / WhatsApp: <b>2288594511</b> / <b>2281302077</b>", ParagraphStyle('Foot2', fontSize=8, leading=10, textColor=colors.HexColor('#334155'))),
+        Paragraph("<font color='#0284c7'><b>FARMACIA, CONSULTAS Y CITAS: 2282038059</b></font>", ParagraphStyle('Foot3', fontSize=8.5, leading=11, fontName='Helvetica-Bold')),
     ]
 
     doctor_signer = prescription_data.get('doctor_name', 'Dr. Ricardo Ramírez García')
     footer_right = [
-        Spacer(1, 20),
+        Spacer(1, 16),
         Paragraph("___________________________________", ParagraphStyle('SigL', alignment=1, fontSize=8)),
-        Paragraph(f"<b>FIRMA Y SELLO DEL MÉDICO</b><br/><font size=7 color='#64748b'>{doctor_signer}</font>", ParagraphStyle('Sig2', alignment=1, fontSize=8, leading=9)),
+        Paragraph(f"<b>FIRMA Y SELLO DEL MÉDICO</b><br/><font size=7 color='#0284c7'>Céd. Prof. 2005330 / 8492011</font>", ParagraphStyle('Sig2', alignment=1, fontSize=8, leading=9)),
     ]
 
     footer_table = Table([[footer_left, footer_right]], colWidths=[360, 180])

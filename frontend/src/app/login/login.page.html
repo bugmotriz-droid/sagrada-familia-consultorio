@@ -6,7 +6,7 @@
       <div class="brand-panel">
         <div class="brand-top">
           <div class="brand-emblem">
-            <div class="cross-icon">✚</div>
+            <img src="assets/logo_receta_real.png" alt="Sagrada Familia Logo" class="brand-logo-img">
             <div class="brand-names">
               <span class="brand-title">SA<span class="cross-accent">+</span>RADA FAMILIA</span>
               <span class="brand-tagline">Centro Médico Integral • Coatepec, Ver.</span>
@@ -60,7 +60,7 @@
         
         <!-- Logotipo visible en dispositivos móviles -->
         <div class="mobile-header">
-          <div class="mobile-logo-box">✚</div>
+          <img src="assets/logo_receta_real.png" alt="Sagrada Familia Logo" class="mobile-logo-img">
           <div class="mobile-logo-text">
             <h3>SA<span class="cross-accent">+</span>RADA FAMILIA</h3>
             <span>Centro Médico • Coatepec, Ver.</span>
@@ -135,60 +135,6 @@
             </span>
           </button>
         </form>
-
-        <!-- Sección de Perfiles de Prueba (Elegante y Discreta) -->
-        <div class="demo-accounts-card">
-          <div class="demo-accounts-header" (click)="showDemoAccounts = !showDemoAccounts">
-            <div class="demo-title">
-              <ion-icon name="key-outline"></ion-icon>
-              <span>Acceso rápido con cuentas de prueba</span>
-            </div>
-            <ion-icon [name]="showDemoAccounts ? 'chevron-up-outline' : 'chevron-down-outline'" class="chevron-icon"></ion-icon>
-          </div>
-
-          <div class="demo-accounts-body" *ngIf="showDemoAccounts">
-            <p class="demo-hint">Seleccione un perfil para autocompletar las credenciales autorizadas:</p>
-            <div class="demo-chips-grid">
-              <button type="button" class="demo-chip chip-medico" [class.active]="selectedRole === 'medico_general'" (click)="selectProfile('medico_general', 'dr.ricardo', 'medico123')">
-                <ion-icon name="fitness-outline"></ion-icon>
-                <div class="chip-info">
-                  <strong>Dr. Ricardo</strong>
-                  <small>Médico General</small>
-                </div>
-              </button>
-
-              <button type="button" class="demo-chip chip-psico" [class.active]="selectedRole === 'psicologia'" (click)="selectProfile('psicologia', 'dra.norma', 'psico123')">
-                <ion-icon name="heart-outline"></ion-icon>
-                <div class="chip-info">
-                  <strong>Dra. Norma</strong>
-                  <small>Psicología</small>
-                </div>
-              </button>
-
-              <button type="button" class="demo-chip chip-recep" [class.active]="selectedRole === 'recepcion'" (click)="selectProfile('recepcion', 'recepcion', 'recep123')">
-                <ion-icon name="calendar-outline"></ion-icon>
-                <div class="chip-info">
-                  <strong>Recepción</strong>
-                  <small>Control Citas</small>
-                </div>
-              </button>
-
-              <button type="button" class="demo-chip chip-farma" [class.active]="selectedRole === 'farmacia'" (click)="selectProfile('farmacia', 'farmacia', 'farma123')">
-                <ion-icon name="bandage-outline"></ion-icon>
-                <div class="chip-info">
-                  <strong>Farmacia</strong>
-                  <small>Dispensario</small>
-                </div>
-              </button>
-            </div>
-
-            <div class="demo-clear-row" *ngIf="selectedRole">
-              <button type="button" class="btn-clear-selection" (click)="clearFields()">
-                <ion-icon name="close-circle-outline"></ion-icon> Limpiar campos
-              </button>
-            </div>
-          </div>
-        </div>
 
         <!-- Portal de Pacientes Externo -->
         <div class="patient-portal-banner">
