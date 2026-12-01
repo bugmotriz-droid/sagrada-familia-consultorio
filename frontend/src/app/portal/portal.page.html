@@ -27,7 +27,7 @@
           <span>Portal de Citas en Línea • Coatepec, Ver.</span>
         </div>
         <h1>Reserva tu Cita Médica en Línea</h1>
-        <p>Elige a tu doctor disponible, selecciona tu horario y recibe confirmación inmediata en tu WhatsApp</p>
+        <p>Elige a tu doctor disponible, selecciona tu horario y tu cita quedará registrada al instante en la agenda del consultorio</p>
       </section>
 
       <!-- Stepper de 3 Pasos -->
@@ -82,13 +82,17 @@
         <div class="success-icon-ring">
           <ion-icon name="checkmark-done-outline"></ion-icon>
         </div>
-        <span class="success-kicker">RESERVA CONFIRMADA</span>
+        <span class="success-kicker">CITA REGISTRADA EN EL CONSULTORIO</span>
         <h2>¡Tu cita ha sido agendada con éxito!</h2>
         <p class="success-subtitle">
-          Hemos registrado tu lugar en el consultorio. Haz clic en el botón de WhatsApp para recibir tu comprobante con todos los detalles.
+          Tu reserva ya quedó registrada directamente en el sistema interno del consultorio y el equipo médico ya puede verla en agenda.
         </p>
 
         <div class="success-details-grid">
+          <div class="detail-pill" *ngIf="bookingSuccess.appointment_id">
+            <span class="d-lbl">Folio de Cita</span>
+            <strong class="accent-cyan">#CITA-{{ bookingSuccess.appointment_id }}</strong>
+          </div>
           <div class="detail-pill">
             <span class="d-lbl">Paciente</span>
             <strong>{{ bookingSuccess.patient_name }}</strong>
@@ -98,28 +102,13 @@
             <strong>{{ bookingSuccess.doctor_name }}</strong>
           </div>
           <div class="detail-pill">
-            <span class="d-lbl">Fecha</span>
-            <strong>{{ bookingSuccess.fecha }}</strong>
-          </div>
-          <div class="detail-pill">
-            <span class="d-lbl">Horario</span>
-            <strong class="accent-cyan">{{ bookingSuccess.hora }}</strong>
+            <span class="d-lbl">Fecha y Horario</span>
+            <strong class="accent-cyan">{{ bookingSuccess.fecha }} • {{ bookingSuccess.hora }}</strong>
           </div>
         </div>
 
         <div class="success-actions">
-          <a
-            *ngIf="bookingSuccess.whatsapp_url"
-            [href]="bookingSuccess.whatsapp_url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn-confirm-whatsapp btn-wa-large"
-          >
-            <ion-icon name="logo-whatsapp"></ion-icon>
-            <span>Abrir Confirmación en WhatsApp</span>
-          </a>
-
-          <button type="button" class="btn-prev-step" (click)="resetBooking()">
+          <button type="button" class="btn-confirm-cita btn-wa-large" (click)="resetBooking()">
             <ion-icon name="calendar-outline"></ion-icon>
             <span>Agendar otra cita</span>
           </button>
@@ -273,7 +262,7 @@
           <div *ngIf="currentStep === 3" class="step-content">
             <span class="step-kicker">PASO 3 DE 3</span>
             <h2 class="step-title">Ingresa tus Datos de Contacto</h2>
-            <p class="step-desc">Enviaremos la confirmación de tu cita directamente a tu WhatsApp:</p>
+            <p class="step-desc">Tus datos quedarán registrados directamente en la agenda del consultorio:</p>
 
             <div class="form-group">
               <label class="input-label" for="patientName">Nombre Completo</label>
@@ -292,9 +281,9 @@
             </div>
 
             <div class="form-group">
-              <label class="input-label" for="patientPhone">Teléfono Celular con WhatsApp (10 dígitos)</label>
+              <label class="input-label" for="patientPhone">Teléfono de Contacto (10 dígitos)</label>
               <div class="input-box">
-                <ion-icon name="logo-whatsapp" class="leading-icon wa-icon"></ion-icon>
+                <ion-icon name="call-outline" class="leading-icon"></ion-icon>
                 <input
                   id="patientPhone"
                   type="tel"
@@ -306,7 +295,7 @@
                 >
               </div>
               <small class="field-hint" *ngIf="patientPhone && !isPhoneValid">
-                Ingresa al menos 10 dígitos para enviar tu confirmación por WhatsApp.
+                Ingresa un número telefónico válido de al menos 10 dígitos.
               </small>
             </div>
 
@@ -329,13 +318,13 @@
 
               <button
                 type="button"
-                class="btn-confirm-whatsapp mobile-inline-confirm"
+                class="btn-confirm-cita mobile-inline-confirm"
                 [disabled]="!canSubmit"
                 (click)="confirmBooking()"
               >
                 <ion-spinner *ngIf="bookingInProgress" name="crescent"></ion-spinner>
                 <ng-container *ngIf="!bookingInProgress">
-                  <ion-icon name="logo-whatsapp"></ion-icon>
+                  <ion-icon name="checkmark-circle-outline"></ion-icon>
                   <span>Confirmar Cita</span>
                 </ng-container>
               </button>
@@ -391,15 +380,15 @@
 
           <button
             type="button"
-            class="btn-confirm-whatsapp"
+            class="btn-confirm-cita"
             [disabled]="(currentStep === 3 && !canSubmit) || (currentStep < 3 && (!selectedDoctor || (currentStep === 2 && !selectedSlot)))"
             (click)="confirmBooking()"
           >
             <ion-spinner *ngIf="bookingInProgress" name="crescent"></ion-spinner>
             <ng-container *ngIf="!bookingInProgress">
-              <ion-icon [name]="currentStep === 3 ? 'logo-whatsapp' : 'arrow-forward-circle-outline'"></ion-icon>
+              <ion-icon [name]="currentStep === 3 ? 'checkmark-circle-outline' : 'arrow-forward-circle-outline'"></ion-icon>
               <span>
-                {{ currentStep === 3 ? 'Confirmar Cita por WhatsApp' : 'Continuar Reserva' }}
+                {{ currentStep === 3 ? 'Confirmar Cita en Agenda' : 'Continuar Reserva' }}
               </span>
             </ng-container>
           </button>
@@ -408,7 +397,7 @@
             <ion-icon name="call-outline"></ion-icon>
             <div>
               <strong>Farmacia, Consultas y Citas:</strong>
-              <span>228 203 8059 • WhatsApp: 228 859 4511</span>
+              <span>Tel: 228 203 8059 • Coatepec, Veracruz</span>
             </div>
           </div>
 

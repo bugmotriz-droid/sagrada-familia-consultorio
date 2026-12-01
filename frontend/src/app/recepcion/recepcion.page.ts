@@ -181,22 +181,23 @@ export class RecepcionPage implements OnInit {
     const docName = this.selectedDoctorId === 1 ? 'Dr. Ricardo Ramírez García' : 'Dra. Norma Angelina Cortina García';
     const spec = this.selectedDoctorId === 1 ? 'Medicina General y Naturista' : 'Psicología Clínica';
 
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const payload = {
       patient_name: nombre,
       patient_phone: tel,
       doctor_id: this.selectedDoctorId,
       doctor_name: docName,
       specialty: spec,
-      fecha: '2026-11-26',
+      fecha: todayIso,
       hora: hora,
       motivo: 'Consulta de control y revisión',
       origen: 'recepcion'
     };
 
     this.api.createAppointment(payload).subscribe({
-      next: (res) => {
+      next: () => {
         this.loadAppointments();
-        this.sendWhatsAppConfirm(res.id);
       }
     });
   }

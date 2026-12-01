@@ -202,7 +202,7 @@ export class PortalPage implements OnInit {
       return;
     }
     if (!this.isPhoneValid) {
-      this.errorMessage = 'Ingrese un número de WhatsApp válido a 10 dígitos (ej. 2281234567).';
+      this.errorMessage = 'Ingrese un número de teléfono válido a 10 dígitos (ej. 2281234567).';
       return;
     }
 

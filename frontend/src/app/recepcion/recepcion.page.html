@@ -3,7 +3,7 @@
     <div class="recepcion-header">
       <div>
         <h1 class="page-title">Registro de Pacientes y Agenda Médica</h1>
-        <p class="page-subtitle">Captura ágil en clínica y coordinación multimédico con confirmación por WhatsApp</p>
+        <p class="page-subtitle">Captura ágil en clínica y coordinación multimédico directamente en el sistema</p>
       </div>
 
       <div class="quick-status-pills">
@@ -145,7 +145,7 @@
               </div>
               <div *ngIf="!s.patient_name" class="free-slot-text">
                 <ion-icon name="checkmark-circle-outline"></ion-icon>
-                <span>Horario Disponible (Grate slot)</span>
+                <span>Horario Disponible</span>
               </div>
             </div>
 
@@ -156,9 +156,6 @@
             </div>
 
             <div class="slot-action-col">
-              <button *ngIf="s.id" (click)="sendWhatsAppConfirm(s.id)" class="btn-wa-slot" title="Enviar WhatsApp de Confirmación">
-                <ion-icon name="logo-whatsapp"></ion-icon>
-              </button>
               <button *ngIf="!s.patient_name" (click)="openQuickBook(s.hora)" class="btn-book-slot">
                 <span>Agendar</span>
               </button>
@@ -166,11 +163,11 @@
           </div>
         </div>
 
-        <!-- Botón Inferior de Agendamiento Masivo / WhatsApp (Página 7) -->
+        <!-- Botón Inferior de Agendamiento Directo en Sistema -->
         <div class="agenda-footer-action">
           <button class="btn-main-schedule" (click)="openScheduleModal()">
-            <ion-icon name="logo-whatsapp"></ion-icon>
-            <span>Agendar Cita y Enviar WhatsApp</span>
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>Agendar Cita en el Sistema</span>
           </button>
         </div>
       </div>

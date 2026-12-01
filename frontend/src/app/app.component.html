@@ -10,9 +10,10 @@
 
         <!-- Navigation Links -->
         <div class="sf-nav-links">
-          <button class="nav-item-btn" [class.active]="currentRoute.includes('dashboard')" routerLink="/dashboard">
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('dashboard')" routerLink="/dashboard" (click)="openNewAppointments()">
             <ion-icon name="grid-outline"></ion-icon>
             <span>Dashboard</span>
+            <span class="nav-unread-badge" *ngIf="unreadAppointments > 0">{{ unreadAppointments }}</span>
           </button>
           
           <button class="nav-item-btn" [class.active]="currentRoute.includes('expediente')" routerLink="/expediente">
@@ -67,6 +68,28 @@
   <ion-content>
     <ion-router-outlet></ion-router-outlet>
   </ion-content>
+
+  <!-- Notificación Interna en Tiempo Real: Nueva Cita Agendada en el Sistema -->
+  <div class="sf-appt-toast" *ngIf="newAppointmentAlert && currentUser" role="alert" aria-live="polite">
+    <div class="sf-appt-icon">
+      <ion-icon name="calendar-outline"></ion-icon>
+    </div>
+    <div class="sf-update-body">
+      <strong>Nueva cita registrada en el sistema</strong>
+      <span>
+        <b>{{ newAppointmentAlert.patient_name }}</b> • {{ newAppointmentAlert.doctor_name }}<br>
+        {{ newAppointmentAlert.fecha }} a las {{ newAppointmentAlert.hora }}
+      </span>
+    </div>
+    <div class="sf-update-actions">
+      <button type="button" class="sf-appt-btn" (click)="openNewAppointments()">
+        <span>Ver citas</span>
+      </button>
+      <button type="button" class="sf-update-close" (click)="dismissAppointmentAlert()" title="Cerrar aviso">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+    </div>
+  </div>
 
   <!-- Notificación Flotante de Nueva Actualización Disponible -->
   <div class="sf-update-toast" *ngIf="updateAvailable" role="alert" aria-live="polite">

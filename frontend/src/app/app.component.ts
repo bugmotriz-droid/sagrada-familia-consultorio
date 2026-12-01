@@ -3,6 +3,7 @@ import { Router, NavigationEnd } from '@angular/router';
 import { AuthService, User } from './services/auth.service';
 import { InactivityService } from './services/inactivity.service';
 import { UpdateCheckService } from './services/update-check.service';
+import { AppointmentAlertsService, AppointmentAlert } from './services/appointment-alerts.service';
 
 @Component({
   selector: 'app-root',
@@ -15,16 +16,24 @@ export class AppComponent {
   currentRoute = '';
   showNav = true;
   updateAvailable = false;
+  newAppointmentAlert: AppointmentAlert | null = null;
+  unreadAppointments = 0;
 
   constructor(
     private authService: AuthService,
     private router: Router,
     private inactivityService: InactivityService,
     private updateCheck: UpdateCheckService,
+    private appointmentAlerts: AppointmentAlertsService,
     private cdr: ChangeDetectorRef
   ) {
     this.authService.currentUser$.subscribe(user => {
       this.currentUser = user;
+      if (user) {
+        this.appointmentAlerts.startMonitoring();
+      } else {
+        this.appointmentAlerts.stopMonitoring();
+      }
       this.cdr.detectChanges();
     });
 
@@ -42,6 +51,24 @@ export class AppComponent {
       this.cdr.detectChanges();
     });
     this.updateCheck.startMonitoring();
+
+    this.appointmentAlerts.latestAlert$.subscribe(alert => {
+      this.newAppointmentAlert = alert;
+      this.cdr.detectChanges();
+    });
+    this.appointmentAlerts.unreadCount$.subscribe(cnt => {
+      this.unreadAppointments = cnt;
+      this.cdr.detectChanges();
+    });
+  }
+
+  openNewAppointments() {
+    this.appointmentAlerts.markAllRead();
+    this.router.navigate(['/dashboard']);
+  }
+
+  dismissAppointmentAlert() {
+    this.appointmentAlerts.dismissAlert();
   }
 
   applyUpdate() {
@@ -63,6 +90,7 @@ export class AppComponent {
   }
 
   logout() {
+    this.appointmentAlerts.stopMonitoring();
     this.authService.logout();
     this.router.navigate(['/login']);
   }

@@ -62,6 +62,97 @@
       </div>
     </div>
 
+    <!-- BANDEJA EN TIEMPO REAL: CITAS AGENDADAS EN EL SISTEMA (PORTAL WEB Y CLÍNICA) -->
+    <div class="sf-card appointments-inbox-card">
+      <div class="card-head">
+        <div class="title-with-badge">
+          <h2>📅 Citas Agendadas en el Sistema</h2>
+          <span class="count-tag">{{ filteredAppointments.length }} Citas</span>
+        </div>
+
+        <div class="appt-filter-pills">
+          <button type="button" class="pill-filter-btn" [class.active]="appointmentFilter === 'todas'" (click)="appointmentFilter = 'todas'">
+            Todas
+          </button>
+          <button type="button" class="pill-filter-btn" [class.active]="appointmentFilter === 'dr_ricardo'" (click)="appointmentFilter = 'dr_ricardo'">
+            Dr. Ricardo
+          </button>
+          <button type="button" class="pill-filter-btn" [class.active]="appointmentFilter === 'portal_web'" (click)="appointmentFilter = 'portal_web'">
+            Portal Web
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="filteredAppointments.length === 0" class="empty-appts-note">
+        No hay citas registradas para este filtro todavía. Las citas del Portal de Pacientes aparecerán aquí automáticamente.
+      </div>
+
+      <div class="table-responsive" *ngIf="filteredAppointments.length > 0">
+        <table class="sf-table">
+          <thead>
+            <tr>
+              <th>Fecha y Hora</th>
+              <th>Paciente / Teléfono</th>
+              <th>Doctor</th>
+              <th>Motivo</th>
+              <th>Origen</th>
+              <th>Estatus</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of filteredAppointments">
+              <td>
+                <div class="patient-id">{{ a.fecha }}</div>
+                <div class="arrival-time">{{ a.hora }}</div>
+              </td>
+              <td>
+                <div class="appt-pt-name">{{ a.patient_name }}</div>
+                <div class="appt-pt-phone">{{ a.patient_phone }}</div>
+              </td>
+              <td>
+                <span class="doctor-badge">{{ a.doctor_name }}</span>
+              </td>
+              <td class="appt-reason-cell">{{ a.motivo || 'Consulta médica' }}</td>
+              <td>
+                <span class="origin-tag" [class.portal-origin]="a.origen === 'portal_web'">
+                  {{ formatAppointmentOrigin(a.origen) }}
+                </span>
+              </td>
+              <td>
+                <span class="badge-appt-state" [ngClass]="a.estado">
+                  {{ formatAppointmentState(a.estado) }}
+                </span>
+              </td>
+              <td>
+                <div class="appt-action-btns">
+                  <button
+                    *ngIf="a.estado !== 'atendida' && a.estado !== 'cancelada'"
+                    type="button"
+                    class="btn-appt-ok"
+                    (click)="updateAppointmentState(a, 'atendida')"
+                    title="Marcar cita como atendida"
+                  >
+                    <ion-icon name="checkmark-outline"></ion-icon>
+                    <span>Atendida</span>
+                  </button>
+                  <button
+                    *ngIf="a.estado !== 'cancelada' && a.estado !== 'atendida'"
+                    type="button"
+                    class="btn-appt-cancel"
+                    (click)="updateAppointmentState(a, 'cancelada')"
+                    title="Cancelar cita"
+                  >
+                    <ion-icon name="close-outline"></ion-icon>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- Layout Central: Sala de Espera + Gráfico de Afluencia y Acciones Rápidas -->
     <div class="dashboard-main-layout">
       <!-- Columna Izquierda: Monitor de Sala de Espera -->

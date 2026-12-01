@@ -1,7 +1,9 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ApiService } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
+import { AppointmentAlertsService } from '../services/appointment-alerts.service';
 
 export interface DoctorScheduleConfig {
   id: number;
@@ -29,7 +31,7 @@ export interface DoctorScheduleConfig {
   styleUrls: ['./dashboard.page.scss'],
   standalone: false,
 })
-export class DashboardPage implements OnInit {
+export class DashboardPage implements OnInit, OnDestroy {
   kpis = {
     consultas_hoy: 14,
     pacientes_activos: 842,
@@ -39,6 +41,11 @@ export class DashboardPage implements OnInit {
 
   waitingPatients: any[] = [];
   statusFilter = 'todos';
+
+  // Bandeja de Citas del Sistema (visible en tiempo real para el Dr. Ricardo)
+  systemAppointments: any[] = [];
+  appointmentFilter: 'todas' | 'dr_ricardo' | 'portal_web' = 'todas';
+  private apptSub?: Subscription;
 
   // Panel de configuración exclusivo del Dr. Ricardo Ramírez
   showScheduleModal = false;
@@ -64,11 +71,55 @@ export class DashboardPage implements OnInit {
     private api: ApiService,
     private router: Router,
     private auth: AuthService,
+    private appointmentAlerts: AppointmentAlertsService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
     this.loadDashboardData();
+    this.appointmentAlerts.markAllRead();
+    this.apptSub = this.appointmentAlerts.appointments$.subscribe(list => {
+      this.systemAppointments = list;
+      this.cdr.detectChanges();
+    });
+  }
+
+  ngOnDestroy() {
+    this.apptSub?.unsubscribe();
+  }
+
+  get filteredAppointments(): any[] {
+    let list = [...this.systemAppointments];
+    if (this.appointmentFilter === 'dr_ricardo') {
+      list = list.filter(a => a.doctor_id === 1 || (a.doctor_name || '').toLowerCase().includes('ricardo'));
+    } else if (this.appointmentFilter === 'portal_web') {
+      list = list.filter(a => a.origen === 'portal_web');
+    }
+    return list;
+  }
+
+  updateAppointmentState(appt: any, nuevoEstado: string) {
+    this.api.updateAppointmentStatus(appt.id, nuevoEstado).subscribe({
+      next: () => {
+        appt.estado = nuevoEstado;
+        this.appointmentAlerts.pollNow();
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  formatAppointmentOrigin(origen: string): string {
+    return origen === 'portal_web' ? 'Portal Web' : 'Clínica';
+  }
+
+  formatAppointmentState(estado: string): string {
+    switch (estado) {
+      case 'confirmada': return 'Confirmada';
+      case 'atendida': return 'Atendida';
+      case 'cancelada': return 'Cancelada';
+      case 'pendiente_whatsapp': return 'Pendiente';
+      default: return estado;
+    }
   }
 
   get isDrRicardo(): boolean {
@@ -92,6 +143,14 @@ export class DashboardPage implements OnInit {
         this.cdr.detectChanges();
       },
       error: (e) => console.log('Waiting room fallback', e)
+    });
+
+    this.api.getAppointments().subscribe({
+      next: (res) => {
+        this.systemAppointments = Array.isArray(res) ? res : [];
+        this.cdr.detectChanges();
+      },
+      error: () => {}
     });
   }
 
