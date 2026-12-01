@@ -49,13 +49,16 @@ class _PgCursorWrapper:
         wants_returning = is_insert and "RETURNING" not in translated.upper() and "ON CONFLICT" not in translated.upper()
         if wants_returning:
             try:
+                self._cur.execute("SAVEPOINT sp_returning_id")
                 self._cur.execute(translated.rstrip().rstrip(";") + " RETURNING id", params)
                 row = self._cur.fetchone()
+                self._cur.execute("RELEASE SAVEPOINT sp_returning_id")
                 if row and "id" in row:
                     self.lastrowid = row["id"]
                 return self
             except Exception:
-                self._cur.connection.rollback()
+                self._cur.execute("ROLLBACK TO SAVEPOINT sp_returning_id")
+                self._cur.execute("RELEASE SAVEPOINT sp_returning_id")
         self._cur.execute(translated, params)
         return self
 
@@ -144,10 +147,13 @@ def init_db():
         """)
 
         # Migration: Add must_change_password column if it does not exist
-        try:
-            cursor.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER DEFAULT 1;")
-        except Exception:
-            pass
+        if USE_POSTGRES:
+            cursor.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password INTEGER DEFAULT 1;")
+        else:
+            try:
+                cursor.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER DEFAULT 1;")
+            except Exception:
+                pass
 
         # Patients table (NOM-004-SSA3 compliant fields)
         cursor.execute("""
