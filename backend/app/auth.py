@@ -76,6 +76,16 @@ def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depen
         user["must_change_password"] = bool(user.get("must_change_password", 1))
         return user
 
+def get_strict_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> dict:
+    """Exige obligatoriamente un token JWT válido (sin fallback anónimo)."""
+    if not credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Se requiere iniciar sesión para realizar esta operación.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return get_current_user(credentials)
+
 def require_roles(allowed_roles: List[str]):
     def role_checker(current_user: dict = Depends(get_current_user)):
         if current_user.get("role") not in allowed_roles:

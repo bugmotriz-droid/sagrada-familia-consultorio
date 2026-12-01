@@ -17,6 +17,7 @@ from .auth import (
     verify_password,
     get_password_hash,
     get_current_user,
+    get_strict_user,
     require_roles,
 )
 from .pdf_generator import generate_prescription_pdf
@@ -1533,7 +1534,7 @@ def get_schedule_config():
 @app.put("/api/config/schedule")
 def update_schedule_config(
     req: ScheduleConfigUpdate,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(get_strict_user),
 ):
     """Actualiza horarios, días y doctores disponibles (exclusivo Dr. Ricardo Ramírez)."""
     username = (current_user.get("username") or "").lower()

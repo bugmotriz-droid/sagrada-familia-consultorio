@@ -319,6 +319,9 @@ def run_all_tests():
         "doctors": sched_get.json()["doctors"],
     }
     sched_payload["doctors"][0]["cost"] = "420"
+    sched_unauth = client.put("/api/config/schedule", json=sched_payload)
+    assert_test("Seguridad Horarios: Petición anónima sin token bloqueada (401)", sched_unauth.status_code == 401)
+
     sched_denied = client.put("/api/config/schedule", json=sched_payload, headers={"Authorization": f"Bearer {tokens['recepcion']}"})
     assert_test("Seguridad Horarios: Recepción bloqueada para editar horarios (403)", sched_denied.status_code == 403)
 

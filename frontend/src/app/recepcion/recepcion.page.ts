@@ -25,26 +25,46 @@ export class RecepcionPage implements OnInit {
   newAllergyInput = '';
 
   selectedDoctorId = 1;
+  selectedDate = '';
 
-  weekDays = [
-    { code: 'Lu', num: 23, active: false },
-    { code: 'Ma', num: 24, active: false },
-    { code: 'Mi', num: 25, active: false },
-    { code: 'Ju', num: 26, active: true },
-    { code: 'Vi', num: 27, active: false },
-    { code: 'Sá', num: 28, active: false }
-  ];
+  weekDays: { code: string; num: number; iso: string; active: boolean }[] = [];
 
   appointmentsList: any[] = [];
 
-  constructor(private api: ApiService, private router: Router) {}
+  constructor(private api: ApiService, private router: Router) {
+    this.initCurrentWeekDays();
+  }
+
+  initCurrentWeekDays() {
+    const codes = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'];
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const dayOfWeek = now.getDay(); // 0=Dom, 1=Lun ... 6=Sáb
+    const mondayOffset = dayOfWeek === 0 ? 1 : 1 - dayOfWeek;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + mondayOffset);
+
+    this.weekDays = codes.map((code, idx) => {
+      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return {
+        code,
+        num: d.getDate(),
+        iso,
+        active: iso === todayIso
+      };
+    });
+
+    const activeDay = this.weekDays.find(d => d.active) || this.weekDays[0];
+    activeDay.active = true;
+    this.selectedDate = activeDay.iso;
+  }
 
   ngOnInit() {
     this.loadAppointments();
   }
 
   loadAppointments() {
-    this.api.getAppointments(this.selectedDoctorId).subscribe({
+    this.api.getAppointments(this.selectedDoctorId, this.selectedDate).subscribe({
       next: (res) => {
         this.appointmentsList = res;
       }
@@ -91,6 +111,8 @@ export class RecepcionPage implements OnInit {
   selectDay(day: any) {
     this.weekDays.forEach(d => d.active = false);
     day.active = true;
+    this.selectedDate = day.iso;
+    this.loadAppointments();
   }
 
   addAllergy() {
@@ -189,7 +211,7 @@ export class RecepcionPage implements OnInit {
       doctor_id: this.selectedDoctorId,
       doctor_name: docName,
       specialty: spec,
-      fecha: todayIso,
+      fecha: this.selectedDate || todayIso,
       hora: hora,
       motivo: 'Consulta de control y revisión',
       origen: 'recepcion'
