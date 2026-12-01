@@ -36,6 +36,15 @@
       </div>
     </div>
 
+    <!-- Estado de carga o error -->
+    <div *ngIf="loading && !patientDetail" class="sf-card" style="padding:36px;text-align:center;color:#64748b;">
+      <p style="margin:0;font-size:15px;">Cargando expediente clínico...</p>
+    </div>
+    <div *ngIf="loadError && !patientDetail" class="sf-card" style="padding:36px;text-align:center;color:#b91c1c;">
+      <p style="margin:0 0 12px;font-size:15px;">{{ loadError }}</p>
+      <button class="btn-new-patient" (click)="loadPatientDetail(currentPatientId)">Reintentar</button>
+    </div>
+
     <div *ngIf="patientDetail" class="expediente-main">
       <!-- Encabezado Clínico y Alertas Médicas (Página 5) -->
       <div class="patient-banner sf-card">
@@ -56,7 +65,7 @@
               <span class="meta-pill"><b>Sexo:</b> {{ patientDetail.patient.sexo }}</span>
               <span class="meta-pill folio-pill"><b>Folio:</b> {{ patientDetail.patient.folio }}</span>
               <span class="meta-pill"><b>Tipo:</b> {{ patientDetail.patient.tipo_sangre }}</span>
-              <span class="meta-pill"><b>Tel:</b> {{ patientDetail.patient.telefono }}</span>
+              <span class="meta-pill"><b>Tel:</b> {{ patientDetail.patient.telefono || 'Sin teléfono' }}</span>
             </div>
           </div>
         </div>

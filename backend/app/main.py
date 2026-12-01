@@ -167,7 +167,7 @@ class WordTextImportRequest(BaseModel):
 
 class PatientCreate(BaseModel):
     nombre_completo: str
-    telefono: str
+    telefono: Optional[str] = ""
     fecha_nacimiento: str
     edad: int
     sexo: str
@@ -548,7 +548,7 @@ def create_patient(p: PatientCreate):
             (
                 folio,
                 p.nombre_completo,
-                p.telefono,
+                (p.telefono or "").strip(),
                 p.fecha_nacimiento,
                 p.edad,
                 p.sexo,

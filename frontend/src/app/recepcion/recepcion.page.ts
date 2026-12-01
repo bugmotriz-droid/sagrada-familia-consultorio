@@ -155,8 +155,8 @@ export class RecepcionPage implements OnInit {
   }
 
   savePatient() {
-    if (!this.newPatient.nombre_completo || !this.newPatient.telefono) {
-      alert('Por favor ingrese nombre y teléfono del paciente.');
+    if (!this.newPatient.nombre_completo || !this.newPatient.nombre_completo.trim()) {
+      alert('Por favor ingrese el nombre completo del paciente.');
       return;
     }
     this.saving = true;

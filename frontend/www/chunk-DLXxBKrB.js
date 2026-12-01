@@ -1,1 +1,0 @@
-import{_n as u,a as I}from"./main-PCVXLIW3.js";export{I as createGesture};

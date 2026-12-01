@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
@@ -12,6 +12,8 @@ import { AuthService } from '../services/auth.service';
 export class ExpedientePage implements OnInit {
   currentPatientId = 1;
   patientDetail: any = null;
+  loading = true;
+  loadError = '';
   searchQuery = '';
   searchResults: any[] = [];
   showSearchResults = false;
@@ -34,7 +36,8 @@ export class ExpedientePage implements OnInit {
     public api: ApiService,
     public auth: AuthService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -46,13 +49,23 @@ export class ExpedientePage implements OnInit {
   }
 
   loadPatientDetail(id: number) {
+    this.loading = true;
+    this.loadError = '';
+    this.cdr.detectChanges();
     const role = this.auth.currentUser?.role || 'medico_general';
     const user = this.auth.currentUser?.username || 'sistema';
     this.api.getPatientDetail(id, role, user).subscribe({
       next: (res) => {
         this.patientDetail = res;
+        this.loading = false;
+        this.cdr.detectChanges();
       },
-      error: (e) => console.log('Error loading patient detail', e)
+      error: (e) => {
+        console.error('Error loading patient detail', e);
+        this.loading = false;
+        this.loadError = 'No se pudo cargar el expediente del paciente.';
+        this.cdr.detectChanges();
+      }
     });
   }
 
@@ -67,12 +80,14 @@ export class ExpedientePage implements OnInit {
     if (!this.searchQuery.trim()) {
       this.searchResults = [];
       this.showSearchResults = false;
+      this.cdr.detectChanges();
       return;
     }
     this.api.getPatients(this.searchQuery).subscribe({
       next: (res) => {
         this.searchResults = res;
         this.showSearchResults = true;
+        this.cdr.detectChanges();
       }
     });
   }
