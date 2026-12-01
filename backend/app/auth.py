@@ -88,10 +88,11 @@ def get_strict_user(credentials: Optional[HTTPAuthorizationCredentials] = Depend
 
 def require_roles(allowed_roles: List[str]):
     def role_checker(current_user: dict = Depends(get_current_user)):
-        if current_user.get("role") not in allowed_roles:
+        role = current_user.get("role")
+        if role != "superadmin" and role not in allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Acceso restringido: Se requiere rol {', '.join(allowed_roles)} (Rol actual: {current_user.get('role')})"
+                detail=f"Acceso restringido: Se requiere rol {', '.join(allowed_roles)} (Rol actual: {role})"
             )
         return current_user
     return role_checker

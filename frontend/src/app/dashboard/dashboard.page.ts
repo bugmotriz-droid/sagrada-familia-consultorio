@@ -125,7 +125,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   get isDrRicardo(): boolean {
     const user = this.auth.currentUser;
     if (!user) return false;
-    return (user.username || '').toLowerCase() === 'dr.ricardo' || user.role === 'medico_general';
+    return (user.username || '').toLowerCase() === 'dr.ricardo' || user.role === 'medico_general' || user.role === 'superadmin';
   }
 
   loadDashboardData() {

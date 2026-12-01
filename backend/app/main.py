@@ -1609,7 +1609,7 @@ def update_schedule_config(
     """Actualiza horarios, días y doctores disponibles (exclusivo Dr. Ricardo Ramírez)."""
     username = (current_user.get("username") or "").lower()
     role = (current_user.get("role") or "").lower()
-    if username != "dr.ricardo" and role != "medico_general":
+    if username != "dr.ricardo" and role not in ("medico_general", "superadmin"):
         raise HTTPException(
             status_code=403,
             detail="Solo el Dr. Ricardo Ramírez puede configurar los horarios, días y doctores disponibles.",
