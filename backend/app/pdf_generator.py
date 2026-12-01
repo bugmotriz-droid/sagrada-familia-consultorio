@@ -1,12 +1,36 @@
 import io
 import os
+from xml.sax.saxutils import escape
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image as RLImage
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+    Image as RLImage,
+    HRFlowable,
+)
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfgen import canvas
 
-class NumberedCanvas(canvas.Canvas):
+
+# Paleta institucional Sagrada Familia
+COLOR_NAVY = colors.HexColor("#0f172a")
+COLOR_OCEAN = colors.HexColor("#0369a1")
+COLOR_SKY = colors.HexColor("#0284c7")
+COLOR_TEAL = colors.HexColor("#0e7490")
+COLOR_SLATE = colors.HexColor("#475569")
+COLOR_MUTED = colors.HexColor("#64748b")
+COLOR_BORDER = colors.HexColor("#cbd5e1")
+COLOR_BG_SOFT = colors.HexColor("#f8fafc")
+COLOR_BG_TINT = colors.HexColor("#f0f9ff")
+COLOR_DANGER = colors.HexColor("#dc2626")
+COLOR_DANGER_BG = colors.HexColor("#fef2f2")
+
+
+class PrescriptionCanvas(canvas.Canvas):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._saved_page_states = []
@@ -16,22 +40,50 @@ class NumberedCanvas(canvas.Canvas):
         self._startPage()
 
     def save(self):
-        num_pages = len(self._saved_page_states)
-        for state in self._saved_page_states:
+        for idx, state in enumerate(self._saved_page_states, 1):
             self.__dict__.update(state)
-            self.draw_watermark()
+            self._draw_chrome(idx, len(self._saved_page_states))
             super().showPage()
         super().save()
 
-    def draw_watermark(self):
+    def _draw_chrome(self, page_num: int, total_pages: int):
+        w, h = letter
         self.saveState()
-        self.setFont("Helvetica-Bold", 40)
-        self.setFillColor(colors.Color(0, 0.5, 0.5, alpha=0.04))
-        self.translate(300, 420)
-        self.rotate(30)
-        self.drawCentredString(0, 0, "SAGRADA FAMILIA")
-        self.drawCentredString(0, -40, "CENTRO MÉDICO INTEGRAL")
+
+        # Franja superior institucional
+        self.setFillColor(COLOR_OCEAN)
+        self.rect(0, h - 10, w, 10, stroke=0, fill=1)
+        self.setFillColor(colors.HexColor("#38bdf8"))
+        self.rect(0, h - 13, w, 3, stroke=0, fill=1)
+
+        # Franja inferior institucional
+        self.setFillColor(COLOR_OCEAN)
+        self.rect(0, 0, w, 8, stroke=0, fill=1)
+
+        # Marca de agua sutil al centro
+        self.setFont("Helvetica-Bold", 36)
+        self.setFillColor(colors.Color(0.01, 0.41, 0.63, alpha=0.045))
+        self.translate(w / 2, h / 2 - 20)
+        self.rotate(28)
+        self.drawCentredString(0, 14, "SAGRADA FAMILIA")
+        self.setFont("Helvetica-Bold", 18)
+        self.drawCentredString(0, -14, "CENTRO MÉDICO INTEGRAL")
         self.restoreState()
+
+        # Numeración discreta si hay más de 1 página
+        if total_pages > 1:
+            self.saveState()
+            self.setFont("Helvetica", 7.5)
+            self.setFillColor(COLOR_MUTED)
+            self.drawRightString(w - 36, 14, f"Página {page_num} de {total_pages}")
+            self.restoreState()
+
+
+def _esc(val) -> str:
+    if val is None:
+        return ""
+    return escape(str(val))
+
 
 def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -> io.BytesIO:
     buffer = io.BytesIO()
@@ -40,190 +92,372 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
         pagesize=letter,
         leftMargin=36,
         rightMargin=36,
-        topMargin=28,
-        bottomMargin=28
+        topMargin=26,
+        bottomMargin=24,
     )
 
     styles = getSampleStyleSheet()
-    
-    brand_title_style = ParagraphStyle(
-        'BrandTitle',
-        fontName='Helvetica-Bold',
-        fontSize=20,
-        leading=22,
-        textColor=colors.HexColor('#0e7490')
-    )
 
+    brand_title_style = ParagraphStyle(
+        "BrandTitle",
+        fontName="Helvetica-Bold",
+        fontSize=19,
+        leading=21,
+        textColor=COLOR_OCEAN,
+    )
     brand_sub_style = ParagraphStyle(
-        'BrandSub',
-        fontName='Helvetica-Bold',
+        "BrandSub",
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        leading=11,
+        textColor=COLOR_TEAL,
+    )
+    folio_badge_style = ParagraphStyle(
+        "FolioBadge",
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        leading=12,
+        alignment=2,
+        textColor=COLOR_OCEAN,
+    )
+    doc_name_style = ParagraphStyle(
+        "DocName",
+        fontName="Helvetica-Bold",
         fontSize=10,
         leading=12,
-        textColor=colors.HexColor('#d97706')
+        alignment=1,
+        textColor=COLOR_NAVY,
     )
-
-    doc_name_style = ParagraphStyle(
-        'DocName',
-        fontName='Helvetica-Bold',
-        fontSize=11,
-        leading=13,
-        alignment=1, # Center
-        textColor=colors.HexColor('#0f172a')
-    )
-
     doc_spec_style = ParagraphStyle(
-        'DocSpec',
-        fontName='Helvetica',
-        fontSize=8.5,
+        "DocSpec",
+        fontName="Helvetica",
+        fontSize=8,
         leading=10,
         alignment=1,
-        textColor=colors.HexColor('#008080')
+        textColor=COLOR_TEAL,
+    )
+    label_style = ParagraphStyle(
+        "LabelStyle",
+        fontName="Helvetica",
+        fontSize=8.5,
+        leading=11.5,
+        textColor=COLOR_NAVY,
+    )
+    rx_header_style = ParagraphStyle(
+        "RxHeader",
+        fontName="Times-BoldItalic",
+        fontSize=24,
+        leading=26,
+        textColor=COLOR_OCEAN,
+    )
+    rx_item_style = ParagraphStyle(
+        "RxItem",
+        fontName="Helvetica",
+        fontSize=9.5,
+        leading=13.5,
+        textColor=COLOR_NAVY,
     )
 
     story = []
+    folio_receta = _esc(prescription_data.get("folio_receta") or "SF-REC-BLANCO")
 
-    # 1. Banner Oficial Extraído de la Receta Real
-    banner_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend", "src", "assets", "banner_receta_real.png")
-    if os.path.exists(banner_file):
-        story.append(RLImage(banner_file, width=540, height=183, kind='proportional'))
-        story.append(Spacer(1, 6))
-    else:
-        # Fallback tipográfico institucional
-        header_left = [
+    # 1. Encabezado Institucional con Logo HD
+    assets_dir = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+        "frontend",
+        "src",
+        "assets",
+    )
+    logo_file = os.path.join(assets_dir, "logo_receta_real.png")
+    if os.path.exists(logo_file):
+        logo_cell = RLImage(logo_file, width=155, height=56, kind="proportional")
+        header_mid = [
             Paragraph("<b>SA+RADA FAMILIA</b>", brand_title_style),
-            Paragraph("CENTRO MÉDICO INTEGRAL", brand_sub_style),
-            Paragraph(f"<font size=8 color='#64748b'>Folio: <b>{prescription_data.get('folio_receta', 'SF-REC-BLANCO')}</b> | Coatepec, Ver.</font>", styles['Normal'])
+            Paragraph("CENTRO MÉDICO INTEGRAL • COATEPEC, VER.", brand_sub_style),
+            Paragraph(
+                "<font size=7.5 color='#64748b'>Medicina General &bull; Psicología Clínica &bull; Análisis Clínicos &bull; Farmacia</font>",
+                styles["Normal"],
+            ),
         ]
         header_right = [
-            Paragraph("<font size=7.5 color='#0284c7'><b>[ MEDICINA GENERAL ]</b></font> &nbsp; <font size=7.5 color='#be185d'><b>[ PSICOLOGÍA CLÍNICA ]</b></font>", ParagraphStyle('HRPill', alignment=2)),
-            Paragraph("<font size=7.5 color='#047857'><b>[ ANÁLISIS CLÍNICOS ]</b></font> &nbsp; <font size=7.5 color='#c2410c'><b>[ FARMACIA INTEGRAL ]</b></font>", ParagraphStyle('HRPill2', alignment=2))
+            Paragraph(f"<b>RECETA MÉDICA</b>", folio_badge_style),
+            Paragraph(
+                f"<font size=8.5 color='#475569'>Folio:</font> <font size=9.5 color='#0369a1'><b>{folio_receta}</b></font>",
+                ParagraphStyle("FolioVal", alignment=2, leading=12),
+            ),
+            Paragraph(
+                f"<font size=8 color='#64748b'>Fecha: {_esc(prescription_data.get('fecha') or '___/___/2026')}</font>",
+                ParagraphStyle("FechaVal", alignment=2, leading=11),
+            ),
         ]
-        header_table = Table([[header_left, header_right]], colWidths=[300, 240])
-        header_table.setStyle(TableStyle([
-            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
-        ]))
+        header_table = Table([[logo_cell, header_mid, header_right]], colWidths=[160, 250, 130])
+        header_table.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 2),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
         story.append(header_table)
-        story.append(Spacer(1, 10))
+    else:
+        header_left = [
+            Paragraph("<b>SA+RADA FAMILIA</b>", brand_title_style),
+            Paragraph("CENTRO MÉDICO INTEGRAL • COATEPEC, VER.", brand_sub_style),
+        ]
+        header_right = [
+            Paragraph(f"<b>RECETA MÉDICA</b><br/>Folio: {folio_receta}", folio_badge_style),
+        ]
+        header_table = Table([[header_left, header_right]], colWidths=[360, 180])
+        header_table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
+        story.append(header_table)
 
-    # 2. Bloque de Médicos Responsables
-    docs_block = [
+    story.append(HRFlowable(width="100%", thickness=1.5, color=COLOR_SKY, spaceBefore=2, spaceAfter=8))
+
+    # 2. Bloque de Médicos Responsables (2 columnas balanceadas)
+    doc_left = [
         Paragraph("Dr. Ricardo Ramírez García", doc_name_style),
         Paragraph("MÉDICO GENERAL Y NATURISTA &bull; Céd. Prof. 2005330", doc_spec_style),
-        Spacer(1, 3),
-        Paragraph("Dra. Norma Angelina Cortina García", doc_name_style),
-        Paragraph("PSICÓLOGA CLÍNICA", doc_spec_style),
     ]
-    docs_table = Table([[docs_block]], colWidths=[540])
-    docs_table.setStyle(TableStyle([
-        ('LINEBEFORE', (0,0), (-1,-1), 1, colors.HexColor('#008080')),
-        ('LINEAFTER', (0,0), (-1,-1), 1, colors.HexColor('#008080')),
-        ('TOPPADDING', (0,0), (-1,-1), 6),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
-        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
-    ]))
+    doc_right = [
+        Paragraph("Dra. Norma Angelina Cortina García", doc_name_style),
+        Paragraph("PSICÓLOGA CLÍNICA &bull; Céd. Prof. 8492011", doc_spec_style),
+    ]
+    docs_table = Table([[doc_left, doc_right]], colWidths=[270, 270])
+    docs_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), COLOR_BG_TINT),
+                ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#bae6fd")),
+                ("LINEBEFORE", (1, 0), (1, 0), 0.75, colors.HexColor("#bae6fd")),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ]
+        )
+    )
     story.append(docs_table)
     story.append(Spacer(1, 10))
 
     # 3. Ficha de Datos del Paciente
     if not is_blank:
-        p_name = prescription_data.get('nombre_completo', '')
-        p_folio = prescription_data.get('folio', '')
-        p_fecha = prescription_data.get('fecha', '')
-        p_edad = f"{prescription_data.get('edad', '')} años"
-        p_sexo = prescription_data.get('sexo', '')
-        p_alergia = prescription_data.get('alergias', 'Negadas')
-        p_dx = f"{prescription_data.get('diagnostico_cie10_codigo', '')} - {prescription_data.get('diagnostico_cie10_desc', '')}" if prescription_data.get('diagnostico_cie10_codigo') else '-'
+        p_name = _esc(prescription_data.get("nombre_completo", ""))
+        p_folio = _esc(prescription_data.get("folio", ""))
+        p_fecha = _esc(prescription_data.get("fecha", ""))
+        p_edad = f"{_esc(prescription_data.get('edad', ''))} años" if prescription_data.get("edad") else "—"
+        p_sexo = _esc(prescription_data.get("sexo", "—"))
+        raw_alergia = (prescription_data.get("alergias") or "").strip()
+        has_allergy = bool(raw_alergia) and raw_alergia.lower() not in ("ninguna", "ninguna conocida", "negadas")
+        p_alergia = _esc(raw_alergia) if raw_alergia else "Ninguna conocida"
+        dx_code = (prescription_data.get("diagnostico_cie10_codigo") or "").strip()
+        dx_desc = (prescription_data.get("diagnostico_cie10_desc") or "").strip()
+        p_dx = _esc(f"{dx_code} - {dx_desc}" if dx_code and dx_desc else (dx_desc or dx_code or "Consulta médica general"))
     else:
-        p_name = "________________________________________________"
-        p_folio = "________"
+        p_name = "____________________________________________"
+        p_folio = "_________"
         p_fecha = "___ / ___ / 2026"
         p_edad = "____"
         p_sexo = "M / F"
+        has_allergy = False
         p_alergia = "____________________"
-        p_dx = "________________________________________________"
+        p_dx = "________________________________________________________"
 
+    allergy_color = "#dc2626" if has_allergy else "#475569"
     patient_info_data = [
         [
-            Paragraph(f"<font size=8.5 color='#475569'><b>PACIENTE:</b></font> <font size=9.5 color='#0f172a'><b>{p_name}</b></font>", styles['Normal']),
-            Paragraph(f"<font size=8.5 color='#475569'><b>FOLIO:</b></font> <font size=9 color='#008080'><b>{p_folio}</b></font>", styles['Normal']),
-            Paragraph(f"<font size=8.5 color='#475569'><b>FECHA:</b></font> <font size=9>{p_fecha}</font>", styles['Normal']),
+            Paragraph(f"<font color='#64748b'><b>PACIENTE:</b></font> <b>{p_name}</b>", label_style),
+            Paragraph(f"<font color='#64748b'><b>EXPEDIENTE:</b></font> <font color='#0369a1'><b>{p_folio}</b></font>", label_style),
+            Paragraph(f"<font color='#64748b'><b>FECHA:</b></font> {p_fecha}", label_style),
         ],
         [
-            Paragraph(f"<font size=8.5 color='#475569'><b>EDAD:</b></font> {p_edad} &nbsp;|&nbsp; <font size=8.5 color='#475569'><b>SEXO:</b></font> {p_sexo}", styles['Normal']),
-            Paragraph(f"<font size=8.5 color='#dc2626'><b>ALERGIA:</b></font> <font size=9 color='#dc2626'><b>{p_alergia}</b></font>", styles['Normal']),
-            Paragraph("<font size=8.5 color='#475569'><b>T/A:</b></font> 120/80 &nbsp; <font size=8.5 color='#475569'><b>GLUC:</b></font> 95", styles['Normal']),
+            Paragraph(f"<font color='#64748b'><b>EDAD:</b></font> {p_edad} &nbsp;&nbsp;|&nbsp;&nbsp; <font color='#64748b'><b>SEXO:</b></font> {p_sexo}", label_style),
+            Paragraph(f"<font color='{allergy_color}'><b>ALERGIAS:</b> {p_alergia}</font>", label_style),
+            "",
         ],
         [
-            Paragraph(f"<font size=8.5 color='#475569'><b>DIAGNÓSTICO (CIE-10):</b></font> {p_dx}", styles['Normal']),
-            "", ""
-        ]
+            Paragraph(f"<font color='#64748b'><b>DIAGNÓSTICO (CIE-10):</b></font> {p_dx}", label_style),
+            "",
+            "",
+        ],
     ]
-    p_table = Table(patient_info_data, colWidths=[240, 160, 140])
-    p_table.setStyle(TableStyle([
-        ('BOX', (0,0), (-1,-1), 1, colors.HexColor('#cbd5e1')),
-        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
-        ('TOPPADDING', (0,0), (-1,-1), 4),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
-        ('SPAN', (0,2), (2,2)),
-    ]))
+    p_table = Table(patient_info_data, colWidths=[250, 155, 135])
+    p_table.setStyle(
+        TableStyle(
+            [
+                ("BOX", (0, 0), (-1, -1), 0.8, COLOR_BORDER),
+                ("INNERGRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#e2e8f0")),
+                ("BACKGROUND", (0, 0), (-1, -1), COLOR_BG_SOFT),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("SPAN", (1, 1), (2, 1)),
+                ("SPAN", (0, 2), (2, 2)),
+            ]
+        )
+    )
     story.append(p_table)
     story.append(Spacer(1, 12))
 
-    # 4. Símbolo Rx y Cuerpo de Medicamentos
-    story.append(Paragraph("<font name='Times-BoldItalic' size=24 color='#0284c7'><b>℞</b></font>", styles['Normal']))
-    story.append(Spacer(1, 6))
+    # 4. Encabezado Rx y Lista de Medicamentos
+    rx_title_table = Table(
+        [
+            [
+                Paragraph("Rx", rx_header_style),
+                Paragraph(
+                    "<font size=9 color='#64748b'><b>PRESCRIPCIÓN MÉDICA E INDICACIONES DE TRATAMIENTO</b></font>",
+                    ParagraphStyle("RxSub", leading=12),
+                ),
+            ]
+        ],
+        colWidths=[42, 498],
+    )
+    rx_title_table.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    story.append(rx_title_table)
 
-    if not is_blank and prescription_data.get('medicamentos'):
-        for i, m in enumerate(prescription_data['medicamentos'], 1):
-            item_text = f"<b>{i}. {m.get('farmaco', '')}</b> ({m.get('presentacion', '')})<br/>" \
-                        f"&nbsp;&nbsp;&bull; <b>Dosis:</b> {m.get('dosis', '')} &nbsp;|&nbsp; <b>Frecuencia:</b> {m.get('frecuencia', '')} &nbsp;|&nbsp; <b>Duración:</b> {m.get('duracion', '')}"
-            if m.get('indicaciones'):
-                item_text += f"<br/>&nbsp;&nbsp;<i>Indicación: {m.get('indicaciones')}</i>"
-            story.append(Paragraph(item_text, ParagraphStyle('RxItem', fontName='Helvetica', fontSize=9.5, leading=13, textColor=colors.HexColor('#1e293b'))))
-            story.append(Spacer(1, 8))
+    meds = prescription_data.get("medicamentos") or []
+    if not is_blank and meds:
+        med_rows = []
+        for idx, m in enumerate(meds, 1):
+            farmaco = _esc(m.get("farmaco", ""))
+            presentacion = _esc(m.get("presentacion", ""))
+            dosis = _esc(m.get("dosis", ""))
+            frecuencia = _esc(m.get("frecuencia", ""))
+            duracion = _esc(m.get("duracion", ""))
+            indicaciones = _esc(m.get("indicaciones", ""))
+
+            pres_txt = f" <font color='#475569' size=8.5>({presentacion})</font>" if presentacion else ""
+            details = []
+            if dosis:
+                details.append(f"<b>Dosis:</b> {dosis}")
+            if frecuencia:
+                details.append(f"<b>Frecuencia:</b> {frecuencia}")
+            if duracion:
+                details.append(f"<b>Duración:</b> {duracion}")
+            detail_line = " &nbsp;&bull;&nbsp; ".join(details)
+
+            body_html = f"<font size=10 color='#0f172a'><b>{farmaco}</b></font>{pres_txt}"
+            if detail_line:
+                body_html += f"<br/><font size=8.8 color='#334155'>{detail_line}</font>"
+            if indicaciones:
+                body_html += f"<br/><font size=8.5 color='#0369a1'><i>Indicaciones: {indicaciones}</i></font>"
+
+            num_p = Paragraph(
+                f"<font size=9.5 color='#0369a1'><b>{idx}.</b></font>",
+                ParagraphStyle("MedNum", alignment=1, leading=13),
+            )
+            med_rows.append([num_p, Paragraph(body_html, rx_item_style)])
+
+        med_table = Table(med_rows, colWidths=[28, 512])
+        med_style = [
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+            ("LINEBELOW", (0, 0), (-1, -2), 0.5, colors.HexColor("#e2e8f0")),
+            ("BOX", (0, 0), (-1, -1), 0.75, COLOR_BORDER),
+        ]
+        for r_idx in range(len(med_rows)):
+            if r_idx % 2 == 1:
+                med_style.append(("BACKGROUND", (0, r_idx), (-1, r_idx), COLOR_BG_SOFT))
+        med_table.setStyle(TableStyle(med_style))
+        story.append(med_table)
     else:
-        # Espacio en blanco con renglones para prescripción manuscrita
-        for _ in range(8):
-            story.append(Paragraph("<font color='#e2e8f0'>_________________________________________________________________________________</font>", styles['Normal']))
-            story.append(Spacer(1, 14))
+        # Espacio limpio para prescripción manuscrita
+        blank_rows = [[""] for _ in range(9)]
+        blank_table = Table(blank_rows, colWidths=[540], rowHeights=[24] * 9)
+        blank_table.setStyle(
+            TableStyle(
+                [
+                    ("LINEBELOW", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                ]
+            )
+        )
+        story.append(blank_table)
 
-    story.append(Spacer(1, 15))
+    story.append(Spacer(1, 16))
 
-    # 5. Franja Azul de Advertencia de Dieta Oficial Sagrada Familia
-    diet_warning = prescription_data.get('recomendaciones_dieteticas') or "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO. Dieta líquida y blanda, hidratación abundante."
-    diet_table = Table([[Paragraph(f"<font color='white' size=8><b>{diet_warning}</b></font>", ParagraphStyle('DietStyle', alignment=1))]], colWidths=[540])
-    diet_table.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#0284c7')),
-        ('TOPPADDING', (0,0), (-1,-1), 6),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
-        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
-    ]))
+    # 5. Franja Azul de Recomendaciones Dietéticas
+    diet_warning = _esc(
+        prescription_data.get("recomendaciones_dieteticas")
+        or "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO. Dieta líquida y blanda, hidratación abundante."
+    )
+    diet_table = Table(
+        [
+            [
+                Paragraph(
+                    f"<font color='white' size=8.3><b>{diet_warning}</b></font>",
+                    ParagraphStyle("DietStyle", alignment=1, leading=11.5),
+                )
+            ]
+        ],
+        colWidths=[540],
+    )
+    diet_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), COLOR_OCEAN),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+            ]
+        )
+    )
     story.append(diet_table)
-    story.append(Spacer(1, 15))
+    story.append(Spacer(1, 22))
 
-    # 6. Pie de Página Oficial (Dirección y Firma extraídos de la receta real)
+    # 6. Pie de Página Institucional (Dirección y Firma)
     footer_left = [
-        Paragraph("<b>Calle Juan de Dios Peza #231</b> &bull; Col. Mahuixtlán &bull; Coatepec, Ver. (C.P. 91514)", ParagraphStyle('Foot1', fontSize=8, leading=10, textColor=colors.HexColor('#0f172a'))),
-        Paragraph("Email: <b>cmsagfam@gmail.com</b> &bull; Tel / WhatsApp: <b>2288594511</b> / <b>2281302077</b>", ParagraphStyle('Foot2', fontSize=8, leading=10, textColor=colors.HexColor('#334155'))),
-        Paragraph("<font color='#0284c7'><b>FARMACIA, CONSULTAS Y CITAS: 2282038059</b></font>", ParagraphStyle('Foot3', fontSize=8.5, leading=11, fontName='Helvetica-Bold')),
+        Paragraph(
+            "<b>Calle Juan de Dios Peza #231</b> &bull; Col. Mahuixtlán &bull; Coatepec, Ver. (C.P. 91514)",
+            ParagraphStyle("Foot1", fontSize=8, leading=11, textColor=COLOR_NAVY),
+        ),
+        Paragraph(
+            "Email: <b>cmsagfam@gmail.com</b> &bull; Tel / WhatsApp: <b>2288594511</b> / <b>2281302077</b>",
+            ParagraphStyle("Foot2", fontSize=8, leading=11, textColor=COLOR_SLATE),
+        ),
+        Paragraph(
+            "<font color='#0369a1'><b>FARMACIA, CONSULTAS Y CITAS: 2282038059</b></font>",
+            ParagraphStyle("Foot3", fontSize=8.5, leading=12, fontName="Helvetica-Bold"),
+        ),
     ]
 
-    doctor_signer = prescription_data.get('doctor_name', 'Dr. Ricardo Ramírez García')
+    doctor_signer = _esc(prescription_data.get("doctor_name") or "Dr. Ricardo Ramírez García")
     footer_right = [
-        Spacer(1, 16),
-        Paragraph("___________________________________", ParagraphStyle('SigL', alignment=1, fontSize=8)),
-        Paragraph(f"<b>FIRMA Y SELLO DEL MÉDICO</b><br/><font size=7 color='#0284c7'>Céd. Prof. 2005330 / 8492011</font>", ParagraphStyle('Sig2', alignment=1, fontSize=8, leading=9)),
+        Spacer(1, 14),
+        Paragraph("___________________________________", ParagraphStyle("SigL", alignment=1, fontSize=8, textColor=COLOR_SLATE)),
+        Paragraph(
+            f"<b>{doctor_signer}</b><br/><font size=7.5 color='#0369a1'>FIRMA Y SELLO DEL MÉDICO</font>",
+            ParagraphStyle("Sig2", alignment=1, fontSize=8, leading=10, textColor=COLOR_NAVY),
+        ),
     ]
 
-    footer_table = Table([[footer_left, footer_right]], colWidths=[360, 180])
-    footer_table.setStyle(TableStyle([
-        ('LINEABOVE', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
-        ('TOPPADDING', (0,0), (-1,-1), 6),
-        ('VALIGN', (0,0), (-1,-1), 'BOTTOM'),
-    ]))
+    footer_table = Table([[footer_left, footer_right]], colWidths=[350, 190])
+    footer_table.setStyle(
+        TableStyle(
+            [
+                ("LINEABOVE", (0, 0), (-1, -1), 0.75, COLOR_BORDER),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+            ]
+        )
+    )
     story.append(footer_table)
 
-    doc.build(story, canvasmaker=NumberedCanvas)
+    doc.build(story, canvasmaker=PrescriptionCanvas)
     buffer.seek(0)
     return buffer
