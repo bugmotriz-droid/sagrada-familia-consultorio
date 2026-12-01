@@ -1,12 +1,17 @@
 import { Injectable } from '@angular/core';
 import { CanActivate, Router, ActivatedRouteSnapshot } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { UiNotifyService } from '../services/ui-notify.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class RoleGuard implements CanActivate {
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(
+    private authService: AuthService,
+    private router: Router,
+    private notify: UiNotifyService
+  ) {}
 
   canActivate(route: ActivatedRouteSnapshot): boolean {
     const expectedRoles: string[] = route.data['roles'] || [];
@@ -21,7 +26,10 @@ export class RoleGuard implements CanActivate {
       return true;
     }
 
-    alert(`Acceso denegado: El perfil "${currentUser.role}" no tiene permisos para acceder a este módulo médico sensible (NOM-004-SSA3).`);
+    this.notify.warning(
+      `El perfil "${currentUser.role}" no tiene permisos para acceder a este módulo médico sensible (NOM-004-SSA3).`,
+      'Acceso denegado'
+    );
     this.router.navigate(['/dashboard']);
     return false;
   }

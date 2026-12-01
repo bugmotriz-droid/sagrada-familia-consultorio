@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
+import { UiNotifyService } from '../services/ui-notify.service';
 
 @Component({
   selector: 'app-errores',
@@ -54,7 +55,8 @@ export class ErroresPage implements OnInit {
     private api: ApiService,
     private auth: AuthService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private notify: UiNotifyService
   ) {}
 
   ngOnInit() {
@@ -187,16 +189,23 @@ export class ErroresPage implements OnInit {
     });
   }
 
-  deleteUser(u: any) {
+  async deleteUser(u: any) {
     if (u.username === 'alberto.admin') return;
-    if (!confirm(`¿Seguro que deseas eliminar al usuario "${u.username}" (${u.full_name})?`)) return;
+    const confirmed = await this.notify.confirm({
+      title: 'Eliminar usuario',
+      message: `¿Seguro que deseas eliminar al usuario "${u.username}" (${u.full_name})?\nEsta acción no se puede deshacer.`,
+      confirmText: 'Sí, eliminar',
+      cancelText: 'Cancelar',
+      danger: true
+    });
+    if (!confirmed) return;
     this.api.deleteAdminUser(u.id).subscribe({
       next: () => {
-        this.successMsg = `Usuario "${u.username}" eliminado.`;
+        this.notify.success(`Usuario "${u.username}" eliminado correctamente.`, 'Usuario eliminado');
         this.loadUsers();
       },
       error: (err) => {
-        this.errorMsg = err?.error?.detail || 'No se pudo eliminar el usuario.';
+        this.notify.error(err?.error?.detail || 'No se pudo eliminar el usuario.', 'Error');
         this.cdr.detectChanges();
       }
     });

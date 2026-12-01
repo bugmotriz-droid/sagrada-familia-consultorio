@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
+import { UiNotifyService } from '../services/ui-notify.service';
 
 @Component({
   selector: 'app-expediente',
@@ -37,7 +38,8 @@ export class ExpedientePage implements OnInit {
     public auth: AuthService,
     private route: ActivatedRoute,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private notify: UiNotifyService
   ) {}
 
   ngOnInit() {
@@ -125,7 +127,7 @@ export class ExpedientePage implements OnInit {
     if (rx) {
       window.open(this.api.getPrescriptionPrintUrl(rx.id), '_blank');
     } else {
-      alert('Esta consulta no cuenta con receta adjunta.');
+      this.notify.info('Esta consulta no cuenta con receta adjunta.', 'Sin receta');
     }
   }
 

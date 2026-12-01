@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
+import { UiNotifyService } from '../services/ui-notify.service';
 
 @Component({
   selector: 'app-recepcion',
@@ -31,7 +32,7 @@ export class RecepcionPage implements OnInit {
 
   appointmentsList: any[] = [];
 
-  constructor(private api: ApiService, private router: Router) {
+  constructor(private api: ApiService, private router: Router, private notify: UiNotifyService) {
     this.initCurrentWeekDays();
   }
 
@@ -156,7 +157,7 @@ export class RecepcionPage implements OnInit {
 
   savePatient() {
     if (!this.newPatient.nombre_completo || !this.newPatient.nombre_completo.trim()) {
-      alert('Por favor ingrese el nombre completo del paciente.');
+      this.notify.warning('Por favor ingrese el nombre completo del paciente.', 'Campo requerido');
       return;
     }
     this.saving = true;
@@ -176,13 +177,13 @@ export class RecepcionPage implements OnInit {
     this.api.createPatient(payload).subscribe({
       next: (res) => {
         this.saving = false;
-        alert(`Paciente registrado con éxito. Folio Asignado: ${res.folio}`);
+        this.notify.success(`Folio asignado: ${res.folio}`, 'Paciente registrado');
         this.cleanForm();
         this.router.navigate(['/expediente'], { queryParams: { patientId: res.id } });
       },
       error: (err) => {
         this.saving = false;
-        alert('Error al registrar paciente: ' + (err.error?.detail || err.message));
+        this.notify.error(err.error?.detail || err.message, 'Error al registrar paciente');
       }
     });
   }
@@ -259,11 +260,11 @@ export class RecepcionPage implements OnInit {
       next: () => {
         this.savingSettings = false;
         this.showSettingsModal = false;
-        alert('Tarifas de consulta actualizadas exitosamente');
+        this.notify.success('Tarifas de consulta actualizadas exitosamente.', 'Tarifas guardadas');
       },
       error: (err) => {
         this.savingSettings = false;
-        alert('Error al guardar configuración: ' + (err.error?.detail || err.message));
+        this.notify.error(err.error?.detail || err.message, 'Error al guardar configuración');
       }
     });
   }

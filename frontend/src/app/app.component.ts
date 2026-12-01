@@ -4,6 +4,7 @@ import { AuthService, User } from './services/auth.service';
 import { InactivityService } from './services/inactivity.service';
 import { UpdateCheckService } from './services/update-check.service';
 import { AppointmentAlertsService, AppointmentAlert } from './services/appointment-alerts.service';
+import { UiNotifyService, UiToast, UiConfirmState } from './services/ui-notify.service';
 
 @Component({
   selector: 'app-root',
@@ -18,6 +19,8 @@ export class AppComponent {
   updateAvailable = false;
   newAppointmentAlert: AppointmentAlert | null = null;
   unreadAppointments = 0;
+  uiToasts: UiToast[] = [];
+  confirmModal: UiConfirmState | null = null;
 
   constructor(
     private authService: AuthService,
@@ -25,6 +28,7 @@ export class AppComponent {
     private inactivityService: InactivityService,
     private updateCheck: UpdateCheckService,
     private appointmentAlerts: AppointmentAlertsService,
+    private uiNotify: UiNotifyService,
     private cdr: ChangeDetectorRef
   ) {
     this.authService.currentUser$.subscribe(user => {
@@ -60,6 +64,32 @@ export class AppComponent {
       this.unreadAppointments = cnt;
       this.cdr.detectChanges();
     });
+
+    this.uiNotify.toasts$.subscribe(list => {
+      this.uiToasts = list;
+      this.cdr.detectChanges();
+    });
+    this.uiNotify.confirm$.subscribe(state => {
+      this.confirmModal = state;
+      this.cdr.detectChanges();
+    });
+  }
+
+  dismissUiToast(id: number) {
+    this.uiNotify.dismissToast(id);
+  }
+
+  resolveConfirmModal(accepted: boolean) {
+    this.uiNotify.resolveConfirm(accepted);
+  }
+
+  getToastIcon(type: string): string {
+    switch (type) {
+      case 'success': return 'checkmark-circle';
+      case 'error': return 'alert-circle';
+      case 'warning': return 'warning';
+      default: return 'information-circle';
+    }
   }
 
   openNewAppointments() {

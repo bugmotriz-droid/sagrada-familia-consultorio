@@ -120,4 +120,40 @@
       </button>
     </div>
   </div>
+
+  <!-- Pila Global de Avisos Elegantes (Toasts) -->
+  <div class="sf-toast-stack" *ngIf="uiToasts.length > 0" aria-live="polite">
+    <div *ngFor="let t of uiToasts" class="sf-toast-card" [ngClass]="'sf-toast-' + t.type" role="status">
+      <div class="sf-toast-icon-wrap">
+        <ion-icon [name]="getToastIcon(t.type)"></ion-icon>
+      </div>
+      <div class="sf-toast-content">
+        <div class="sf-toast-title">{{ t.title }}</div>
+        <div class="sf-toast-msg">{{ t.message }}</div>
+      </div>
+      <button type="button" class="sf-toast-close" (click)="dismissUiToast(t.id)" aria-label="Cerrar">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+      <div class="sf-toast-progress" [style.animation-duration.ms]="t.durationMs"></div>
+    </div>
+  </div>
+
+  <!-- Modal Global de Confirmación Estético -->
+  <div class="sf-confirm-backdrop" *ngIf="confirmModal" (click)="resolveConfirmModal(false)">
+    <div class="sf-confirm-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sf-confirm-icon" [class.danger]="confirmModal.danger">
+        <ion-icon [name]="confirmModal.danger ? 'trash-outline' : 'help-circle-outline'"></ion-icon>
+      </div>
+      <h3 class="sf-confirm-title">{{ confirmModal.title }}</h3>
+      <p class="sf-confirm-msg">{{ confirmModal.message }}</p>
+      <div class="sf-confirm-actions">
+        <button type="button" class="sf-confirm-cancel" (click)="resolveConfirmModal(false)">
+          {{ confirmModal.cancelText }}
+        </button>
+        <button type="button" class="sf-confirm-ok" [class.danger]="confirmModal.danger" (click)="resolveConfirmModal(true)">
+          {{ confirmModal.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
 </ion-app>

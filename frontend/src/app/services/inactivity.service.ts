@@ -1,6 +1,7 @@
 import { Injectable, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { UiNotifyService } from './ui-notify.service';
 
 @Injectable({
   providedIn: 'root'
@@ -11,7 +12,12 @@ export class InactivityService {
   private timer: any;
   public isLocked = false;
 
-  constructor(private auth: AuthService, private router: Router, private ngZone: NgZone) {
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+    private ngZone: NgZone,
+    private notify: UiNotifyService
+  ) {
     this.initListener();
   }
 
@@ -49,10 +55,10 @@ export class InactivityService {
           next: () => {
             this.isLocked = false;
             this.resetTimer();
-            alert('Sesión reanudada con éxito.');
+            this.notify.success('Sesión reanudada con éxito.', 'Sesión activa');
           },
           error: () => {
-            alert('Contraseña incorrecta. Cerrando sesión por seguridad médica.');
+            this.notify.error('Contraseña incorrecta. Cerrando sesión por seguridad médica.', 'Sesión cerrada');
             this.auth.logout();
             this.isLocked = false;
             this.router.navigate(['/login']);

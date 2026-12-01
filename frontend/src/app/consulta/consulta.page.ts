@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
+import { UiNotifyService } from '../services/ui-notify.service';
 
 @Component({
   selector: 'app-consulta',
@@ -67,7 +68,8 @@ export class ConsultaPage implements OnInit {
     private api: ApiService,
     private auth: AuthService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private notify: UiNotifyService
   ) {}
 
   ngOnInit() {
@@ -169,11 +171,11 @@ export class ConsultaPage implements OnInit {
       next: (res) => {
         this.saving = false;
         this.lastCreatedRxId = res.prescription_id;
-        alert(`Consulta guardada con éxito. Folio de Receta: ${res.folio_receta || 'SF-REC-001'}`);
+        this.notify.success(`Folio de receta: ${res.folio_receta || 'SF-REC-001'}`, 'Consulta guardada');
       },
       error: (err) => {
         this.saving = false;
-        alert('Error al guardar consulta: ' + (err.error?.detail || err.message));
+        this.notify.error(err.error?.detail || err.message, 'Error al guardar consulta');
       }
     });
   }
@@ -225,11 +227,11 @@ export class ConsultaPage implements OnInit {
           this.loadingWord = false;
           this.lastCreatedRxId = res.prescription_id;
           this.wordFeedback = `¡Receta oficial ${res.folio_receta} guardada exitosamente para ${res.paciente_nombre}!`;
-          alert(`¡Receta importada con éxito!\nFolio: ${res.folio_receta}\nPaciente: ${res.paciente_nombre}\nMedicamentos: ${res.total_medicamentos}`);
+          this.notify.success(`Folio: ${res.folio_receta}\nPaciente: ${res.paciente_nombre}\nMedicamentos: ${res.total_medicamentos}`, 'Receta importada');
         },
         error: (err) => {
           this.loadingWord = false;
-          alert('Error al importar archivo de Word: ' + (err.error?.detail || err.message));
+          this.notify.error(err.error?.detail || err.message, 'Error al importar Word');
         }
       });
     } else {
@@ -241,7 +243,7 @@ export class ConsultaPage implements OnInit {
         },
         error: (err) => {
           this.loadingWord = false;
-          alert('Error al analizar archivo de Word: ' + (err.error?.detail || err.message));
+          this.notify.error(err.error?.detail || err.message, 'Error al analizar Word');
         }
       });
     }
@@ -259,11 +261,11 @@ export class ConsultaPage implements OnInit {
           this.loadingWord = false;
           this.lastCreatedRxId = res.prescription_id;
           this.wordFeedback = `¡Receta oficial ${res.folio_receta} guardada exitosamente para ${res.paciente_nombre}!`;
-          alert(`¡Receta importada con éxito!\nFolio: ${res.folio_receta}\nPaciente: ${res.paciente_nombre}\nMedicamentos: ${res.total_medicamentos}`);
+          this.notify.success(`Folio: ${res.folio_receta}\nPaciente: ${res.paciente_nombre}\nMedicamentos: ${res.total_medicamentos}`, 'Receta importada');
         },
         error: (err) => {
           this.loadingWord = false;
-          alert('Error al procesar texto de Word: ' + (err.error?.detail || err.message));
+          this.notify.error(err.error?.detail || err.message, 'Error al procesar Word');
         }
       });
     } else {
@@ -276,7 +278,7 @@ export class ConsultaPage implements OnInit {
         },
         error: (err) => {
           this.loadingWord = false;
-          alert('Error al analizar texto de Word: ' + (err.error?.detail || err.message));
+          this.notify.error(err.error?.detail || err.message, 'Error al analizar texto');
         }
       });
     }

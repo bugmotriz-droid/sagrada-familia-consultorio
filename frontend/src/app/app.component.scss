@@ -342,3 +342,281 @@
     flex-wrap: wrap;
   }
 }
+
+/* =========================================================
+   AVISOS FLOTANTES (TOASTS) Y MODAL DE CONFIRMACIÓN ESTÉTICO
+   ========================================================= */
+.sf-toast-stack {
+  position: fixed;
+  top: 78px;
+  right: 20px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(390px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.sf-toast-card {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.36), 0 4px 12px rgba(2, 6, 23, 0.22);
+  animation: sfToastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+
+  .sf-toast-icon-wrap {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 21px;
+  }
+
+  .sf-toast-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sf-toast-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin-bottom: 2px;
+    color: #ffffff;
+  }
+
+  .sf-toast-msg {
+    font-size: 12.8px;
+    line-height: 1.45;
+    color: #cbd5e1;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+
+  .sf-toast-close {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: #94a3b8;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+  }
+
+  .sf-toast-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    transform-origin: left;
+    animation: sfToastProgress linear forwards;
+  }
+
+  &.sf-toast-success {
+    border-color: rgba(16, 185, 129, 0.35);
+    .sf-toast-icon-wrap {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+    }
+    .sf-toast-progress {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+  }
+
+  &.sf-toast-error {
+    border-color: rgba(244, 63, 94, 0.4);
+    .sf-toast-icon-wrap {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fb7185;
+    }
+    .sf-toast-progress {
+      background: linear-gradient(90deg, #e11d48, #fb7185);
+    }
+  }
+
+  &.sf-toast-warning {
+    border-color: rgba(245, 158, 11, 0.4);
+    .sf-toast-icon-wrap {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+    }
+    .sf-toast-progress {
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+    }
+  }
+
+  &.sf-toast-info {
+    border-color: rgba(14, 165, 233, 0.4);
+    .sf-toast-icon-wrap {
+      background: rgba(14, 165, 233, 0.18);
+      color: #38bdf8;
+    }
+    .sf-toast-progress {
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+    }
+  }
+}
+
+@keyframes sfToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) translateX(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateX(0) scale(1);
+  }
+}
+
+@keyframes sfToastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.sf-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgba(2, 6, 23, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: sfFadeIn 0.18s ease-out;
+}
+
+.sf-confirm-card {
+  width: min(420px, 100%);
+  background: linear-gradient(160deg, #0f172a 0%, #13223b 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 22px;
+  padding: 28px 26px 24px;
+  text-align: center;
+  color: #f8fafc;
+  box-shadow: 0 28px 65px rgba(2, 6, 23, 0.55);
+  animation: sfModalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+
+  .sf-confirm-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    background: rgba(14, 165, 233, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+
+    &.danger {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(251, 113, 133, 0.35);
+      color: #fb7185;
+    }
+  }
+
+  .sf-confirm-title {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .sf-confirm-msg {
+    margin: 0 0 24px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #cbd5e1;
+    white-space: pre-line;
+  }
+
+  .sf-confirm-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+
+    button {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .sf-confirm-cancel {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+    }
+
+    .sf-confirm-ok {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border: none;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+
+      &:hover {
+        filter: brightness(1.08);
+      }
+
+      &.danger {
+        background: linear-gradient(135deg, #dc2626, #f43f5e);
+        box-shadow: 0 8px 20px rgba(244, 63, 94, 0.35);
+      }
+    }
+  }
+}
+
+@keyframes sfFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sfModalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}

@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ApiService } from '../services/api.service';
+import { UiNotifyService } from '../services/ui-notify.service';
 
 @Component({
   selector: 'app-farmacia',
@@ -12,7 +13,11 @@ export class FarmaciaPage implements OnInit {
   prescriptions: any[] = [];
   stockList: any[] = [];
 
-  constructor(public api: ApiService) {}
+  constructor(
+    public api: ApiService,
+    private notify: UiNotifyService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit() {
     this.loadData();
@@ -20,11 +25,17 @@ export class FarmaciaPage implements OnInit {
 
   loadData() {
     this.api.getPrescriptions().subscribe({
-      next: (res) => this.prescriptions = res
+      next: (res) => {
+        this.prescriptions = res;
+        this.cdr.detectChanges();
+      }
     });
 
     this.api.getPharmacyStock().subscribe({
-      next: (res) => this.stockList = res
+      next: (res) => {
+        this.stockList = res;
+        this.cdr.detectChanges();
+      }
     });
   }
 
@@ -35,7 +46,7 @@ export class FarmaciaPage implements OnInit {
   dispense(rxId: number) {
     this.api.dispensePrescription(rxId).subscribe({
       next: () => {
-        alert('Receta marcada como surtida en dispensario de Sagrada Familia.');
+        this.notify.success('Receta marcada como surtida en dispensario de Sagrada Familia.', 'Receta surtida');
         this.loadData();
       }
     });
