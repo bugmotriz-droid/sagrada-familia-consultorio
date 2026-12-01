@@ -23,6 +23,20 @@
   gap: 12px;
 }
 
+.portal-logo-pill {
+  background: rgba(255, 255, 255, 0.96);
+  padding: 8px 14px;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.portal-logo-img {
+  height: 40px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
 .portal-logo-cross {
   font-size: 24px;
   background: white;

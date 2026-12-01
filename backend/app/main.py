@@ -917,14 +917,12 @@ def get_official_prescription_html(prescription_id: int):
 
             <div class="rx-container">
                 <div class="watermark">
-                    <img src="{LOGO_REAL_B64}" style="width: 240px; opacity: 0.08;" alt="Marca de agua" /><br>
-                    <span style="font-size: 20px; font-weight: 900; letter-spacing: 2px; color: rgba(2, 132, 199, 0.1);">SA+RADA FAMILIA</span><br>
-                    <span style="font-size: 11px; font-weight: 700; color: rgba(2, 132, 199, 0.1);">Centro Médico Integral</span>
+                    <img src="{LOGO_REAL_B64}" style="width: 360px; opacity: 0.08;" alt="Marca de agua" />
                 </div>
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
-                <div style="text-align: center; margin-bottom: 6px;">
-                    <img src="{BANNER_REAL_B64}" style="width: 100%; max-height: 84px; object-fit: contain; border-radius: 4px;" alt="Sagrada Familia - Banner Oficial" />
+                <div style="text-align: center; margin-bottom: 8px;">
+                    <img src="{BANNER_REAL_B64}" style="width: 100%; height: auto; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
                 </div>
 
                 <!-- 2. Sección Médicos y Escudos -->
@@ -1105,14 +1103,12 @@ def get_blank_prescription_html():
         </div>
         <div class="rx-container">
             <div class="watermark">
-                <img src="{LOGO_REAL_B64}" style="width: 240px; opacity: 0.08;" alt="Marca de agua" /><br>
-                <span style="font-size: 20px; font-weight: 900; letter-spacing: 2px; color: rgba(2, 132, 199, 0.1);">SA+RADA FAMILIA</span><br>
-                <span style="font-size: 11px; font-weight: 700; color: rgba(2, 132, 199, 0.1);">Centro Médico Integral</span>
+                <img src="{LOGO_REAL_B64}" style="width: 360px; opacity: 0.08;" alt="Marca de agua" />
             </div>
 
             <!-- Banner Oficial Real -->
-            <div style="text-align: center; margin-bottom: 6px;">
-                <img src="{BANNER_REAL_B64}" style="width: 100%; max-height: 84px; object-fit: contain; border-radius: 4px;" alt="Sagrada Familia - Banner Oficial" />
+            <div style="text-align: center; margin-bottom: 8px;">
+                <img src="{BANNER_REAL_B64}" style="width: 100%; height: auto; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
             </div>
 
             <!-- Sección Médicos y Escudos -->

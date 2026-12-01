@@ -1,1 +1,0 @@
-import{kn as f}from"./main-W7IQU5U2.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

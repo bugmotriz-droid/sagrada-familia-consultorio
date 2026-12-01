@@ -1,1 +1,0 @@
-import{a as I,dn as u}from"./main-W7IQU5U2.js";export{I as createGesture};

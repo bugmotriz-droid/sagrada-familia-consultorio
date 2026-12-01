@@ -85,8 +85,8 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     # 1. Banner Oficial Extraído de la Receta Real
     banner_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend", "src", "assets", "banner_receta_real.png")
     if os.path.exists(banner_file):
-        story.append(RLImage(banner_file, width=540, height=110))
-        story.append(Spacer(1, 4))
+        story.append(RLImage(banner_file, width=540, height=183, kind='proportional'))
+        story.append(Spacer(1, 6))
     else:
         # Fallback tipográfico institucional
         header_left = [
@@ -109,10 +109,10 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     # 2. Bloque de Médicos Responsables
     docs_block = [
         Paragraph("Dr. Ricardo Ramírez García", doc_name_style),
-        Paragraph("MÉDICO GENERAL Y NATURISTA &bull; Céd. Prof. 8492011", doc_spec_style),
+        Paragraph("MÉDICO GENERAL Y NATURISTA &bull; Céd. Prof. 2005330", doc_spec_style),
         Spacer(1, 3),
         Paragraph("Dra. Norma Angelina Cortina García", doc_name_style),
-        Paragraph("PSICÓLOGA CLÍNICA &bull; Céd. Prof. 9572023", doc_spec_style),
+        Paragraph("PSICÓLOGA CLÍNICA", doc_spec_style),
     ]
     docs_table = Table([[docs_block]], colWidths=[540])
     docs_table.setStyle(TableStyle([

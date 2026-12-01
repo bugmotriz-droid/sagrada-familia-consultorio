@@ -1,75 +1,106 @@
 <ion-content class="login-background">
   <div class="login-wrapper">
+    <!-- Orbes decorativos sutiles inspirados en la identidad Sagrada Familia -->
+    <div class="bg-orb orb-cyan"></div>
+    <div class="bg-orb orb-coral"></div>
+    <div class="bg-orb orb-amber"></div>
+
     <div class="login-card">
-      
-      <!-- Panel Izquierdo: Identidad Institucional y Prestigio Clínico -->
+      <!-- Panel Izquierdo: Escaparate Institucional Sagrada Familia -->
       <div class="brand-panel">
+        <div class="brand-watermark">
+          <img src="assets/isotipo_sagrada_familia.png" alt="" aria-hidden="true">
+        </div>
+
         <div class="brand-top">
-          <div class="brand-emblem">
-            <img src="assets/logo_receta_real.png" alt="Sagrada Familia Logo" class="brand-logo-img">
-            <div class="brand-names">
-              <span class="brand-title">SA<span class="cross-accent">+</span>RADA FAMILIA</span>
-              <span class="brand-tagline">Centro Médico Integral • Coatepec, Ver.</span>
-            </div>
+          <!-- Tarjeta de Exhibición del Logo Oficial HD -->
+          <div class="brand-logo-showcase">
+            <img src="assets/logo_receta_real.png" alt="Sagrada Familia - Centro Médico Integral" class="brand-logo-full">
           </div>
 
           <div class="clinic-intro">
             <div class="live-status-pill">
               <span class="pulsing-green-dot"></span>
-              <span>Servicio Clínico Activo</span>
+              <span>Sistema Clínico Activo • Coatepec, Ver.</span>
             </div>
             <h2>Gestión Médica y Expediente Clínico Digital</h2>
             <p>
-              Plataforma institucional para consulta médica, psicología, emisión de recetas oficiales y control integral de consultorios.
+              Plataforma oficial para consulta médica, psicología clínica, expedientes seguros y emisión de recetas institucionales.
             </p>
           </div>
 
-          <div class="features-list">
-            <div class="feature-row">
-              <div class="feature-bullet"><ion-icon name="shield-checkmark-outline"></ion-icon></div>
-              <div class="feature-desc">
-                <strong>Cumplimiento NOM Oficial</strong>
-                <span>Estándares NOM-004-SSA3 y NOM-024-SSA3 de la Secretaría de Salud.</span>
+          <!-- Las 4 Especialidades Reales de la Clínica (como en el encabezado de la receta) -->
+          <div class="services-grid">
+            <div class="service-chip">
+              <div class="service-icon icon-cyan">
+                <ion-icon name="medkit-outline"></ion-icon>
+              </div>
+              <div class="service-info">
+                <strong>Atención Médica</strong>
+                <span>General y Naturista</span>
               </div>
             </div>
-            <div class="feature-row">
-              <div class="feature-bullet"><ion-icon name="document-text-outline"></ion-icon></div>
-              <div class="feature-desc">
-                <strong>Recetas y Expedientes Seguros</strong>
-                <span>Emisión oficial con folios únicos, código QR y bitácora de auditoría.</span>
+
+            <div class="service-chip">
+              <div class="service-icon icon-coral">
+                <ion-icon name="heart-outline"></ion-icon>
+              </div>
+              <div class="service-info">
+                <strong>Psicología Clínica</strong>
+                <span>Terapia y Bienestar</span>
               </div>
             </div>
-            <div class="feature-row">
-              <div class="feature-bullet"><ion-icon name="calendar-outline"></ion-icon></div>
-              <div class="feature-desc">
-                <strong>Agenda Multimédico y Dispensario</strong>
-                <span>Sincronización en tiempo real entre consultorios, recepción y farmacia.</span>
+
+            <div class="service-chip">
+              <div class="service-icon icon-amber">
+                <ion-icon name="sparkles-outline"></ion-icon>
+              </div>
+              <div class="service-info">
+                <strong>Masaje Clínico</strong>
+                <span>Rehabilitación</span>
+              </div>
+            </div>
+
+            <div class="service-chip">
+              <div class="service-icon icon-emerald">
+                <ion-icon name="bandage-outline"></ion-icon>
+              </div>
+              <div class="service-info">
+                <strong>Farmacia</strong>
+                <span>Dispensario Integral</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="brand-footer-seal">
-          <ion-icon name="lock-closed"></ion-icon>
-          <span>Conexión Cifrada SSL 256-bit • Confidencialidad de Grado Hospitalario</span>
+        <div class="brand-bottom">
+          <div class="clinic-address-line">
+            <ion-icon name="location-outline"></ion-icon>
+            <span>Juan de Dios Peza #231, Mahuixtlán, Coatepec, Ver.</span>
+          </div>
+          <div class="brand-footer-seal">
+            <ion-icon name="shield-checkmark"></ion-icon>
+            <span>Cifrado SSL 256-bit • Cumplimiento NOM-004 y NOM-024-SSA3</span>
+          </div>
         </div>
       </div>
 
-      <!-- Panel Derecho: Formulario de Acceso Corporativo -->
+      <!-- Panel Derecho: Formulario de Acceso Profesional -->
       <div class="form-panel">
-        
-        <!-- Logotipo visible en dispositivos móviles -->
+        <!-- Logotipo Completo en Móvil -->
         <div class="mobile-header">
-          <img src="assets/logo_receta_real.png" alt="Sagrada Familia Logo" class="mobile-logo-img">
-          <div class="mobile-logo-text">
-            <h3>SA<span class="cross-accent">+</span>RADA FAMILIA</h3>
-            <span>Centro Médico • Coatepec, Ver.</span>
-          </div>
+          <img src="assets/logo_receta_real.png" alt="Sagrada Familia - Centro Médico Integral" class="mobile-logo-full">
         </div>
 
-        <div class="form-intro">
-          <h2>Acceso al Sistema</h2>
-          <p>Ingrese sus credenciales para acceder al expediente y panel médico</p>
+        <div class="form-header-row">
+          <div class="form-emblem-badge">
+            <img src="assets/isotipo_sagrada_familia.png" alt="Sagrada Familia" class="form-emblem-img">
+          </div>
+          <div class="form-intro">
+            <span class="access-kicker">ACCESO INSTITUCIONAL</span>
+            <h2>Iniciar Sesión</h2>
+            <p>Ingrese sus credenciales autorizadas para continuar al sistema</p>
+          </div>
         </div>
 
         <!-- Formulario Principal -->
@@ -78,13 +109,13 @@
             <label class="input-label" for="username">Usuario o Correo Institucional</label>
             <div class="input-box">
               <ion-icon name="person-outline" class="leading-icon"></ion-icon>
-              <input 
+              <input
                 id="username"
-                type="text" 
-                [(ngModel)]="username" 
-                name="username" 
-                class="form-control" 
-                placeholder="ej. dr.ricardo o recepcion" 
+                type="text"
+                [(ngModel)]="username"
+                name="username"
+                class="form-control"
+                placeholder="Ingrese su usuario"
                 autocomplete="username"
                 required>
             </div>
@@ -94,20 +125,20 @@
             <label class="input-label" for="password">Contraseña</label>
             <div class="input-box">
               <ion-icon name="lock-closed-outline" class="leading-icon"></ion-icon>
-              <input 
+              <input
                 id="password"
-                [type]="showPassword ? 'text' : 'password'" 
-                [(ngModel)]="password" 
-                name="password" 
-                class="form-control" 
-                placeholder="••••••••••••" 
+                [type]="showPassword ? 'text' : 'password'"
+                [(ngModel)]="password"
+                name="password"
+                class="form-control"
+                placeholder="Ingrese su contraseña"
                 autocomplete="current-password"
                 required>
-              <button 
-                type="button" 
-                class="trailing-eye-btn" 
-                (click)="showPassword = !showPassword" 
-                [title]="showPassword ? 'Ocultar contraseña' : 'Ver contraseña'">
+              <button
+                type="button"
+                class="trailing-eye-btn"
+                (click)="showPassword = !showPassword"
+                [title]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
                 <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
               </button>
             </div>
@@ -116,10 +147,10 @@
           <div class="form-options">
             <label class="remember-option">
               <input type="checkbox" checked>
-              <span>Recordar mi sesión</span>
+              <span>Mantener sesión activa</span>
             </label>
             <span class="legal-badge">
-              <ion-icon name="shield-outline"></ion-icon> NOM-024-SSA3
+              <ion-icon name="shield-checkmark-outline"></ion-icon> NOM-024-SSA3
             </span>
           </div>
 
@@ -130,24 +161,28 @@
 
           <button type="submit" class="btn-primary-login" [disabled]="loading || !username || !password">
             <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
-            <span *ngIf="!loading">
-              Ingresar al Sistema <ion-icon name="arrow-forward-outline"></ion-icon>
+            <span *ngIf="!loading" class="btn-label-flex">
+              <span>Ingresar al Sistema</span>
+              <ion-icon name="arrow-forward-outline"></ion-icon>
             </span>
           </button>
         </form>
 
-        <!-- Portal de Pacientes Externo -->
-        <div class="patient-portal-banner">
+        <!-- Acceso al Portal Externo de Pacientes -->
+        <div class="patient-portal-card">
+          <div class="portal-icon-circle">
+            <ion-icon name="calendar-outline"></ion-icon>
+          </div>
           <div class="patient-portal-text">
-            <span>¿Es usted paciente y desea agendar una consulta médica?</span>
+            <span class="portal-question">¿Eres paciente y deseas agendar cita?</span>
             <a routerLink="/portal" class="patient-portal-link">
-              Ir al Portal Web de Pacientes →
+              Ir al Portal Web de Pacientes <ion-icon name="chevron-forward-outline"></ion-icon>
             </a>
           </div>
         </div>
 
         <div class="form-copyright">
-          Centro Médico Sagrada Familia • Coatepec, Veracruz
+          © 2026 Centro Médico Integral Sagrada Familia • Citas: 228 203 8059
         </div>
       </div>
     </div>
