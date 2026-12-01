@@ -210,10 +210,10 @@ class VitalSignsCreate(BaseModel):
 
 class PrescriptionItem(BaseModel):
     farmaco: str
-    presentacion: str
-    dosis: str
-    frecuencia: str
-    duracion: str
+    presentacion: Optional[str] = ""
+    dosis: Optional[str] = ""
+    frecuencia: Optional[str] = ""
+    duracion: Optional[str] = ""
     indicaciones: Optional[str] = ""
 
 
@@ -222,12 +222,12 @@ class ConsultationCreate(BaseModel):
     doctor_id: int
     doctor_name: str
     specialty: str
-    fecha: str
+    fecha: Optional[str] = None
     motivo: str
-    diagnostico_cie10_codigo: str
-    diagnostico_cie10_desc: str
-    notas_clinicas: str
-    plan_tratamiento: str
+    diagnostico_cie10_codigo: Optional[str] = "Z00.0"
+    diagnostico_cie10_desc: Optional[str] = "Consulta médica general"
+    notas_clinicas: Optional[str] = ""
+    plan_tratamiento: Optional[str] = ""
     recomendaciones_dieteticas: Optional[str] = (
         "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO."
     )
@@ -699,6 +699,7 @@ def create_consultation(
 ):
     with get_db() as conn:
         cursor = conn.cursor()
+        fecha_val = c.fecha or datetime.now().strftime("%Y-%m-%d")
         cursor.execute(
             """
             INSERT INTO consultations (
@@ -712,7 +713,7 @@ def create_consultation(
                 c.doctor_id,
                 c.doctor_name,
                 c.specialty,
-                c.fecha,
+                fecha_val,
                 c.motivo,
                 c.diagnostico_cie10_codigo,
                 c.diagnostico_cie10_desc,

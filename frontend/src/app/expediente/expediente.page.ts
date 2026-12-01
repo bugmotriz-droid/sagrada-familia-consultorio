@@ -236,6 +236,7 @@ export class ExpedientePage implements OnInit {
       doctor_id: user?.id || 1,
       doctor_name: user?.full_name || 'Dr. Ricardo Ramírez García',
       specialty: user?.specialty || 'Médico General y Naturista',
+      fecha: new Date().toISOString().split('T')[0],
       motivo: this.consultForm.motivo,
       diagnostico_cie10_codigo: this.consultForm.diagnostico_cie10_codigo || 'Z00.0',
       diagnostico_cie10_desc: this.consultForm.diagnostico_cie10_desc || 'Consulta médica general',
