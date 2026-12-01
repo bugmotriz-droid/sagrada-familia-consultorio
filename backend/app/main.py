@@ -416,11 +416,13 @@ def list_demo_profiles():
 
 @app.get("/api/dashboard/kpis")
 def get_dashboard_kpis():
+    today_iso = datetime.now().strftime("%Y-%m-%d")
     with get_db() as conn:
         cursor = conn.cursor()
 
         cursor.execute(
-            "SELECT COUNT(*) as count FROM appointments WHERE fecha = date('now') OR fecha = '2026-11-26'"
+            "SELECT COUNT(*) as count FROM appointments WHERE fecha = ?",
+            (today_iso,),
         )
         consultas_hoy = cursor.fetchone()["count"]
 
@@ -431,14 +433,15 @@ def get_dashboard_kpis():
         recetas_emitidas = cursor.fetchone()["count"]
 
         cursor.execute(
-            "SELECT COUNT(*) as count FROM patients WHERE date(created_at) = date('now') OR date(created_at) = '2026-11-26'"
+            "SELECT COUNT(*) as count FROM patients WHERE CAST(created_at AS TEXT) LIKE ?",
+            (f"{today_iso}%",),
         )
-        nuevos_registros = cursor.fetchone()["count"] or 1
+        nuevos_registros = cursor.fetchone()["count"]
 
         return {
-            "consultas_hoy": max(consultas_hoy, 14),
-            "pacientes_activos": max(pacientes_activos, 842),
-            "recetas_emitidas": max(recetas_emitidas, 28),
+            "consultas_hoy": consultas_hoy,
+            "pacientes_activos": pacientes_activos,
+            "recetas_emitidas": recetas_emitidas,
             "nuevos_registros": nuevos_registros,
         }
 

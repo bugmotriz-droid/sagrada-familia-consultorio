@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { AuthService, User } from './services/auth.service';
 import { InactivityService } from './services/inactivity.service';
@@ -12,7 +12,7 @@ import { UiNotifyService, UiToast, UiConfirmState } from './services/ui-notify.s
   styleUrls: ['app.component.scss'],
   standalone: false,
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
   currentUser: User | null = null;
   currentRoute = '';
   showNav = true;
@@ -30,7 +30,19 @@ export class AppComponent {
     private appointmentAlerts: AppointmentAlertsService,
     private uiNotify: UiNotifyService,
     private cdr: ChangeDetectorRef
-  ) {
+  ) {}
+
+  private safeDetectChanges() {
+    queueMicrotask(() => {
+      try {
+        this.cdr.detectChanges();
+      } catch {
+        // Ignorar si la vista aún no está inicializada
+      }
+    });
+  }
+
+  ngOnInit() {
     this.authService.currentUser$.subscribe(user => {
       this.currentUser = user;
       if (user) {
@@ -38,7 +50,7 @@ export class AppComponent {
       } else {
         this.appointmentAlerts.stopMonitoring();
       }
-      this.cdr.detectChanges();
+      this.safeDetectChanges();
     });
 
     this.router.events.subscribe(event => {
@@ -46,32 +58,32 @@ export class AppComponent {
         this.currentRoute = event.urlAfterRedirects;
         // En el portal de pacientes y login no mostramos el menú administrativo interno
         this.showNav = !event.urlAfterRedirects.includes('/portal') && !event.urlAfterRedirects.includes('/login');
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
       }
     });
 
     this.updateCheck.updateAvailable$.subscribe(hasUpdate => {
       this.updateAvailable = hasUpdate;
-      this.cdr.detectChanges();
+      this.safeDetectChanges();
     });
     this.updateCheck.startMonitoring();
 
     this.appointmentAlerts.latestAlert$.subscribe(alert => {
       this.newAppointmentAlert = alert;
-      this.cdr.detectChanges();
+      this.safeDetectChanges();
     });
     this.appointmentAlerts.unreadCount$.subscribe(cnt => {
       this.unreadAppointments = cnt;
-      this.cdr.detectChanges();
+      this.safeDetectChanges();
     });
 
     this.uiNotify.toasts$.subscribe(list => {
       this.uiToasts = list;
-      this.cdr.detectChanges();
+      this.safeDetectChanges();
     });
     this.uiNotify.confirm$.subscribe(state => {
       this.confirmModal = state;
-      this.cdr.detectChanges();
+      this.safeDetectChanges();
     });
   }
 
