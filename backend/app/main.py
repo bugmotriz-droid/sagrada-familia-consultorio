@@ -1591,7 +1591,7 @@ def book_portal_appointment(b: PortalBooking):
         tarifa_conf = settings.get(cost_key, "").strip()
         linea_costo = f"\n💵 *Tarifa Consulta:* ${tarifa_conf} MXN" if tarifa_conf else ""
 
-        msg = f"🏥 *Sagrada Familia - Reserva Confirmada*\n\nHola *{b.nombre_completo}*, confirmamos tu cita:\n👨‍⚕️ *Especialista:* {b.doctor_name}\n📅 *Fecha:* {b.fecha}\n⏰ *Hora:* {b.hora}{linea_costo}\n\n📍 *Dirección:* Calle Juan de Dios Peza #531, Col: Manantiales, Coatepec, Veracruz.\nhttps://maps.google.com/?q=Juan+de+Dios+Peza+531+Coatepec+Veracruz\n\n¡Gracias por confiar en Centro Médico Sagrada Familia!"
+        msg = f"🏥 *Sagrada Familia - Reserva Confirmada*\n\nHola *{b.nombre_completo}*, confirmamos tu cita:\n👨‍⚕️ *Especialista:* {b.doctor_name}\n📅 *Fecha:* {b.fecha}\n⏰ *Hora:* {b.hora}{linea_costo}\n\n📍 *Ubicación:* Centro Médico Integral Sagrada Familia, Coatepec, Veracruz.\nhttps://maps.google.com/?q=Centro+Medico+Sagrada+Familia+Coatepec+Veracruz\n📞 *Citas y Farmacia:* 228 203 8059\n\n¡Gracias por confiar en Centro Médico Sagrada Familia!"
 
         whatsapp_url = f"https://api.whatsapp.com/send?phone=52{b.telefono}&text={urllib.parse.quote(msg)}"
 

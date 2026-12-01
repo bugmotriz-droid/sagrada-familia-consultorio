@@ -1,202 +1,406 @@
 <ion-content class="portal-content">
-  <!-- Header Público de Pacientes (Página 8) -->
-  <div class="portal-hero">
-    <div class="portal-nav-bar">
-      <div class="portal-brand">
-        <div class="portal-logo-pill">
-          <img src="assets/logo_receta_real.png" alt="Sagrada Familia - Centro Médico Integral" class="portal-logo-img">
+  <div class="portal-wrapper">
+    <!-- Orbes atmosféricos unificados con el Login -->
+    <div class="bg-orb orb-cyan"></div>
+    <div class="bg-orb orb-coral"></div>
+    <div class="bg-orb orb-amber"></div>
+
+    <div class="portal-shell">
+      <!-- Barra de Navegación Superior -->
+      <header class="portal-nav-bar">
+        <div class="portal-brand">
+          <div class="portal-logo-pill">
+            <img src="assets/logo_receta_real.png" alt="Sagrada Familia - Centro Médico Integral" class="portal-logo-img">
+          </div>
+        </div>
+
+        <a routerLink="/login" class="btn-staff-login">
+          <ion-icon name="lock-closed-outline"></ion-icon>
+          <span>Acceso Médico / Personal</span>
+        </a>
+      </header>
+
+      <!-- Cabecera Principal -->
+      <section class="portal-hero-text">
+        <div class="live-status-pill">
+          <span class="pulsing-green-dot"></span>
+          <span>Portal de Citas en Línea • Coatepec, Ver.</span>
+        </div>
+        <h1>Reserva tu Cita Médica en Línea</h1>
+        <p>Elige especialista, selecciona tu horario disponible y recibe confirmación inmediata en tu WhatsApp</p>
+      </section>
+
+      <!-- Stepper de 3 Pasos -->
+      <div class="stepper-bar" *ngIf="!bookingSuccess">
+        <button
+          type="button"
+          class="step-node"
+          [class.active]="currentStep === 1"
+          [class.completed]="currentStep > 1"
+          (click)="goToStep(1)"
+        >
+          <div class="step-num">
+            <ion-icon *ngIf="currentStep > 1" name="checkmark-outline"></ion-icon>
+            <span *ngIf="currentStep <= 1">1</span>
+          </div>
+          <div class="step-name">Especialista</div>
+        </button>
+
+        <div class="step-connector" [class.filled]="currentStep >= 2"></div>
+
+        <button
+          type="button"
+          class="step-node"
+          [class.active]="currentStep === 2"
+          [class.completed]="currentStep > 2"
+          [disabled]="!selectedDoctor"
+          (click)="goToStep(2)"
+        >
+          <div class="step-num">
+            <ion-icon *ngIf="currentStep > 2" name="checkmark-outline"></ion-icon>
+            <span *ngIf="currentStep <= 2">2</span>
+          </div>
+          <div class="step-name">Fecha y Horario</div>
+        </button>
+
+        <div class="step-connector" [class.filled]="currentStep >= 3"></div>
+
+        <button
+          type="button"
+          class="step-node"
+          [class.active]="currentStep === 3"
+          [disabled]="!selectedDoctor || !selectedSlot"
+          (click)="goToStep(3)"
+        >
+          <div class="step-num">3</div>
+          <div class="step-name">Tus Datos</div>
+        </button>
+      </div>
+
+      <!-- Pantalla de Confirmación Exitosa -->
+      <div *ngIf="bookingSuccess" class="success-glass-card">
+        <div class="success-icon-ring">
+          <ion-icon name="checkmark-done-outline"></ion-icon>
+        </div>
+        <span class="success-kicker">RESERVA CONFIRMADA</span>
+        <h2>¡Tu cita ha sido agendada con éxito!</h2>
+        <p class="success-subtitle">
+          Hemos registrado tu lugar en el consultorio. Haz clic en el botón de WhatsApp para recibir tu comprobante con todos los detalles.
+        </p>
+
+        <div class="success-details-grid">
+          <div class="detail-pill">
+            <span class="d-lbl">Paciente</span>
+            <strong>{{ bookingSuccess.patient_name }}</strong>
+          </div>
+          <div class="detail-pill">
+            <span class="d-lbl">Especialista</span>
+            <strong>{{ bookingSuccess.doctor_name }}</strong>
+          </div>
+          <div class="detail-pill">
+            <span class="d-lbl">Fecha</span>
+            <strong>{{ bookingSuccess.fecha }}</strong>
+          </div>
+          <div class="detail-pill">
+            <span class="d-lbl">Horario</span>
+            <strong class="accent-cyan">{{ bookingSuccess.hora }}</strong>
+          </div>
+        </div>
+
+        <div class="success-actions">
+          <a
+            *ngIf="bookingSuccess.whatsapp_url"
+            [href]="bookingSuccess.whatsapp_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-confirm-whatsapp btn-wa-large"
+          >
+            <ion-icon name="logo-whatsapp"></ion-icon>
+            <span>Abrir Confirmación en WhatsApp</span>
+          </a>
+
+          <button type="button" class="btn-prev-step" (click)="resetBooking()">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>Agendar otra cita</span>
+          </button>
         </div>
       </div>
-      <a routerLink="/login" class="btn-staff-login">
-        <ion-icon name="lock-closed-outline"></ion-icon>
-        <span>Acceso Médico / Personal</span>
-      </a>
-    </div>
 
-    <div class="portal-hero-text">
-      <h1>Reserva tu Cita Médica en Línea</h1>
-      <p>Rápido, fácil y con confirmación instantánea directa a tu WhatsApp</p>
-    </div>
-  </div>
+      <!-- Flujo Principal de Reserva (Wizard + Resumen Lateral) -->
+      <div class="portal-booking-layout" *ngIf="!bookingSuccess">
+        <!-- Columna Izquierda: Pasos del Wizard -->
+        <div class="glass-card booking-wizard-card">
+          <!-- Alerta de error contextual -->
+          <div *ngIf="errorMessage" class="error-alert">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <span>{{ errorMessage }}</span>
+          </div>
 
-  <div class="portal-container">
-    <!-- Stepper de 3 Pasos (Página 8) -->
-    <div class="stepper-bar">
-      <div class="step-node" [class.active]="currentStep >= 1" (click)="currentStep = 1">
-        <div class="step-num">1</div>
-        <div class="step-name">Selecciona Médico</div>
-      </div>
-      <div class="step-connector" [class.filled]="currentStep >= 2"></div>
-      <div class="step-node" [class.active]="currentStep >= 2" (click)="currentStep = 2">
-        <div class="step-num">2</div>
-        <div class="step-name">Elige Horario</div>
-      </div>
-      <div class="step-connector" [class.filled]="currentStep >= 3"></div>
-      <div class="step-node" [class.active]="currentStep >= 3" (click)="currentStep = 3">
-        <div class="step-num">3</div>
-        <div class="step-name">Tus Datos</div>
-      </div>
-    </div>
+          <!-- PASO 1: SELECCIONA MÉDICO -->
+          <div *ngIf="currentStep === 1" class="step-content">
+            <span class="step-kicker">PASO 1 DE 3</span>
+            <h2 class="step-title">Selecciona a tu Especialista</h2>
+            <p class="step-desc">Elige entre atención médica general y naturista o psicología clínica:</p>
 
-    <div class="portal-booking-layout">
-      <!-- Columna Principal según el Paso Activo -->
-      <div class="booking-wizard-card sf-card">
-        <!-- PASO 1: SELECCIONA MÉDICO -->
-        <div *ngIf="currentStep === 1" class="step-content">
-          <h2 class="step-title">Paso 1: Selecciona a tu Especialista</h2>
-          <p class="step-desc">Elige entre medicina integral o psicoterapia clínica según tus necesidades de salud:</p>
+            <div *ngIf="loadingDoctors" class="loading-box">
+              <ion-spinner name="crescent"></ion-spinner>
+              <span>Cargando especialistas disponibles...</span>
+            </div>
 
-          <div class="doctors-selection-grid">
-            <div 
-              *ngFor="let doc of doctors" 
-              class="doctor-card-select"
-              [class.selected]="selectedDoctor?.id === doc.id"
-              (click)="selectDoctor(doc)"
-            >
-              <div class="doc-select-avatar" [class.bg-dr]="doc.id === 1" [class.bg-dra]="doc.id === 2">
-                <ion-icon [name]="doc.id === 1 ? 'medkit' : 'heart'"></ion-icon>
-              </div>
+            <div *ngIf="!loadingDoctors && doctors.length === 0" class="empty-box">
+              <ion-icon name="cloud-offline-outline"></ion-icon>
+              <p>No se pudieron cargar los especialistas.</p>
+              <button type="button" class="btn-retry" (click)="loadDoctors()">Reintentar</button>
+            </div>
 
-              <div class="doc-select-info">
-                <h3 class="doc-select-name">{{ doc.name }}</h3>
-                <span class="doc-select-spec">{{ doc.specialty }}</span>
-                <p class="doc-select-bio">{{ doc.description }}</p>
-                <div class="doc-price-tag" *ngIf="doc.cost_display">Costo de Consulta: <b>{{ doc.cost_display }}</b></div>
-              </div>
+            <div class="doctors-selection-grid" *ngIf="!loadingDoctors && doctors.length > 0">
+              <div
+                *ngFor="let doc of doctors"
+                class="doctor-card-select"
+                [class.selected]="selectedDoctor?.id === doc.id"
+                (click)="selectDoctor(doc)"
+              >
+                <div class="doc-select-avatar" [class.bg-dr]="doc.id === 1" [class.bg-dra]="doc.id === 2">
+                  <ion-icon [name]="doc.id === 1 ? 'medkit-outline' : 'heart-outline'"></ion-icon>
+                </div>
 
-              <div class="select-indicator">
-                <ion-icon [name]="selectedDoctor?.id === doc.id ? 'checkmark-circle' : 'ellipse-outline'"></ion-icon>
+                <div class="doc-select-info">
+                  <h3 class="doc-select-name">{{ doc.name }}</h3>
+                  <span class="doc-select-spec">{{ doc.specialty }}</span>
+                  <p class="doc-select-bio">{{ doc.description }}</p>
+                  <div class="doc-price-tag" *ngIf="doc.cost_display">
+                    Tarifa de Consulta: <b>{{ doc.cost_display }}</b>
+                  </div>
+                </div>
+
+                <div class="select-indicator">
+                  <ion-icon [name]="selectedDoctor?.id === doc.id ? 'checkmark-circle' : 'ellipse-outline'"></ion-icon>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="step-actions-footer">
-            <div></div>
-            <button class="btn-next-step" [disabled]="!selectedDoctor" (click)="currentStep = 2">
-              <span>Continuar al Horario</span>
-              <ion-icon name="arrow-forward-outline"></ion-icon>
-            </button>
-          </div>
-        </div>
-
-        <!-- PASO 2: ELIGE HORARIO -->
-        <div *ngIf="currentStep === 2" class="step-content">
-          <h2 class="step-title">Paso 2: Elige Fecha y Horario</h2>
-          <p class="step-desc">Disponibilidad en tiempo real para <b>{{ selectedDoctor?.name }}</b>:</p>
-
-          <div class="date-selector-row">
-            <label class="sf-label">Fecha de la Consulta:</label>
-            <input type="date" [(ngModel)]="bookingDate" (change)="loadSlots()" class="sf-input date-input-field">
-          </div>
-
-          <div class="slots-section">
-            <label class="sf-label">Horarios Disponibles:</label>
-            <div class="slots-chips-grid">
-              <button 
-                *ngFor="let slot of availableSlots"
-                class="slot-chip-btn"
-                [class.selected]="selectedSlot === slot"
-                (click)="selectedSlot = slot"
-              >
-                <ion-icon name="time-outline"></ion-icon>
-                <span>{{ slot }}</span>
+            <div class="step-actions-footer">
+              <div></div>
+              <button type="button" class="btn-next-step" [disabled]="!selectedDoctor" (click)="goToStep(2)">
+                <span>Continuar al Horario</span>
+                <ion-icon name="arrow-forward-outline"></ion-icon>
               </button>
             </div>
           </div>
 
-          <div class="step-actions-footer">
-            <button class="btn-prev-step" (click)="currentStep = 1">
-              <ion-icon name="arrow-back-outline"></ion-icon>
-              <span>Regresar</span>
-            </button>
-            <button class="btn-next-step" [disabled]="!selectedSlot" (click)="currentStep = 3">
-              <span>Continuar a tus Datos</span>
-              <ion-icon name="arrow-forward-outline"></ion-icon>
-            </button>
-          </div>
-        </div>
+          <!-- PASO 2: ELIGE FECHA Y HORARIO -->
+          <div *ngIf="currentStep === 2" class="step-content">
+            <span class="step-kicker">PASO 2 DE 3</span>
+            <h2 class="step-title">Elige Fecha y Horario</h2>
+            <p class="step-desc">Disponibilidad en tiempo real para <b>{{ selectedDoctor?.name }}</b>:</p>
 
-        <!-- PASO 3: TUS DATOS -->
-        <div *ngIf="currentStep === 3" class="step-content">
-          <h2 class="step-title">Paso 3: Ingresa tus Datos de Contacto</h2>
-          <p class="step-desc">Enviaremos los detalles de tu cita y ubicación directamente a tu WhatsApp:</p>
+            <div class="form-group">
+              <label class="input-label" for="bookingDate">Fecha de la Consulta</label>
+              <div class="input-box date-input-wrap">
+                <ion-icon name="calendar-outline" class="leading-icon"></ion-icon>
+                <input
+                  id="bookingDate"
+                  type="date"
+                  [min]="todayDate"
+                  [(ngModel)]="bookingDate"
+                  (change)="loadSlots()"
+                  class="form-control"
+                >
+              </div>
+            </div>
 
-          <div class="sf-input-group">
-            <label class="sf-label">Nombre Completo</label>
-            <input type="text" [(ngModel)]="patientName" class="sf-input" placeholder="ej. María Morales" required>
-          </div>
+            <div class="slots-section">
+              <label class="input-label">Horarios Disponibles</label>
 
-          <div class="sf-input-group">
-            <label class="sf-label">Teléfono Celular con WhatsApp</label>
-            <div class="wa-input-wrap">
-              <ion-icon name="logo-whatsapp" class="wa-field-icon"></ion-icon>
-              <input type="tel" [(ngModel)]="patientPhone" class="sf-input wa-field" placeholder="ej. 2281234567" required>
+              <div *ngIf="loadingSlots" class="loading-box compact">
+                <ion-spinner name="crescent"></ion-spinner>
+                <span>Consultando horarios disponibles...</span>
+              </div>
+
+              <div *ngIf="!loadingSlots && availableSlots.length === 0" class="empty-box compact">
+                <ion-icon name="time-outline"></ion-icon>
+                <p>No hay horarios disponibles para esta fecha. Selecciona otro día.</p>
+              </div>
+
+              <div class="slots-chips-grid" *ngIf="!loadingSlots && availableSlots.length > 0">
+                <button
+                  type="button"
+                  *ngFor="let slot of availableSlots"
+                  class="slot-chip-btn"
+                  [class.selected]="selectedSlot === slot"
+                  (click)="selectedSlot = slot"
+                >
+                  <ion-icon name="time-outline"></ion-icon>
+                  <span>{{ slot }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="step-actions-footer">
+              <button type="button" class="btn-prev-step" (click)="goToStep(1)">
+                <ion-icon name="arrow-back-outline"></ion-icon>
+                <span>Regresar</span>
+              </button>
+              <button type="button" class="btn-next-step" [disabled]="!selectedSlot" (click)="goToStep(3)">
+                <span>Continuar a tus Datos</span>
+                <ion-icon name="arrow-forward-outline"></ion-icon>
+              </button>
             </div>
           </div>
 
-          <div class="sf-input-group">
-            <label class="sf-label">Motivo de Consulta (Opcional)</label>
-            <textarea [(ngModel)]="consultReason" rows="2" class="sf-textarea" placeholder="ej. Chequeo general, control de presión o malestar específico..."></textarea>
-          </div>
+          <!-- PASO 3: TUS DATOS -->
+          <div *ngIf="currentStep === 3" class="step-content">
+            <span class="step-kicker">PASO 3 DE 3</span>
+            <h2 class="step-title">Ingresa tus Datos de Contacto</h2>
+            <p class="step-desc">Enviaremos la confirmación de tu cita directamente a tu WhatsApp:</p>
 
-          <div class="step-actions-footer">
-            <button class="btn-prev-step" (click)="currentStep = 2">
-              <ion-icon name="arrow-back-outline"></ion-icon>
-              <span>Regresar</span>
-            </button>
+            <div class="form-group">
+              <label class="input-label" for="patientName">Nombre Completo</label>
+              <div class="input-box">
+                <ion-icon name="person-outline" class="leading-icon"></ion-icon>
+                <input
+                  id="patientName"
+                  type="text"
+                  [(ngModel)]="patientName"
+                  class="form-control"
+                  placeholder="Ej. María Morales Hernández"
+                  autocomplete="name"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="input-label" for="patientPhone">Teléfono Celular con WhatsApp (10 dígitos)</label>
+              <div class="input-box">
+                <ion-icon name="logo-whatsapp" class="leading-icon wa-icon"></ion-icon>
+                <input
+                  id="patientPhone"
+                  type="tel"
+                  [(ngModel)]="patientPhone"
+                  class="form-control"
+                  placeholder="Ej. 2281234567"
+                  autocomplete="tel"
+                  required
+                >
+              </div>
+              <small class="field-hint" *ngIf="patientPhone && !isPhoneValid">
+                Ingresa al menos 10 dígitos para enviar tu confirmación por WhatsApp.
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label class="input-label" for="consultReason">Motivo de Consulta (Opcional)</label>
+              <textarea
+                id="consultReason"
+                [(ngModel)]="consultReason"
+                rows="3"
+                class="form-textarea"
+                placeholder="Ej. Chequeo general, seguimiento o malestar específico..."
+              ></textarea>
+            </div>
+
+            <div class="step-actions-footer">
+              <button type="button" class="btn-prev-step" (click)="goToStep(2)">
+                <ion-icon name="arrow-back-outline"></ion-icon>
+                <span>Regresar</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn-confirm-whatsapp mobile-inline-confirm"
+                [disabled]="!canSubmit"
+                (click)="confirmBooking()"
+              >
+                <ion-spinner *ngIf="bookingInProgress" name="crescent"></ion-spinner>
+                <ng-container *ngIf="!bookingInProgress">
+                  <ion-icon name="logo-whatsapp"></ion-icon>
+                  <span>Confirmar Cita</span>
+                </ng-container>
+              </button>
+            </div>
           </div>
         </div>
+
+        <!-- Columna Derecha: Resumen de Cita -->
+        <aside class="glass-card booking-summary-card">
+          <div class="summary-header">
+            <div class="summary-emblem">
+              <img src="assets/isotipo_sagrada_familia.png" alt="Sagrada Familia">
+            </div>
+            <div>
+              <h3 class="summary-title">Resumen de Cita</h3>
+              <span class="summary-sub">Centro Médico Sagrada Familia</span>
+            </div>
+          </div>
+
+          <div class="summary-items-list">
+            <div class="summary-row">
+              <span class="sm-lbl">Especialista</span>
+              <span class="sm-val">{{ selectedDoctor?.name || 'Por seleccionar' }}</span>
+            </div>
+
+            <div class="summary-row">
+              <span class="sm-lbl">Especialidad</span>
+              <span class="sm-val">{{ selectedDoctor?.specialty || '—' }}</span>
+            </div>
+
+            <div class="summary-row">
+              <span class="sm-lbl">Fecha</span>
+              <span class="sm-val">{{ formattedDate }}</span>
+            </div>
+
+            <div class="summary-row">
+              <span class="sm-lbl">Horario</span>
+              <span class="sm-val hour-highlight">{{ selectedSlot || 'Por elegir' }}</span>
+            </div>
+
+            <div class="summary-row" *ngIf="patientName.trim()">
+              <span class="sm-lbl">Paciente</span>
+              <span class="sm-val">{{ patientName.trim() }}</span>
+            </div>
+
+            <div class="summary-divider" *ngIf="selectedDoctor?.cost_display"></div>
+
+            <div class="summary-row total-row" *ngIf="selectedDoctor?.cost_display">
+              <span class="sm-lbl-total">Costo de Consulta</span>
+              <span class="sm-val-total">{{ selectedDoctor?.cost_display }}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn-confirm-whatsapp"
+            [disabled]="(currentStep === 3 && !canSubmit) || (currentStep < 3 && (!selectedDoctor || (currentStep === 2 && !selectedSlot)))"
+            (click)="confirmBooking()"
+          >
+            <ion-spinner *ngIf="bookingInProgress" name="crescent"></ion-spinner>
+            <ng-container *ngIf="!bookingInProgress">
+              <ion-icon [name]="currentStep === 3 ? 'logo-whatsapp' : 'arrow-forward-circle-outline'"></ion-icon>
+              <span>
+                {{ currentStep === 3 ? 'Confirmar Cita por WhatsApp' : 'Continuar Reserva' }}
+              </span>
+            </ng-container>
+          </button>
+
+          <div class="clinic-contact-box">
+            <ion-icon name="call-outline"></ion-icon>
+            <div>
+              <strong>Farmacia, Consultas y Citas:</strong>
+              <span>228 203 8059 • WhatsApp: 228 859 4511</span>
+            </div>
+          </div>
+
+          <div class="summary-seal">
+            <ion-icon name="shield-checkmark"></ion-icon>
+            <span>Datos protegidos • NOM-024-SSA3</span>
+          </div>
+        </aside>
       </div>
 
-      <!-- Resumen Lateral de la Cita (Página 8) -->
-      <div class="booking-summary-card sf-card">
-        <h3 class="summary-title">Resumen de Cita</h3>
-
-        <div class="summary-items-list">
-          <div class="summary-row">
-            <span class="sm-lbl">Especialista:</span>
-            <span class="sm-val">{{ selectedDoctor?.name || 'Por seleccionar' }}</span>
-          </div>
-
-          <div class="summary-row">
-            <span class="sm-lbl">Especialidad:</span>
-            <span class="sm-val">{{ selectedDoctor?.specialty || '-' }}</span>
-          </div>
-
-          <div class="summary-row">
-            <span class="sm-lbl">Fecha:</span>
-            <span class="sm-val">{{ bookingDate || '13 de Septiembre' }}</span>
-          </div>
-
-          <div class="summary-row">
-            <span class="sm-lbl">Horario:</span>
-            <span class="sm-val hour-highlight">{{ selectedSlot || 'Por elegir' }}</span>
-          </div>
-
-          <div class="summary-divider" *ngIf="selectedDoctor?.cost_display"></div>
-
-          <div class="summary-row total-row" *ngIf="selectedDoctor?.cost_display">
-            <span class="sm-lbl-total">Costo de Consulta:</span>
-            <span class="sm-val-total">{{ selectedDoctor?.cost_display }}</span>
-          </div>
-        </div>
-
-        <button 
-          class="btn-confirm-whatsapp" 
-          [disabled]="!selectedDoctor || !selectedSlot || !patientName || !patientPhone || bookingInProgress"
-          (click)="confirmBooking()"
-        >
-          <ion-icon name="logo-whatsapp"></ion-icon>
-          <span>{{ bookingInProgress ? 'Confirmando...' : 'Confirmar Cita y Enviar a mi WhatsApp' }}</span>
-        </button>
-
-        <div class="clinic-location-note">
-          <ion-icon name="location-outline"></ion-icon>
-          <div>
-            <b>Clínica Sagrada Familia:</b> Calle Juan de Dios Peza #531, Col: Manantiales, Coatepec, Ver.
-          </div>
-        </div>
-      </div>
+      <footer class="portal-footer">
+        © 2026 Centro Médico Integral Sagrada Familia • Coatepec, Veracruz
+      </footer>
     </div>
   </div>
 </ion-content>

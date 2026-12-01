@@ -1,0 +1,1 @@
+import{jn as f}from"./main-72YHD7CZ.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};
