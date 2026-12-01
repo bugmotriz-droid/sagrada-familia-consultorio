@@ -1,7 +1,9 @@
 export function getApiBaseUrl(): string {
   if (typeof window !== 'undefined') {
     const custom = localStorage.getItem('sf_api_url');
-    if (custom) return custom;
+    if (custom && !(window.location.protocol === 'https:' && (custom.startsWith('http://') || custom.includes(':8000')))) {
+      return custom;
+    }
 
     const port = window.location.port;
     const host = window.location.hostname;

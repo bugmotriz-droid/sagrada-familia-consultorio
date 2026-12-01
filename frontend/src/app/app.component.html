@@ -67,4 +67,24 @@
   <ion-content>
     <ion-router-outlet></ion-router-outlet>
   </ion-content>
+
+  <!-- Notificación Flotante de Nueva Actualización Disponible -->
+  <div class="sf-update-toast" *ngIf="updateAvailable" role="alert" aria-live="polite">
+    <div class="sf-update-icon">
+      <ion-icon name="notifications-outline"></ion-icon>
+    </div>
+    <div class="sf-update-body">
+      <strong>Nueva actualización disponible</strong>
+      <span>Hay mejoras listas en Sagrada Familia. Actualiza para ver la versión más reciente.</span>
+    </div>
+    <div class="sf-update-actions">
+      <button type="button" class="sf-update-btn" (click)="applyUpdate()">
+        <ion-icon name="refresh-outline"></ion-icon>
+        <span>Actualizar ahora</span>
+      </button>
+      <button type="button" class="sf-update-close" (click)="dismissUpdate()" title="Cerrar aviso">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+    </div>
+  </div>
 </ion-app>

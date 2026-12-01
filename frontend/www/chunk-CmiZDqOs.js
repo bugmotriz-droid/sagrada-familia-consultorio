@@ -1,0 +1,1 @@
+import{Nn as f}from"./main-ROGYD7V3.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

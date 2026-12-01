@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { AuthService, User } from './services/auth.service';
 import { InactivityService } from './services/inactivity.service';
+import { UpdateCheckService } from './services/update-check.service';
 
 @Component({
   selector: 'app-root',
@@ -13,23 +14,42 @@ export class AppComponent {
   currentUser: User | null = null;
   currentRoute = '';
   showNav = true;
+  updateAvailable = false;
 
   constructor(
-    private authService: AuthService, 
+    private authService: AuthService,
     private router: Router,
-    private inactivityService: InactivityService
+    private inactivityService: InactivityService,
+    private updateCheck: UpdateCheckService,
+    private cdr: ChangeDetectorRef
   ) {
     this.authService.currentUser$.subscribe(user => {
       this.currentUser = user;
+      this.cdr.detectChanges();
     });
 
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
         this.currentRoute = event.urlAfterRedirects;
-        // En el portal de pacientes no mostramos el menú administrativo interno
+        // En el portal de pacientes y login no mostramos el menú administrativo interno
         this.showNav = !event.urlAfterRedirects.includes('/portal') && !event.urlAfterRedirects.includes('/login');
+        this.cdr.detectChanges();
       }
     });
+
+    this.updateCheck.updateAvailable$.subscribe(hasUpdate => {
+      this.updateAvailable = hasUpdate;
+      this.cdr.detectChanges();
+    });
+    this.updateCheck.startMonitoring();
+  }
+
+  applyUpdate() {
+    this.updateCheck.applyUpdate();
+  }
+
+  dismissUpdate() {
+    this.updateCheck.dismissUpdate();
   }
 
   getRoleLabel(role: string): string {

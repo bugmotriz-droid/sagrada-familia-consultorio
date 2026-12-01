@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import urllib.parse
 from datetime import datetime
 from typing import List, Optional
@@ -1616,6 +1617,31 @@ for p in FRONTEND_PATHS:
     if os.path.isdir(p) and os.path.exists(os.path.join(p, "index.html")):
         frontend_dir = p
         break
+
+# ----------------- CONTROL DE VERSIÓN EN VIVO (AUTO-NOTIFICACIÓN) -----------------
+@app.get("/api/version")
+def get_live_version():
+    """Devuelve el identificador de compilación actual del frontend para notificar actualizaciones en vivo"""
+    version_id = "dev"
+    if frontend_dir:
+        idx_path = os.path.join(frontend_dir, "index.html")
+        if os.path.isfile(idx_path):
+            try:
+                with open(idx_path, "r", encoding="utf-8") as f:
+                    content = f.read()
+                m = re.search(r"main-[A-Za-z0-9_-]+\.js", content)
+                if m:
+                    version_id = m.group(0)
+            except Exception:
+                pass
+    return JSONResponse(
+        content={
+            "version": version_id,
+            "server_time": datetime.now().isoformat(),
+        },
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
+
 
 if frontend_dir:
     @app.get("/{full_path:path}", include_in_schema=False)

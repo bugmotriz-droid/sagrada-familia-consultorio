@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { timeout } from 'rxjs/operators';
 import { ApiService } from '../services/api.service';
 
@@ -37,7 +37,7 @@ export class PortalPage implements OnInit {
     whatsapp_url: string;
   } | null = null;
 
-  constructor(private api: ApiService) {
+  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {
     const now = new Date();
     const yyyy = now.getFullYear();
     const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -53,10 +53,12 @@ export class PortalPage implements OnInit {
   loadDoctors() {
     this.loadingDoctors = true;
     this.errorMessage = '';
+    this.cdr.detectChanges();
     this.api.getPortalDoctors().pipe(timeout(15000)).subscribe({
       next: (res) => {
         this.doctors = Array.isArray(res) ? res : [];
         this.loadingDoctors = false;
+        this.cdr.detectChanges();
         if (this.doctors.length > 0 && !this.selectedDoctor) {
           this.selectDoctor(this.doctors[0]);
         }
@@ -64,6 +66,7 @@ export class PortalPage implements OnInit {
       error: () => {
         this.loadingDoctors = false;
         this.errorMessage = 'No fue posible cargar los doctores disponibles en este momento. Intente nuevamente.';
+        this.cdr.detectChanges();
       }
     });
   }
@@ -71,6 +74,7 @@ export class PortalPage implements OnInit {
   selectDoctor(doc: any) {
     this.selectedDoctor = doc;
     this.errorMessage = '';
+    this.cdr.detectChanges();
     this.loadSlots();
   }
 
@@ -78,6 +82,7 @@ export class PortalPage implements OnInit {
     if (!this.selectedDoctor || !this.bookingDate) return;
     this.loadingSlots = true;
     this.errorMessage = '';
+    this.cdr.detectChanges();
     this.api.getPortalSlots(this.selectedDoctor.id, this.bookingDate).pipe(timeout(15000)).subscribe({
       next: (res) => {
         this.loadingSlots = false;
@@ -89,12 +94,14 @@ export class PortalPage implements OnInit {
         } else {
           this.selectedSlot = '';
         }
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loadingSlots = false;
         this.availableSlots = [];
         this.selectedSlot = '';
         this.errorMessage = 'Error al consultar horarios disponibles. Intente recargar.';
+        this.cdr.detectChanges();
       }
     });
   }
@@ -197,10 +204,12 @@ export class PortalPage implements OnInit {
           patient_phone: this.cleanPhone,
           whatsapp_url: res?.whatsapp_url || ''
         };
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.bookingInProgress = false;
         this.errorMessage = err?.error?.detail || 'No se pudo completar la reserva. Intente nuevamente.';
+        this.cdr.detectChanges();
       }
     });
   }
@@ -212,6 +221,7 @@ export class PortalPage implements OnInit {
     this.patientPhone = '';
     this.consultReason = '';
     this.errorMessage = '';
+    this.cdr.detectChanges();
     this.loadSlots();
   }
 }
