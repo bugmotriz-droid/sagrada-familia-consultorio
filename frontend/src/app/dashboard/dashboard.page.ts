@@ -33,10 +33,10 @@ export interface DoctorScheduleConfig {
 })
 export class DashboardPage implements OnInit, OnDestroy {
   kpis = {
-    consultas_hoy: 14,
-    pacientes_activos: 842,
-    recetas_emitidas: 28,
-    nuevos_registros: 1
+    consultas_hoy: 0,
+    pacientes_activos: 0,
+    recetas_emitidas: 0,
+    nuevos_registros: 0
   };
 
   waitingPatients: any[] = [];
@@ -82,6 +82,10 @@ export class DashboardPage implements OnInit, OnDestroy {
       this.systemAppointments = list;
       this.cdr.detectChanges();
     });
+  }
+
+  ionViewWillEnter() {
+    this.loadDashboardData();
   }
 
   ngOnDestroy() {

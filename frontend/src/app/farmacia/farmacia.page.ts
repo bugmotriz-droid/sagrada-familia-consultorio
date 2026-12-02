@@ -23,6 +23,10 @@ export class FarmaciaPage implements OnInit {
     this.loadData();
   }
 
+  ionViewWillEnter() {
+    this.loadData();
+  }
+
   loadData() {
     this.api.getPrescriptions().subscribe({
       next: (res) => {

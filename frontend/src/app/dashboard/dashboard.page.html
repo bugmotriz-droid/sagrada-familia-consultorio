@@ -172,6 +172,10 @@
           </div>
         </div>
 
+        <div *ngIf="waitingPatients.length === 0" class="empty-appts-note" style="padding:28px;text-align:center;">
+          No hay pacientes en sala de espera por el momento.
+        </div>
+
         <div class="table-responsive">
           <table class="sf-table">
             <thead>
