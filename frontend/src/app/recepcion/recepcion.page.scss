@@ -468,3 +468,77 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   ALTO CONTRASTE DARK OCEAN GLASSMORPHISM — CITAS / RECEPCIÓN
+   ========================================================= */
+.recepcion-content {
+  --background: transparent;
+}
+
+.card-title-row h3,
+.doc-tab-name,
+.day-num,
+.slot-time-col,
+.pt-name,
+.radio-label,
+.settings-modal-header h3 {
+  color: #ffffff !important;
+}
+
+.doc-tab-sub,
+.day-code,
+.pt-reason,
+.free-slot-text,
+.suggest-lbl,
+.section-hint {
+  color: #cbd5e1 !important;
+}
+
+.chip-text-input {
+  color: #f8fafc !important;
+  background: transparent !important;
+
+  &::placeholder {
+    color: #94a3b8 !important;
+  }
+}
+
+.slot-item-row {
+  background: rgba(12, 38, 60, 0.68) !important;
+  border: 1px solid rgba(125, 211, 252, 0.22) !important;
+
+  &.confirmada {
+    border-left: 4px solid #34d399 !important;
+  }
+
+  &.disponible {
+    border-left: 4px solid #38bdf8 !important;
+  }
+}
+
+.badge-slot {
+  &.disponible {
+    background: rgba(14, 165, 233, 0.22) !important;
+    color: #7dd3fc !important;
+    border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  }
+  &.confirmada {
+    background: rgba(16, 185, 129, 0.22) !important;
+    color: #6ee7b7 !important;
+    border: 1px solid rgba(52, 211, 153, 0.35) !important;
+  }
+}
+
+.btn-book-slot,
+.btn-main-schedule {
+  background: linear-gradient(135deg, #0284c7, #06b6d4) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 6px 16px rgba(6, 182, 212, 0.30) !important;
+}
+
+.btn-close-modal {
+  color: #e2e8f0 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}

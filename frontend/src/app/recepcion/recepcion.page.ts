@@ -64,6 +64,10 @@ export class RecepcionPage implements OnInit {
     this.loadAppointments();
   }
 
+  ionViewWillEnter() {
+    this.loadAppointments();
+  }
+
   loadAppointments() {
     this.api.getAppointments(this.selectedDoctorId, this.selectedDate).subscribe({
       next: (res) => {
