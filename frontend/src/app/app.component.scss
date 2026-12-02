@@ -1,9 +1,16 @@
+.sf-dark-toolbar {
+  --background: rgba(4, 22, 36, 0.92);
+  --color: #f8fafc;
+  --border-width: 0;
+}
+
 .sf-navbar-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 24px;
   width: 100%;
+  gap: 12px;
 }
 
 .sf-brand {
@@ -12,10 +19,14 @@
   gap: 12px;
   cursor: pointer;
   text-decoration: none;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 5px 12px;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 }
 
 .sf-navbar-logo-img {
-  height: 44px;
+  height: 36px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -64,33 +75,41 @@
 .nav-item-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  color: #475569;
-  font-size: 13.5px;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(125, 211, 252, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.18s ease;
 }
 
 .nav-item-btn:hover {
-  background: #f1f5f9;
-  color: #008080;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #ffffff;
 }
 
 .nav-item-btn.active {
-  background: #e6f6f6;
-  color: #008080;
+  background: linear-gradient(135deg, #0284c7, #06b6d4);
+  border-color: transparent;
+  color: #ffffff;
   font-weight: 700;
+  box-shadow: 0 6px 18px rgba(6, 182, 212, 0.35);
 }
 
 .portal-btn {
-  background: #f0fdf4 !important;
-  color: #166534 !important;
-  border: 1px solid #bbf7d0 !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(52, 211, 153, 0.35) !important;
+}
+
+.portal-btn:hover {
+  background: rgba(16, 185, 129, 0.28) !important;
+  color: #ffffff !important;
 }
 
 .admin-err-btn {
