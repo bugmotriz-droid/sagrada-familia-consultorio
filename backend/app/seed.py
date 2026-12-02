@@ -25,7 +25,7 @@ def ensure_superadmin(conn):
         conn.commit()
 
 
-def seed_database():
+def seed_database(force_demo_clinical: bool = False):
     init_db()
     with get_db() as conn:
         cursor = conn.cursor()
@@ -33,8 +33,14 @@ def seed_database():
 
         # Check if users exist (more than just superadmin)
         cursor.execute("SELECT COUNT(*) as count FROM users WHERE username != 'alberto.admin'")
-        if cursor.fetchone()["count"] > 0:
+        users_exist = cursor.fetchone()["count"] > 0
+        if users_exist and not force_demo_clinical:
             return # Ya sembrado
+
+        if force_demo_clinical:
+            cursor.execute("SELECT COUNT(*) as count FROM patients")
+            if cursor.fetchone()["count"] > 0:
+                return # Ya existen datos clínicos demo
 
         print("Sembrando datos iniciales de Sagrada Familia...")
 
@@ -67,10 +73,11 @@ def seed_database():
             )
         ]
 
-        cursor.executemany("""
-        INSERT INTO users (username, email, hashed_password, full_name, role, cedula, specialty, must_change_password)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 0)
-        """, users_data)
+        if not users_exist:
+            cursor.executemany("""
+            INSERT OR IGNORE INTO users (username, email, hashed_password, full_name, role, cedula, specialty, must_change_password)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0)
+            """, users_data)
 
         # 2. Catálogo CIE-10
         cie10_data = [
@@ -85,7 +92,7 @@ def seed_database():
             ("K30", "Dispepsia funcional"),
             ("R51", "Cefalea tensional")
         ]
-        cursor.executemany("INSERT INTO cie10_catalog (codigo, descripcion) VALUES (?, ?)", cie10_data)
+        cursor.executemany("INSERT OR IGNORE INTO cie10_catalog (codigo, descripcion) VALUES (?, ?)", cie10_data)
 
         # 3. Pacientes (Exacto como en el documento de propuesta)
         patients_data = [
@@ -106,13 +113,20 @@ def seed_database():
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, patients_data)
 
+        cursor.execute("SELECT id FROM patients ORDER BY id ASC")
+        p_ids = [r["id"] for r in cursor.fetchall()]
+        p1 = p_ids[0] if len(p_ids) > 0 else 1
+        p2 = p_ids[1] if len(p_ids) > 1 else p1
+        p3 = p_ids[2] if len(p_ids) > 2 else p1
+        p4 = p_ids[3] if len(p_ids) > 3 else p1
+
         # 4. Signos vitales con serie temporal (para gráficas en expediente)
-        # Juan Pérez (id=1)
+        # Juan Pérez (p1)
         vital_signs_data = [
-            (1, None, 135, 88, "135/88", 110, 81.2, 1.75, 26.5, 97, 36.6, 78, "2026-08-10 10:00:00"),
-            (1, None, 130, 85, "130/85", 102, 80.0, 1.75, 26.1, 98, 36.5, 75, "2026-09-28 11:30:00"),
-            (1, None, 125, 82, "125/82", 98, 79.1, 1.75, 25.8, 98, 36.6, 74, "2026-10-15 09:15:00"),
-            (1, None, 120, 80, "120/80", 95, 78.5, 1.75, 25.4, 98, 36.4, 72, "2026-11-26 10:30:00")
+            (p1, None, 135, 88, "135/88", 110, 81.2, 1.75, 26.5, 97, 36.6, 78, "2026-08-10 10:00:00"),
+            (p1, None, 130, 85, "130/85", 102, 80.0, 1.75, 26.1, 98, 36.5, 75, "2026-09-28 11:30:00"),
+            (p1, None, 125, 82, "125/82", 98, 79.1, 1.75, 25.8, 98, 36.6, 74, "2026-10-15 09:15:00"),
+            (p1, None, 120, 80, "120/80", 95, 78.5, 1.75, 25.4, 98, 36.4, 72, "2026-11-26 10:30:00")
         ]
         cursor.executemany("""
         INSERT INTO vital_signs (patient_id, consultation_id, ta_sistolica, ta_diastolica, ta_texto, glucosa, peso, talla, imc, spo2, temperatura, frecuencia_cardiaca, fecha)
@@ -122,7 +136,7 @@ def seed_database():
         # 5. Consultas previas para Juan Pérez
         consultations_data = [
             (
-                1, 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-09-28",
+                p1, 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-09-28",
                 "Dolor de garganta, febrícula y malestar general.",
                 "J02.9", "Faringitis aguda, no especificada",
                 "Faringe hiperémica con exudado leve. Resto de exploración cardiopulmonar normal.",
@@ -130,7 +144,7 @@ def seed_database():
                 "Evitar irritantes y bebidas muy frías.", 0
             ),
             (
-                1, 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-10-15",
+                p1, 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-10-15",
                 "Revisión y control de hipertensión arterial.",
                 "I10", "Hipertensión esencial (primaria)",
                 "Presión arterial con mejor control (125/82 mmHg). Paciente refiere apego al medicamento y caminatas diarias.",
@@ -164,10 +178,10 @@ def seed_database():
         ]
 
         cursor.execute("""
-        INSERT INTO prescriptions (folio_receta, consultation_id, patient_id, doctor_id, doctor_name, fecha, medicamentos_json, recomendaciones_dieteticas, estado_dispensario)
+        INSERT OR IGNORE INTO prescriptions (folio_receta, consultation_id, patient_id, doctor_id, doctor_name, fecha, medicamentos_json, recomendaciones_dieteticas, estado_dispensario)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            "SF-REC-2026-001", 1, 1, 1, "Dr. Ricardo Ramírez García", "2026-11-26",
+            "SF-REC-2026-001", None, p1, 1, "Dr. Ricardo Ramírez García", "2026-11-26",
             json.dumps(receta_meds),
             "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO. Dieta líquida y blanda, abundante hidratación, reposo relativo, evitar cambios bruscos de temperatura. Monitorear T/A.",
             "emitida"
@@ -175,10 +189,10 @@ def seed_database():
 
         # 7. Citas agendadas multidoctor
         appointments_data = [
-            (1, "Juan Pérez Pérez", "2281234567", 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-11-26", "09:30 AM", "Control de hipertensión y revisión", "en_consulta", "clinica", "Paciente ya en consultorio"),
-            (2, "Rohma Saraya", "2289876541", 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-11-26", "12:00 PM", "Revisión general y signos", "en_espera", "clinica", "En sala de espera"),
-            (3, "Margina Sainoz", "2285412398", 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-11-26", "01:00 PM", "Control de glucosa y dolor articular", "confirmada", "portal_web", "Confirmado vía WhatsApp"),
-            (4, "Joranna Vadrez", "2286745123", 2, "Dra. Norma Angelina Cortina García", "Psicología Clínica", "2026-11-26", "01:00 PM", "Sesión de seguimiento psicoterapéutico", "en_consulta", "clinica", "Sesión privada"),
+            (p1, "Juan Pérez Pérez", "2281234567", 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-11-26", "09:30 AM", "Control de hipertensión y revisión", "en_consulta", "clinica", "Paciente ya en consultorio"),
+            (p2, "Rohma Saraya", "2289876541", 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-11-26", "12:00 PM", "Revisión general y signos", "en_espera", "clinica", "En sala de espera"),
+            (p3, "Margina Sainoz", "2285412398", 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-11-26", "01:00 PM", "Control de glucosa y dolor articular", "confirmada", "portal_web", "Confirmado vía WhatsApp"),
+            (p4, "Joranna Vadrez", "2286745123", 2, "Dra. Norma Angelina Cortina García", "Psicología Clínica", "2026-11-26", "01:00 PM", "Sesión de seguimiento psicoterapéutico", "en_consulta", "clinica", "Sesión privada"),
             (None, "Ana Gómez", "2283334455", 1, "Dr. Ricardo Ramírez García", "Medicina General", "2026-11-26", "10:15 AM", "Valoración primera vez", "pendiente_whatsapp", "portal_web", "Esperando confirmación WhatsApp"),
             (None, "Nara Gómez", "2287778899", 2, "Dra. Norma Angelina Cortina García", "Psicología Clínica", "2026-11-26", "11:30 AM", "Terapia emocional inicial", "confirmada", "clinica", "Confirmada en recepción")
         ]
@@ -187,21 +201,23 @@ def seed_database():
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, appointments_data)
 
-        # 8. Inventario de farmacia
-        pharmacy_data = [
-            ("Amoxicilina / Ácido Clavulánico 500/125mg", "Amoxicilina / Clavulanato", "Caja 21 Tabletas", 38, 5, 185.00, "L-2026-A1", "2028-05-30"),
-            ("Ibuprofeno 400mg", "Ibuprofeno", "Caja 10 Cápsulas", 65, 10, 45.00, "L-2026-B4", "2028-11-15"),
-            ("Paracetamol 500mg", "Paracetamol", "Caja 20 Tabletas", 80, 10, 32.00, "L-2026-C2", "2029-01-20"),
-            ("Losartán 50mg", "Losartán Potásico", "Caja 30 Tabletas", 42, 5, 88.00, "L-2026-D8", "2027-12-10"),
-            ("Metformina 850mg", "Metformina Clorhidrato", "Caja 30 Tabletas", 50, 5, 75.00, "L-2026-E3", "2028-03-22"),
-            ("Omeprazol 20mg", "Omeprazol", "Caja 14 Cápsulas", 45, 5, 55.00, "L-2026-F9", "2028-09-18"),
-            ("Jarabe Naturista Propóleo y Eucalipto", "Extractos Herbales", "Frasco 250ml", 24, 3, 120.00, "L-2026-NAT1", "2027-10-30"),
-            ("Complejo B + Tiamina", "Vitaminas B1, B6, B12", "Frasco 60 Tabletas", 30, 4, 140.00, "L-2026-NAT2", "2028-04-15")
-        ]
-        cursor.executemany("""
-        INSERT INTO pharmacy_stock (nombre, sustancia_activa, presentacion, stock_actual, stock_minimo, precio_unitario, lote, fecha_caducidad)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """, pharmacy_data)
+        # 8. Inventario de farmacia (solo si está vacío)
+        cursor.execute("SELECT COUNT(*) as count FROM pharmacy_stock")
+        if cursor.fetchone()["count"] == 0:
+            pharmacy_data = [
+                ("Amoxicilina / Ácido Clavulánico 500/125mg", "Amoxicilina / Clavulanato", "Caja 21 Tabletas", 38, 5, 185.00, "L-2026-A1", "2028-05-30"),
+                ("Ibuprofeno 400mg", "Ibuprofeno", "Caja 10 Cápsulas", 65, 10, 45.00, "L-2026-B4", "2028-11-15"),
+                ("Paracetamol 500mg", "Paracetamol", "Caja 20 Tabletas", 80, 10, 32.00, "L-2026-C2", "2029-01-20"),
+                ("Losartán 50mg", "Losartán Potásico", "Caja 30 Tabletas", 42, 5, 88.00, "L-2026-D8", "2027-12-10"),
+                ("Metformina 850mg", "Metformina Clorhidrato", "Caja 30 Tabletas", 50, 5, 75.00, "L-2026-E3", "2028-03-22"),
+                ("Omeprazol 20mg", "Omeprazol", "Caja 14 Cápsulas", 45, 5, 55.00, "L-2026-F9", "2028-09-18"),
+                ("Jarabe Naturista Propóleo y Eucalipto", "Extractos Herbales", "Frasco 250ml", 24, 3, 120.00, "L-2026-NAT1", "2027-10-30"),
+                ("Complejo B + Tiamina", "Vitaminas B1, B6, B12", "Frasco 60 Tabletas", 30, 4, 140.00, "L-2026-NAT2", "2028-04-15")
+            ]
+            cursor.executemany("""
+            INSERT INTO pharmacy_stock (nombre, sustancia_activa, presentacion, stock_actual, stock_minimo, precio_unitario, lote, fecha_caducidad)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, pharmacy_data)
 
         # 9. Configuración de tarifas clínicas (Precios configurables)
         cursor.execute("""

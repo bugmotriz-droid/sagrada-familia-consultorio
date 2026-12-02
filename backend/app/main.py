@@ -2031,7 +2031,7 @@ def admin_clear_clinical_data(_: dict = Depends(require_superadmin)):
 def admin_seed_demo_data(_: dict = Depends(require_superadmin)):
     """Carga datos de demostración (pacientes, citas, consultas, signos vitales y recetas) sin duplicar usuarios."""
     from .seed import seed_database
-    seed_database()
+    seed_database(force_demo_clinical=True)
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) as c FROM patients")
