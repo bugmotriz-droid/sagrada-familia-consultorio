@@ -11,7 +11,9 @@ import { UiNotifyService } from '../services/ui-notify.service';
   standalone: false
 })
 export class ErroresPage implements OnInit {
-  activeTab: 'errores' | 'usuarios' | 'respaldos' = 'errores';
+  activeTab: 'errores' | 'config' | 'usuarios' | 'respaldos' = 'errores';
+  clearingData = false;
+  seedingDemo = false;
 
   loading = true;
   errorMsg = '';
@@ -67,7 +69,7 @@ export class ErroresPage implements OnInit {
     this.loadAll();
   }
 
-  setTab(tab: 'errores' | 'usuarios' | 'respaldos') {
+  setTab(tab: 'errores' | 'config' | 'usuarios' | 'respaldos') {
     this.activeTab = tab;
     this.errorMsg = '';
     this.successMsg = '';
@@ -75,6 +77,56 @@ export class ErroresPage implements OnInit {
       this.loadUsers();
     }
     this.cdr.detectChanges();
+  }
+
+  async runClearClinicalData() {
+    const ok = await this.notify.confirm({
+      title: 'Limpiar datos clínicos',
+      message: 'Se eliminarán todos los pacientes, citas, consultas, signos vitales y recetas.\nTus usuarios, catálogos y configuración de horarios se conservarán.\n¿Deseas continuar?',
+      confirmText: 'Sí, limpiar datos',
+      cancelText: 'Cancelar',
+      danger: true
+    });
+    if (!ok) return;
+    this.clearingData = true;
+    this.cdr.detectChanges();
+    this.api.clearClinicalData().subscribe({
+      next: (res) => {
+        this.clearingData = false;
+        this.notify.success(res.message || 'Datos clínicos limpiados.', 'Base de datos limpia');
+        this.loadAll();
+      },
+      error: (err) => {
+        this.clearingData = false;
+        this.notify.error(err?.error?.detail || 'No se pudieron limpiar los datos.', 'Error');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  async runSeedDemoData() {
+    const ok = await this.notify.confirm({
+      title: 'Cargar datos de demostración',
+      message: 'Se cargarán pacientes, citas, consultas y recetas de ejemplo para pruebas del sistema.\n¿Deseas continuar?',
+      confirmText: 'Cargar datos demo',
+      cancelText: 'Cancelar',
+      danger: false
+    });
+    if (!ok) return;
+    this.seedingDemo = true;
+    this.cdr.detectChanges();
+    this.api.seedDemoData().subscribe({
+      next: (res) => {
+        this.seedingDemo = false;
+        this.notify.success(res.message || 'Datos demo cargados.', 'Datos demo listos');
+        this.loadAll();
+      },
+      error: (err) => {
+        this.seedingDemo = false;
+        this.notify.error(err?.error?.detail || 'No se pudieron cargar los datos demo.', 'Error');
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   loadAll() {

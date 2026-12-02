@@ -26,7 +26,12 @@
 
     <!-- PESTAÑA 1: RECETAS POR SURTIR -->
     <div *ngIf="activeTab === 'recetas'" class="prescriptions-dispense-section">
-      <div class="prescriptions-grid">
+      <div *ngIf="prescriptions.length === 0" class="sf-card" style="padding:36px;text-align:center;">
+        <ion-icon name="document-text-outline" style="font-size:36px;color:#38bdf8;margin-bottom:8px;"></ion-icon>
+        <h3 style="margin:0 0 6px;font-size:16px;">No hay recetas registradas todavía</h3>
+        <p style="margin:0;font-size:13.5px;">Cuando se emita una receta médica desde Expediente y Consulta, aparecerá aquí para surtir.</p>
+      </div>
+      <div class="prescriptions-grid" *ngIf="prescriptions.length > 0">
         <div *ngFor="let rx of prescriptions" class="sf-card rx-card" [class.done-card]="rx.estado_dispensario === 'surtida_total'">
           <div class="rx-header-top">
             <div>

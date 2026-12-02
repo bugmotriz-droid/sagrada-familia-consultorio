@@ -1824,7 +1824,7 @@ def list_system_errors(
 
         where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
         cursor.execute(
-            f"SELECT * FROM system_error_logs {where_sql} ORDER BY id DESC LIMIT ?",
+            f"SELECT * FROM system_error_logs {where_sql} ORDER BY timestamp DESC, id DESC LIMIT ?",
             (*params, limit),
         )
         rows = cursor.fetchall()
@@ -2010,6 +2010,40 @@ def admin_delete_user(user_id: int, current_user: dict = Depends(require_superad
         cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
         conn.commit()
     return {"status": "success", "deleted_id": user_id}
+
+
+# ----------------- CONFIGURACIÓN DE DATOS: LIMPIAR Y DEMO (EXCLUSIVO SUPERADMIN) -----------------
+@app.post("/api/admin/data/clear")
+def admin_clear_clinical_data(_: dict = Depends(require_superadmin)):
+    """Limpia pacientes, citas, consultas, signos vitales, recetas y bitácoras, conservando usuarios y catálogos."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        for tbl in ("prescriptions", "vital_signs", "consultations", "appointments", "patients", "access_logs"):
+            cursor.execute(f"DELETE FROM {tbl}")
+        conn.commit()
+    return {
+        "status": "success",
+        "message": "Datos clínicos limpiados correctamente. Se conservaron usuarios, catálogos y configuración.",
+    }
+
+
+@app.post("/api/admin/data/seed-demo")
+def admin_seed_demo_data(_: dict = Depends(require_superadmin)):
+    """Carga datos de demostración (pacientes, citas, consultas, signos vitales y recetas) sin duplicar usuarios."""
+    from .seed import seed_database
+    seed_database()
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) as c FROM patients")
+        patients_count = cursor.fetchone()["c"]
+        cursor.execute("SELECT COUNT(*) as c FROM appointments")
+        appts_count = cursor.fetchone()["c"]
+    return {
+        "status": "success",
+        "message": f"Datos demo cargados correctamente ({patients_count} pacientes, {appts_count} citas).",
+        "patients": patients_count,
+        "appointments": appts_count,
+    }
 
 
 # ----------------- RESPALDOS Y EXPORTACIÓN (EXCLUSIVO SUPERADMIN) -----------------

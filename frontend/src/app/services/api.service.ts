@@ -222,4 +222,12 @@ export class ApiService {
   downloadAdminFile(endpoint: string): Observable<Blob> {
     return this.http.get(`${this.apiUrl}${endpoint}`, { responseType: 'blob' });
   }
+
+  clearClinicalData(): Observable<any> {
+    return this.http.post(`${this.apiUrl}/admin/data/clear`, {});
+  }
+
+  seedDemoData(): Observable<any> {
+    return this.http.post(`${this.apiUrl}/admin/data/seed-demo`, {});
+  }
 }

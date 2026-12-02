@@ -32,7 +32,11 @@
       <div class="admin-tabs-bar">
         <button type="button" class="admin-tab-btn" [class.active]="activeTab === 'errores'" (click)="setTab('errores')">
           <ion-icon name="bug-outline"></ion-icon>
-          <span>Monitor de Errores ({{ summary.unresolved }})</span>
+          <span>Errores ({{ summary.unresolved }})</span>
+        </button>
+        <button type="button" class="admin-tab-btn" [class.active]="activeTab === 'config'" (click)="setTab('config')">
+          <ion-icon name="settings-outline"></ion-icon>
+          <span>Configuración</span>
         </button>
         <button type="button" class="admin-tab-btn" [class.active]="activeTab === 'usuarios'" (click)="setTab('usuarios')">
           <ion-icon name="people-outline"></ion-icon>
@@ -275,6 +279,52 @@
               </p>
               <code class="health-url-box">{{ healthEndpointUrl }}</code>
             </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ================= PESTAÑA: CONFIGURACIÓN (LIMPIAR / DATOS DEMO) ================= -->
+      <ng-container *ngIf="activeTab === 'config'">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;margin-top:8px;">
+          <div class="sf-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                <ion-icon name="trash-outline" style="font-size:24px;color:#fb7185;"></ion-icon>
+                <h3 style="margin:0;font-size:17px;">Limpiar Datos Clínicos</h3>
+              </div>
+              <p style="margin:0;font-size:13.5px;line-height:1.55;">
+                Elimina todos los <b>pacientes, citas, consultas, signos vitales y recetas</b> para dejar el consultorio en cero listo para uso real.
+                Tus <b>usuarios, catálogos (CIE-10 / farmacia) y horarios</b> se conservan intactos.
+              </p>
+            </div>
+            <button
+              type="button"
+              [disabled]="clearingData"
+              (click)="runClearClinicalData()"
+              style="padding:11px 16px;border-radius:12px;border:none;background:linear-gradient(135deg,#dc2626,#f43f5e);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(244,63,94,0.32);"
+            >
+              {{ clearingData ? 'Limpiando datos...' : 'Limpiar todos los datos clínicos' }}
+            </button>
+          </div>
+
+          <div class="sf-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                <ion-icon name="sparkles-outline" style="font-size:24px;color:#38bdf8;"></ion-icon>
+                <h3 style="margin:0;font-size:17px;">Cargar Datos Demo</h3>
+              </div>
+              <p style="margin:0;font-size:13.5px;line-height:1.55;">
+                Llena el sistema con pacientes, citas, consultas y recetas de ejemplo para hacer demostraciones o pruebas rápidas sin afectar tus usuarios actuales.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="seedingDemo"
+              (click)="runSeedDemoData()"
+            >
+              {{ seedingDemo ? 'Cargando datos demo...' : 'Cargar datos de demostración' }}
+            </button>
           </div>
         </div>
       </ng-container>
