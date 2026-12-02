@@ -799,9 +799,13 @@ def create_consultation(
             )
             receta_id = cursor.lastrowid
 
-        # Marcar paciente como atendido
+        # Marcar paciente como atendido y sincronizar citas activas del paciente
         cursor.execute(
             "UPDATE patients SET estado_atencion = 'atendido' WHERE id = ?",
+            (c.patient_id,),
+        )
+        cursor.execute(
+            "UPDATE appointments SET estado = 'atendida' WHERE patient_id = ? AND estado IN ('confirmada', 'en_espera', 'en_consulta')",
             (c.patient_id,),
         )
 

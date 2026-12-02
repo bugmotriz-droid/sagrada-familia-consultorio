@@ -27,7 +27,7 @@ export class TurnosPage implements OnInit, OnDestroy {
     this.updateClock();
     this.loadTurns();
     this.clockTimer = setInterval(() => this.updateClock(), 1000);
-    this.pollTimer = setInterval(() => this.loadTurns(), 10000);
+    this.pollTimer = setInterval(() => this.loadTurns(), 5000);
   }
 
   ionViewWillEnter() {

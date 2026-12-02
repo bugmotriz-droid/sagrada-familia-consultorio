@@ -179,6 +179,16 @@ export class ExpedientePage implements OnInit {
 
   startConsultation(patientId: number) {
     this.activeTab = 'nueva_consulta';
+    if (patientId) {
+      this.api.updatePatientStatus(patientId, 'en_consulta').subscribe({
+        next: () => {
+          if (this.patientDetail?.patient) {
+            this.patientDetail.patient.estado_atencion = 'en_consulta';
+          }
+          this.cdr.detectChanges();
+        }
+      });
+    }
     this.cdr.detectChanges();
   }
 
