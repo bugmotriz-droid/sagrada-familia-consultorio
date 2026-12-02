@@ -390,3 +390,33 @@ table {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(56, 189, 248, 0.5);
 }
+
+/* Retoque fino de contraste para sub-componentes internos en modo Dark Ocean */
+.waiting-item-row,
+.ant-box,
+.notes-block,
+.plan-block,
+.rx-med-pill,
+.timeline-date-bubble,
+.allergy-chip,
+.stock-item-card,
+.err-item-card {
+  background: rgba(12, 38, 60, 0.58) !important;
+  border-color: rgba(125, 211, 252, 0.20) !important;
+  color: #e2e8f0 !important;
+}
+
+.waiting-patient-name,
+.rx-doc,
+.rx-folio-badge,
+.block-label,
+.dx-desc {
+  color: #f8fafc !important;
+}
+
+.alert-box-red,
+.allergy-critical-alert {
+  background: rgba(239, 68, 68, 0.16) !important;
+  border: 1px solid rgba(248, 113, 113, 0.38) !important;
+  color: #fecaca !important;
+}

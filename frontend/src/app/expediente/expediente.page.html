@@ -49,10 +49,10 @@
     <div *ngIf="!patientDetail && !loading && !loadError" style="margin-top: 8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
         <div>
-          <h2 style="margin:0;font-size:20px;font-weight:700;color:#0f172a;">Pacientes Registrados</h2>
-          <p style="margin:3px 0 0;font-size:13px;color:#64748b;">Selecciona un paciente para ver su expediente completo o iniciar consulta</p>
+          <h2 style="margin:0;font-size:20px;font-weight:700;color:#f8fafc;">Pacientes Registrados</h2>
+          <p style="margin:3px 0 0;font-size:13px;color:#94a3b8;">Selecciona un paciente para ver su expediente completo o iniciar consulta</p>
         </div>
-        <span style="font-size:13px;font-weight:600;color:#0284c7;background:#e0f2fe;padding:5px 12px;border-radius:999px;">
+        <span style="font-size:13px;font-weight:600;color:#7dd3fc;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.35);padding:5px 12px;border-radius:999px;">
           {{ allPatients.length }} paciente{{ allPatients.length === 1 ? '' : 's' }}
         </span>
       </div>
@@ -79,11 +79,11 @@
               {{ p.nombre_completo.charAt(0) }}
             </div>
             <div style="min-width:0;flex:1;">
-              <div style="font-size:15px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              <div style="font-size:15px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                 {{ p.nombre_completo }}
               </div>
               <div style="display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap;">
-                <span style="font-size:11.5px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:6px;">{{ p.folio }}</span>
+                <span style="font-size:11.5px;font-weight:700;color:#7dd3fc;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.3);padding:2px 8px;border-radius:6px;">{{ p.folio }}</span>
                 <span class="patient-status-badge" [ngClass]="p.estado_atencion" style="font-size:11px;padding:2px 8px;">
                   {{ formatStatus(p.estado_atencion) }}
                 </span>
@@ -91,7 +91,7 @@
             </div>
           </div>
 
-          <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px;color:#475569;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px;color:#cbd5e1;">
             <span><b>Edad:</b> {{ p.edad }} años</span>
             <span>•</span>
             <span>{{ p.sexo }}</span>
@@ -99,11 +99,11 @@
             <span>{{ p.telefono || 'Sin teléfono' }}</span>
           </div>
 
-          <div *ngIf="p.alerta_alergia" style="font-size:12px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:5px 10px;border-radius:8px;">
+          <div *ngIf="p.alerta_alergia" style="font-size:12px;font-weight:600;color:#fca5a5;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.35);padding:5px 10px;border-radius:8px;">
             ⚠️ {{ p.alerta_alergia }}
           </div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid #f1f5f9;font-size:12.5px;font-weight:600;color:#0284c7;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(125,211,252,0.14);font-size:12.5px;font-weight:600;color:#38bdf8;">
             <span>Abrir expediente y consulta</span>
             <ion-icon name="arrow-forward-outline"></ion-icon>
           </div>
@@ -113,7 +113,7 @@
 
     <div *ngIf="patientDetail" class="expediente-main">
       <div style="margin-bottom: 12px;">
-        <button type="button" (click)="backToPatientList()" style="display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">
+        <button type="button" (click)="backToPatientList()" class="btn-secondary" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:600;">
           <ion-icon name="arrow-back-outline"></ion-icon>
           <span>Volver a lista de pacientes</span>
         </button>
@@ -195,8 +195,8 @@
       <div *ngIf="activeTab === 'nueva_consulta'" class="sf-card" style="padding: 24px; margin-bottom: 24px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
           <div>
-            <h3 style="margin:0;font-size:18px;font-weight:700;color:#0f172a;">Atención de Consulta y Receta Médica</h3>
-            <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Paciente: <b>{{ patientDetail.patient.nombre_completo }}</b> ({{ patientDetail.patient.folio }})</p>
+            <h3 style="margin:0;font-size:18px;font-weight:700;color:#f8fafc;">Atención de Consulta y Receta Médica</h3>
+            <p style="margin:4px 0 0;font-size:13px;color:#94a3b8;">Paciente: <b style="color:#e2e8f0;">{{ patientDetail.patient.nombre_completo }}</b> ({{ patientDetail.patient.folio }})</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-secondary" (click)="openAdvancedConsulta(patientDetail.patient.id)">
@@ -222,9 +222,9 @@
           <div class="sf-input-group" style="position:relative;">
             <label class="sf-label">Diagnóstico CIE-10</label>
             <input type="text" [(ngModel)]="consultForm.diagnostico_cie10_desc" (input)="searchCie10()" class="sf-input" placeholder="Escribe para buscar diagnóstico CIE-10...">
-            <div *ngIf="cie10Suggestions.length > 0" style="position:absolute;top:100%;left:0;right:0;z-index:20;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,0.12);overflow:hidden;">
-              <div *ngFor="let c of cie10Suggestions" (click)="selectCie10(c)" style="padding:9px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #f1f5f9;">
-                <b>{{ c.codigo }}</b> — {{ c.descripcion }}
+            <div *ngIf="cie10Suggestions.length > 0" style="position:absolute;top:100%;left:0;right:0;z-index:20;background:#072940;border:1px solid rgba(56,189,248,0.35);border-radius:10px;box-shadow:0 14px 32px rgba(0,0,0,0.45);overflow:hidden;">
+              <div *ngFor="let c of cie10Suggestions" (click)="selectCie10(c)" style="padding:9px 12px;cursor:pointer;font-size:13px;color:#f1f5f9;border-bottom:1px solid rgba(125,211,252,0.12);">
+                <b style="color:#38bdf8;">{{ c.codigo }}</b> — {{ c.descripcion }}
               </div>
             </div>
           </div>
@@ -247,13 +247,13 @@
         </div>
 
         <!-- Medicamentos de la Receta -->
-        <div style="border-top:1px solid #e2e8f0;padding-top:16px;margin-top:8px;">
+        <div style="border-top:1px solid rgba(125,211,252,0.16);padding-top:16px;margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <h4 style="margin:0;font-size:15px;font-weight:700;color:#0f172a;">Medicamentos de la Receta</h4>
+            <h4 style="margin:0;font-size:15px;font-weight:700;color:#f8fafc;">Medicamentos de la Receta</h4>
             <button type="button" class="btn-secondary" (click)="addMedicamento()">+ Agregar Medicamento</button>
           </div>
 
-          <div *ngFor="let med of medicamentos; let i = index" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;padding:12px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;">
+          <div *ngFor="let med of medicamentos; let i = index" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;padding:12px;background:rgba(3,21,34,0.55);border-radius:12px;border:1px solid rgba(125,211,252,0.18);">
             <div>
               <label class="sf-label" style="font-size:11.5px;">Fármaco y concentración</label>
               <input type="text" [(ngModel)]="med.farmaco" class="sf-input" placeholder="Ej. Paracetamol 500mg">
