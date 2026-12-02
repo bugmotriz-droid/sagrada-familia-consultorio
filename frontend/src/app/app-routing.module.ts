@@ -24,6 +24,10 @@ const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'turnos',
+    loadChildren: () => import('./turnos/turnos.module').then(m => m.TurnosPageModule)
+  },
+  {
     path: 'expediente',
     loadChildren: () => import('./expediente/expediente.module').then(m => m.ExpedientePageModule),
     canActivate: [AuthGuard]

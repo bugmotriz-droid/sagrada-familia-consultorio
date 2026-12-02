@@ -1,0 +1,116 @@
+<ion-content class="turnos-content">
+  <div class="turnos-container">
+    <!-- Encabezado con Reloj en Vivo -->
+    <div class="turnos-header">
+      <div>
+        <span class="turnos-kicker">PANTALLA DE TURNOS EN VIVO • SAGRADA FAMILIA</span>
+        <h1>Control de Turnos y Sala de Espera</h1>
+        <p>Actualización automática cada 10 segundos</p>
+      </div>
+
+      <div class="turnos-header-right">
+        <div class="live-clock-pill">
+          <ion-icon name="time-outline"></ion-icon>
+          <span>{{ currentTimeStr }}</span>
+        </div>
+        <button type="button" class="btn-secondary" (click)="loadTurns()">
+          <ion-icon name="refresh-outline"></ion-icon>
+          <span>Actualizar</span>
+        </button>
+        <button type="button" class="btn-primary" (click)="toggleFullscreen()">
+          <ion-icon name="expand-outline"></ion-icon>
+          <span>Pantalla TV</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Resumen Rápido -->
+    <div class="turnos-stats-strip">
+      <div class="stat-chip stat-green">
+        <span class="stat-num">{{ inConsultation.length }}</span>
+        <span class="stat-lbl">En Consulta Ahora</span>
+      </div>
+      <div class="stat-chip stat-amber">
+        <span class="stat-num">{{ waitingQueue.length }}</span>
+        <span class="stat-lbl">En Sala de Espera</span>
+      </div>
+      <div class="stat-chip stat-sky">
+        <span class="stat-num">{{ attendedList.length }}</span>
+        <span class="stat-lbl">Atendidos Hoy</span>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="sf-card" style="padding:36px;text-align:center;">
+      Cargando turnos en vivo...
+    </div>
+
+    <div *ngIf="!loading" class="turnos-grid">
+      <!-- COLUMNA 1: EN CONSULTA AHORA -->
+      <div class="sf-card turnos-panel panel-active">
+        <div class="panel-head">
+          <div class="pulse-dot"></div>
+          <h2>Pasando a Consulta Ahora</h2>
+        </div>
+
+        <div *ngIf="inConsultation.length === 0" class="empty-turn-box">
+          <ion-icon name="medkit-outline"></ion-icon>
+          <p>No hay pacientes en consulta en este momento.</p>
+        </div>
+
+        <div class="active-turns-list" *ngIf="inConsultation.length > 0">
+          <div *ngFor="let p of inConsultation" class="active-turn-card">
+            <div class="turn-top-row">
+              <span class="turn-folio-big">{{ p.folio }}</span>
+              <span class="turn-live-badge">EN CONSULTA</span>
+            </div>
+            <div class="turn-patient-big">{{ p.nombre_completo }}</div>
+            <div class="turn-doc-line">
+              <ion-icon name="person-circle-outline"></ion-icon>
+              <span>{{ p.doctor_asignado || 'Dr. Ricardo Ramírez García' }}</span>
+            </div>
+            <div class="turn-actions" *ngIf="canManage">
+              <button type="button" class="btn-turn-done" (click)="changeStatus(p, 'atendido')">
+                <ion-icon name="checkmark-done-outline"></ion-icon>
+                <span>Finalizar / Atendido</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA 2: SIGUIENTES EN ESPERA -->
+      <div class="sf-card turnos-panel">
+        <div class="panel-head">
+          <ion-icon name="people-outline" style="font-size:22px;color:#fbbf24;"></ion-icon>
+          <h2>Siguientes en Sala de Espera ({{ waitingQueue.length }})</h2>
+        </div>
+
+        <div *ngIf="waitingQueue.length === 0" class="empty-turn-box">
+          <ion-icon name="hourglass-outline"></ion-icon>
+          <p>No hay pacientes esperando turno por el momento.</p>
+        </div>
+
+        <div class="queue-list" *ngIf="waitingQueue.length > 0">
+          <div *ngFor="let p of waitingQueue; let idx = index" class="queue-item-card">
+            <div class="queue-num">#{{ idx + 1 }}</div>
+            <div class="queue-info">
+              <div class="queue-name">{{ p.nombre_completo }}</div>
+              <div class="queue-meta">
+                <span class="q-folio">{{ p.folio }}</span>
+                <span>•</span>
+                <span>{{ p.doctor_asignado || 'Medicina General' }}</span>
+                <span *ngIf="p.hora_llegada">• Llegada: {{ p.hora_llegada }}</span>
+              </div>
+            </div>
+            <div class="queue-actions" *ngIf="canManage">
+              <button type="button" class="btn-call-turn" (click)="changeStatus(p, 'en_consulta')">
+                <ion-icon name="megaphone-outline"></ion-icon>
+                <span>Llamar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-content>

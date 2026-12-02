@@ -20,6 +20,11 @@
             <ion-icon name="flash-outline"></ion-icon>
             <span>Acciones Rápidas</span>
           </button>
+
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('turnos')" routerLink="/turnos">
+            <ion-icon name="tv-outline"></ion-icon>
+            <span>Turnos</span>
+          </button>
           
           <button class="nav-item-btn" [class.active]="currentRoute.includes('expediente') || currentRoute.includes('consulta')" routerLink="/expediente">
             <ion-icon name="folder-open-outline"></ion-icon>
