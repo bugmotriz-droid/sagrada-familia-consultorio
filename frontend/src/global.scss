@@ -1,4 +1,7 @@
-/* Estilos Globales Premium para Clínica Sagrada Familia */
+/* =========================================================
+   TEMA GLOBAL DARK OCEAN GLASSMORPHISM — SAGRADA FAMILIA
+   Unificado con el estilo visual del Login en todo el sistema
+   ========================================================= */
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "@ionic/angular/css/core.css";
 @import "@ionic/angular/css/normalize.css";
@@ -13,58 +16,322 @@
 
 :root {
   --sf-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --sf-navy: #0f172a;
-  --sf-ocean: #0369a1;
-  --sf-sky: #0284c7;
-  --sf-teal: #0e7490;
-  --sf-surface: #ffffff;
-  --sf-border: rgba(203, 213, 225, 0.72);
-  --sf-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
-  --sf-shadow-md: 0 10px 30px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
-  --sf-shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.10);
+  --sf-bg-deep: #041c2c;
+  --sf-glass: rgba(7, 26, 42, 0.76);
+  --sf-glass-strong: rgba(5, 21, 35, 0.88);
+  --sf-glass-soft: rgba(12, 38, 60, 0.56);
+  --sf-border: rgba(125, 211, 252, 0.22);
+  --sf-border-bright: rgba(56, 189, 248, 0.45);
+  --sf-text: #f1f5f9;
+  --sf-text-muted: #94a3b8;
+  --sf-cyan: #38bdf8;
+  --sf-shadow-md: 0 20px 50px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  --sf-shadow-lg: 0 28px 65px rgba(0, 0, 0, 0.55), 0 0 36px rgba(6, 182, 212, 0.14);
 }
 
 body {
   font-family: var(--sf-font);
-  background: linear-gradient(160deg, #f0f9ff 0%, #f8fafc 48%, #eef2f6 100%);
-  color: var(--sf-navy);
+  background-color: #041c2c;
+  color: var(--sf-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Fondo suave institucional para páginas internas (sin afectar Login ni Portal oscuro) */
-ion-content:not(.login-content):not(.portal-content) {
-  --background: linear-gradient(160deg, #f0f9ff 0%, #f8fafc 48%, #eef2f6 100%);
+/* Fondo atmosférico Dark Ocean idéntico al Login para TODO el sistema */
+ion-content {
+  --background: #041c2c;
+  --color: #f1f5f9;
 }
 
-/* Header Glassmorphism de la Clínica */
+ion-content::part(background) {
+  background-color: #041c2c;
+  background-image:
+    radial-gradient(rgba(186, 230, 253, 0.06) 1px, transparent 1px),
+    radial-gradient(circle at 12% 14%, rgba(6, 182, 212, 0.22) 0%, transparent 44%),
+    radial-gradient(circle at 88% 16%, rgba(244, 107, 92, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 74% 88%, rgba(245, 166, 35, 0.12) 0%, transparent 42%),
+    linear-gradient(140deg, #031522 0%, #072940 48%, #0a3652 78%, #051e30 100%);
+  background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: fixed;
+}
+
+/* Barra de Navegación Superior Dark Glassmorphism */
 .clinic-header {
-  --background: rgba(255, 255, 255, 0.86);
-  --color: var(--sf-navy);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(203, 213, 225, 0.65);
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+  --background: rgba(4, 22, 36, 0.88);
+  --color: #f8fafc;
+  background: rgba(4, 22, 36, 0.88) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(125, 211, 252, 0.20) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45) !important;
 
   ion-toolbar {
-    --background: transparent;
+    --background: transparent !important;
+    --color: #f8fafc !important;
+  }
+
+  .nav-item-btn {
+    color: #cbd5e1 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(125, 211, 252, 0.12) !important;
+    border-radius: 11px !important;
+
+    &:hover {
+      background: rgba(56, 189, 248, 0.14) !important;
+      color: #ffffff !important;
+      border-color: rgba(56, 189, 248, 0.35) !important;
+    }
+
+    &.active {
+      background: linear-gradient(135deg, #0284c7, #06b6d4) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.35) !important;
+    }
+  }
+
+  .user-name {
+    color: #f8fafc !important;
+  }
+
+  .sf-logout-btn {
+    background: rgba(244, 63, 94, 0.16) !important;
+    color: #fda4af !important;
+    border: 1px solid rgba(244, 63, 94, 0.32) !important;
+
+    &:hover {
+      background: rgba(244, 63, 94, 0.28) !important;
+      color: #ffffff !important;
+    }
   }
 }
 
-.brand-badge {
+/* Tarjetas Dark Glassmorphism en todo el sistema */
+.sf-card,
+.kpi-card,
+.patient-banner,
+.vital-card,
+.timeline-card,
+.rx-summary-card,
+.antecedentes-tab-section,
+.search-results-dropdown,
+.search-box,
+.modal-card,
+.settings-modal-card {
+  background: var(--sf-glass) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--sf-border) !important;
+  box-shadow: var(--sf-shadow-md) !important;
+  color: var(--sf-text) !important;
+}
+
+.sf-card {
+  padding: 22px;
+  margin-bottom: 20px;
+}
+
+.kpi-card {
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--sf-shadow-lg) !important;
+    border-color: var(--sf-border-bright) !important;
+  }
+}
+
+.kpi-val {
+  font-size: 30px;
+  font-weight: 800;
+  color: #ffffff !important;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.kpi-lbl {
+  font-size: 13px;
+  font-weight: 600;
+  color: #94a3b8 !important;
+  margin-top: 5px;
+}
+
+/* Tipografía clara sobre fondo oscuro (respetando la hoja de receta blanca) */
+ion-content:not(.portal-content) {
+  h1, h2, h3, h4,
+  .page-title,
+  .section-title,
+  .patient-fullname,
+  .res-name,
+  .vital-value-main,
+  .timeline-doctor,
+  .doc-tab-name {
+    color: #f8fafc !important;
+  }
+
+  p,
+  .page-subtitle,
+  .section-hint,
+  .res-meta,
+  .vital-label,
+  .vital-unit,
+  .doc-tab-sub,
+  .doc-specialty {
+    color: #94a3b8 !important;
+  }
+}
+
+/* Mantener hoja de receta médica en papel blanco nítido */
+.recipe-paper,
+.rx-paper-preview,
+.prescription-sheet {
+  background: #ffffff !important;
+  color: #0f172a !important;
+
+  h1, h2, h3, h4, p, span, div, td, th {
+    color: inherit;
+  }
+}
+
+/* Pestañas y controles secundarios en Dark Glass */
+.exp-tab-btn,
+.doc-tab-btn,
+.day-slot,
+.slot-item-row,
+.meta-pill,
+.btn-sugg,
+.btn-clean,
+.btn-secondary,
+.btn-settings-tarifas,
+.btn-add-vitals,
+.btn-repeat-rx {
+  background: rgba(15, 42, 66, 0.65) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(125, 211, 252, 0.22) !important;
+  border-radius: 12px !important;
+  transition: all 0.16s ease;
+
+  &:hover {
+    background: rgba(56, 189, 248, 0.16) !important;
+    border-color: rgba(56, 189, 248, 0.45) !important;
+    color: #ffffff !important;
+  }
+
+  &.active {
+    background: linear-gradient(135deg, #0284c7, #06b6d4) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: 0 6px 18px rgba(6, 182, 212, 0.32) !important;
+  }
+}
+
+/* Botones Primarios con Brillo Cyan/Ocean del Login */
+.btn-primary,
+.btn-new-patient,
+.btn-start-consult,
+.btn-save-continue {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 800;
-  color: var(--sf-teal);
-  letter-spacing: -0.4px;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 10px 18px;
+  font-family: var(--sf-font);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(6, 182, 212, 0.32) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+    box-shadow: 0 14px 30px rgba(6, 182, 212, 0.42) !important;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
 }
 
-.brand-badge .logo-icon {
-  font-size: 24px;
+/* Formularios Dark Glassmorphism */
+.sf-input-group {
+  margin-bottom: 14px;
 }
 
-/* Badges de Especialidades y Estados */
+.sf-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #bae6fd !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.sf-input,
+.sf-select,
+.sf-textarea,
+.search-input,
+.chips-editor-container {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid rgba(125, 211, 252, 0.24) !important;
+  border-radius: 12px !important;
+  font-family: var(--sf-font);
+  font-size: 14px;
+  color: #f8fafc !important;
+  outline: none;
+  background: rgba(3, 21, 34, 0.72) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+
+  &::placeholder {
+    color: #64748b !important;
+  }
+
+  &:focus {
+    background: rgba(4, 28, 44, 0.92) !important;
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3.5px rgba(56, 189, 248, 0.22) !important;
+  }
+}
+
+.sf-select option {
+  background: #072940;
+  color: #f8fafc;
+}
+
+/* Tablas en modo Dark Glass */
+table {
+  color: #e2e8f0;
+
+  th {
+    background: rgba(3, 21, 34, 0.72) !important;
+    color: #bae6fd !important;
+    border-bottom: 1px solid rgba(125, 211, 252, 0.2) !important;
+  }
+
+  td {
+    border-bottom: 1px solid rgba(125, 211, 252, 0.10) !important;
+    color: #e2e8f0 !important;
+  }
+
+  tr:hover td {
+    background: rgba(56, 189, 248, 0.07) !important;
+  }
+}
+
+/* Badges de Especialidades y Estados en tono luminoso */
 .badge-pill {
   padding: 5px 11px;
   border-radius: 9999px;
@@ -76,17 +343,17 @@ ion-content:not(.login-content):not(.portal-content) {
   align-items: center;
   gap: 5px;
 }
-.badge-general { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
-.badge-psico { background: #fce7f3; color: #be185d; border: 1px solid #fbcfe8; }
-.badge-lab { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
-.badge-farma { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
-.badge-espera { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-.badge-consulta { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
-.badge-atendido { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+.badge-general { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+.badge-psico { background: rgba(236, 72, 153, 0.18); color: #f9a8d4; border: 1px solid rgba(244, 114, 182, 0.35); }
+.badge-lab { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
+.badge-farma { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.35); }
+.badge-espera { background: rgba(245, 158, 11, 0.20); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
+.badge-consulta { background: rgba(16, 185, 129, 0.20); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
+.badge-atendido { background: rgba(14, 165, 233, 0.20); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
 .badge-alergia {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
+  background: rgba(239, 68, 68, 0.20);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
   font-weight: 800;
   letter-spacing: 0.4px;
   padding: 5px 12px;
@@ -95,113 +362,9 @@ ion-content:not(.login-content):not(.portal-content) {
 }
 
 @keyframes pulse-border {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
   70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
   100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-}
-
-/* Tarjetas y Contenedores Elevados */
-.sf-card {
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 18px;
-  border: 1px solid var(--sf-border);
-  box-shadow: var(--sf-shadow-md);
-  padding: 22px;
-  margin-bottom: 20px;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.kpi-card {
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 18px;
-  border: 1px solid var(--sf-border);
-  padding: 18px 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: var(--sf-shadow-md);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.kpi-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--sf-shadow-lg);
-  border-color: rgba(56, 189, 248, 0.55);
-}
-
-.kpi-val {
-  font-size: 30px;
-  font-weight: 800;
-  color: var(--sf-navy);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.kpi-lbl {
-  font-size: 13px;
-  font-weight: 600;
-  color: #64748b;
-  margin-top: 5px;
-}
-
-/* Botones Globales Estilizados */
-.btn-primary,
-.btn-new-patient,
-.btn-start-consult,
-.btn-save-continue {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%);
-  color: #ffffff;
-  border: none;
-  border-radius: 12px;
-  padding: 10px 18px;
-  font-family: var(--sf-font);
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.26);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
-}
-
-.btn-primary:hover,
-.btn-new-patient:hover,
-.btn-start-consult:hover,
-.btn-save-continue:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
-  box-shadow: 0 12px 26px rgba(2, 132, 199, 0.34);
-}
-
-.btn-primary:disabled,
-.btn-save-continue:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  background: #f8fafc;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  padding: 9px 16px;
-  font-family: var(--sf-font);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.16s ease;
-}
-
-.btn-secondary:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
-  color: #0f172a;
 }
 
 .btn-quick {
@@ -212,56 +375,18 @@ ion-content:not(.login-content):not(.portal-content) {
   height: 48px;
 }
 
-/* Formularios Limpios */
-.sf-input-group {
-  margin-bottom: 14px;
-}
-.sf-label {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #475569;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-.sf-input, .sf-select, .sf-textarea {
-  width: 100%;
-  padding: 11px 14px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 11px;
-  font-family: var(--sf-font);
-  font-size: 14px;
-  color: var(--sf-navy);
-  outline: none;
-  background: #f8fafc;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
-}
-.sf-input:focus, .sf-select:focus, .sf-textarea:focus {
-  background: #ffffff;
-  border-color: var(--sf-sky);
-  box-shadow: 0 0 0 3.5px rgba(2, 132, 199, 0.14);
-}
-
-/* Títulos de Página */
-.page-title {
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: var(--sf-navy);
-}
-
-/* Scrollbar discreto */
+/* Scrollbar oscuro elegante */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: rgba(3, 21, 34, 0.5);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(125, 211, 252, 0.28);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.65);
+  background: rgba(56, 189, 248, 0.5);
 }
