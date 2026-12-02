@@ -1,0 +1,83 @@
+<ion-content class="acciones-content">
+  <div class="acciones-container">
+    <div class="acciones-header">
+      <span class="acciones-kicker">ACCESO DIRECTO • SAGRADA FAMILIA</span>
+      <h1>Acciones Rápidas del Consultorio</h1>
+      <p>Ejecuta las tareas diarias más frecuentes en un solo clic</p>
+    </div>
+
+    <div class="acciones-grid">
+      <button type="button" class="accion-card accent-cyan" (click)="go('/recepcion')">
+        <div class="accion-icon"><ion-icon name="person-add-outline"></ion-icon></div>
+        <div class="accion-body">
+          <h3>Alta de Nuevo Paciente</h3>
+          <p>Registra un paciente en menos de 1 minuto con folio automático SF-XXXXX.</p>
+        </div>
+        <ion-icon name="arrow-forward-outline" class="accion-arrow"></ion-icon>
+      </button>
+
+      <button type="button" class="accion-card accent-emerald" (click)="go('/expediente')">
+        <div class="accion-icon"><ion-icon name="folder-open-outline"></ion-icon></div>
+        <div class="accion-body">
+          <h3>Expediente y Nueva Consulta</h3>
+          <p>Busca cualquier paciente, revisa su historial o atiende una consulta y genera receta.</p>
+        </div>
+        <ion-icon name="arrow-forward-outline" class="accion-arrow"></ion-icon>
+      </button>
+
+      <button type="button" class="accion-card accent-blue" (click)="go('/recepcion')">
+        <div class="accion-icon"><ion-icon name="calendar-outline"></ion-icon></div>
+        <div class="accion-body">
+          <h3>Agenda de Citas Multimédico</h3>
+          <p>Consulta horarios del Dr. Ricardo y Dra. Norma, agenda citas y configura tarifas.</p>
+        </div>
+        <ion-icon name="arrow-forward-outline" class="accion-arrow"></ion-icon>
+      </button>
+
+      <button type="button" class="accion-card accent-amber" (click)="go('/farmacia')">
+        <div class="accion-icon"><ion-icon name="bandage-outline"></ion-icon></div>
+        <div class="accion-body">
+          <h3>Farmacia y Dispensario</h3>
+          <p>Surte recetas emitidas en consultorio y controla el inventario de medicamentos.</p>
+        </div>
+        <ion-icon name="arrow-forward-outline" class="accion-arrow"></ion-icon>
+      </button>
+
+      <button type="button" class="accion-card accent-rose" (click)="openBlankPdf()">
+        <div class="accion-icon"><ion-icon name="document-text-outline"></ion-icon></div>
+        <div class="accion-body">
+          <h3>Receta en Blanco (PDF Oficial)</h3>
+          <p>Descarga o imprime el talonario oficial de Sagrada Familia listo para llenar a mano.</p>
+        </div>
+        <ion-icon name="download-outline" class="accion-arrow"></ion-icon>
+      </button>
+
+      <button type="button" class="accion-card accent-violet" (click)="openBlankHtml()">
+        <div class="accion-icon"><ion-icon name="print-outline"></ion-icon></div>
+        <div class="accion-body">
+          <h3>Imprimir Talonario en Blanco</h3>
+          <p>Abre la versión lista para impresión directa en navegador del formato oficial.</p>
+        </div>
+        <ion-icon name="open-outline" class="accion-arrow"></ion-icon>
+      </button>
+
+      <button type="button" class="accion-card accent-teal" (click)="openPortal()">
+        <div class="accion-icon"><ion-icon name="globe-outline"></ion-icon></div>
+        <div class="accion-body">
+          <h3>Portal Público de Pacientes</h3>
+          <p>Abre el portal web donde los pacientes reservan citas con horarios en tiempo real.</p>
+        </div>
+        <ion-icon name="open-outline" class="accion-arrow"></ion-icon>
+      </button>
+
+      <button type="button" class="accion-card accent-indigo" *ngIf="auth.currentUser?.role === 'superadmin'" (click)="go('/errores')">
+        <div class="accion-icon"><ion-icon name="shield-checkmark-outline"></ion-icon></div>
+        <div class="accion-body">
+          <h3>Panel de Administración</h3>
+          <p>Revisa errores, limpia o carga datos demo, gestiona usuarios y descarga respaldos.</p>
+        </div>
+        <ion-icon name="arrow-forward-outline" class="accion-arrow"></ion-icon>
+      </button>
+    </div>
+  </div>
+</ion-content>

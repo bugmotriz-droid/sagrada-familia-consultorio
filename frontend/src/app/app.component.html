@@ -15,6 +15,11 @@
             <span>Dashboard</span>
             <span class="nav-unread-badge" *ngIf="unreadAppointments > 0">{{ unreadAppointments }}</span>
           </button>
+
+          <button class="nav-item-btn" [class.active]="currentRoute.includes('acciones')" routerLink="/acciones">
+            <ion-icon name="flash-outline"></ion-icon>
+            <span>Acciones Rápidas</span>
+          </button>
           
           <button class="nav-item-btn" [class.active]="currentRoute.includes('expediente') || currentRoute.includes('consulta')" routerLink="/expediente">
             <ion-icon name="folder-open-outline"></ion-icon>
@@ -42,8 +47,8 @@
             [class.active]="currentRoute.includes('errores')"
             routerLink="/errores"
           >
-            <ion-icon name="bug-outline"></ion-icon>
-            <span>Errores</span>
+            <ion-icon name="shield-checkmark-outline"></ion-icon>
+            <span>Panel</span>
           </button>
         </div>
 

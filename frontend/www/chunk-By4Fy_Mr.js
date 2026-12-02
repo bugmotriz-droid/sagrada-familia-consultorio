@@ -1,0 +1,1 @@
+import{Ct as f}from"./main-3SP7TYOE.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

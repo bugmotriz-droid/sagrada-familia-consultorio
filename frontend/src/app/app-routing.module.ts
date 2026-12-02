@@ -19,6 +19,11 @@ const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'acciones',
+    loadChildren: () => import('./acciones/acciones.module').then(m => m.AccionesPageModule),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'expediente',
     loadChildren: () => import('./expediente/expediente.module').then(m => m.ExpedientePageModule),
     canActivate: [AuthGuard]
