@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, HostListener } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
@@ -69,8 +69,17 @@ export class ConsultaPage implements OnInit {
     private auth: AuthService,
     private route: ActivatedRoute,
     private router: Router,
-    private notify: UiNotifyService
+    private notify: UiNotifyService,
+    private cdr: ChangeDetectorRef
   ) {}
+
+  // Refresca la vista previa de la receta en vivo con cada tecla o cambio del formulario
+  @HostListener('input')
+  @HostListener('change')
+  @HostListener('click')
+  refreshLivePreview() {
+    this.cdr.detectChanges();
+  }
 
   ngOnInit() {
     const now = new Date();
@@ -78,13 +87,24 @@ export class ConsultaPage implements OnInit {
     this.currentTime = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
 
     this.route.queryParams.subscribe(params => {
-      this.patientId = params['patientId'] ? parseInt(params['patientId'], 10) : 1;
+      const pid = params['patientId'] ? parseInt(params['patientId'], 10) : 0;
+      if (!pid) {
+        this.notify.info('Selecciona primero un paciente para iniciar la consulta.', 'Selecciona paciente');
+        this.router.navigate(['/expediente']);
+        return;
+      }
+      this.patientId = pid;
       this.loadPatient(this.patientId);
     });
   }
 
   loadPatient(id: number) {
     this.api.getPatientDetail(id).subscribe({
+      error: () => {
+        this.patient = null;
+        this.notify.error('El paciente seleccionado ya no existe. Elige otro desde Expediente.', 'Paciente no encontrado');
+        this.router.navigate(['/expediente']);
+      },
       next: (res) => {
         this.patient = res.patient;
         if (res.vital_signs && res.vital_signs.length) {
@@ -96,6 +116,7 @@ export class ConsultaPage implements OnInit {
           this.vitals.talla = lv.talla || 1.75;
           this.vitals.spo2 = lv.spo2 || 98;
         }
+        this.cdr.detectChanges();
       }
     });
   }
@@ -106,7 +127,10 @@ export class ConsultaPage implements OnInit {
       return;
     }
     this.api.searchCIE10(this.diagnostico_desc).subscribe({
-      next: (res) => this.cie10Suggestions = res
+      next: (res) => {
+        this.cie10Suggestions = res;
+        this.cdr.detectChanges();
+      }
     });
   }
 
@@ -114,6 +138,7 @@ export class ConsultaPage implements OnInit {
     this.diagnostico_codigo = item.codigo;
     this.diagnostico_desc = item.descripcion;
     this.cie10Suggestions = [];
+    this.cdr.detectChanges();
   }
 
   addMedication() {
@@ -132,7 +157,16 @@ export class ConsultaPage implements OnInit {
   }
 
   saveConsultation() {
+    if (!this.patient || !this.patientId) {
+      this.notify.warning('Selecciona un paciente válido antes de guardar.', 'Sin paciente');
+      return;
+    }
+    if (!this.motivo || !this.motivo.trim()) {
+      this.notify.warning('Escribe el motivo de la consulta.', 'Campo requerido');
+      return;
+    }
     this.saving = true;
+    this.cdr.detectChanges();
     const currentUser: any = this.auth.currentUser || {
       id: 1,
       full_name: 'Dr. Ricardo Ramírez García',
@@ -171,30 +205,39 @@ export class ConsultaPage implements OnInit {
       next: (res) => {
         this.saving = false;
         this.lastCreatedRxId = res.prescription_id;
-        this.notify.success(`Folio de receta: ${res.folio_receta || 'SF-REC-001'}`, 'Consulta guardada');
+        this.notify.success(res.folio_receta ? `Folio de receta: ${res.folio_receta}` : 'Consulta registrada en el expediente.', 'Consulta guardada');
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.saving = false;
         this.notify.error(err.error?.detail || err.message, 'Error al guardar consulta');
+        this.cdr.detectChanges();
       }
     });
   }
 
   printDirect() {
-    if (this.lastCreatedRxId) {
-      window.open(this.api.getPrescriptionPrintUrl(this.lastCreatedRxId), '_blank');
-    } else {
-      window.open(this.api.getPrescriptionPrintUrl(1), '_blank');
+    if (!this.lastCreatedRxId) {
+      this.notify.info('Guarda primero la consulta para generar la receta oficial.', 'Receta pendiente');
+      return;
     }
+    window.open(this.api.getPrescriptionPrintUrl(this.lastCreatedRxId), '_blank');
   }
 
   downloadPdf() {
-    const rxId = this.lastCreatedRxId || 1;
-    window.open(this.api.getPrescriptionPdfUrl(rxId), '_blank');
+    if (!this.lastCreatedRxId) {
+      this.notify.info('Guarda primero la consulta para generar el PDF.', 'Receta pendiente');
+      return;
+    }
+    window.open(this.api.getPrescriptionPdfUrl(this.lastCreatedRxId), '_blank');
   }
 
   shareWhatsApp() {
-    const rxId = this.lastCreatedRxId || 1;
+    if (!this.lastCreatedRxId) {
+      this.notify.info('Guarda primero la consulta para compartir la receta.', 'Receta pendiente');
+      return;
+    }
+    const rxId = this.lastCreatedRxId;
     this.api.getPrescriptionWhatsApp(rxId).subscribe({
       next: (res) => {
         window.open(res.whatsapp_url, '_blank');

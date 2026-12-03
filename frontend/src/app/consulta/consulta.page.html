@@ -333,22 +333,22 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
           <!-- Rejilla de Datos del Paciente y Signos (Replicando la plantilla impresa) -->
           <div class="rx-patient-info-frame">
             <div class="info-row">
-              <div class="col-grow"><span class="t-lbl">NOMBRE:</span> <span class="t-val">{{ patient?.nombre_completo || 'Juan Pérez Pérez' }}</span></div>
+              <div class="col-grow"><span class="t-lbl">NOMBRE:</span> <span class="t-val">{{ patient?.nombre_completo || '—' }}</span></div>
               <div class="col-fixed"><span class="t-lbl">FECHA:</span> <span class="t-val">{{ todayDate }}</span></div>
             </div>
             <div class="info-row">
-              <div><span class="t-lbl">F.N.:</span> <span class="t-val">{{ patient?.fecha_nacimiento || '12/05/1984' }}</span></div>
+              <div><span class="t-lbl">F.N.:</span> <span class="t-val">{{ patient?.fecha_nacimiento || '—' }}</span></div>
               <div><span class="t-lbl">HORA:</span> <span class="t-val">{{ currentTime }}</span></div>
             </div>
             <div class="info-row signs-row">
-              <div><span class="t-lbl">EDAD:</span> <span class="t-val">{{ patient?.edad || 42 }}</span></div>
-              <div><span class="t-lbl">PESO:</span> <span class="t-val">{{ vitals.peso || 78.5 }} kg</span></div>
-              <div><span class="t-lbl">GLUC.:</span> <span class="t-val">{{ vitals.glucosa || 95 }} mg/dl</span></div>
+              <div><span class="t-lbl">EDAD:</span> <span class="t-val">{{ patient?.edad || '—' }}</span></div>
+              <div><span class="t-lbl">PESO:</span> <span class="t-val">{{ vitals.peso || '—' }} kg</span></div>
+              <div><span class="t-lbl">GLUC.:</span> <span class="t-val">{{ vitals.glucosa || '—' }} mg/dl</span></div>
               <div><span class="t-lbl">T/A:</span> <span class="t-val">{{ vitals.ta_sistolica }}/{{ vitals.ta_diastolica }}</span></div>
-              <div><span class="t-lbl">TEMP:</span> <span class="t-val">{{ vitals.temperatura || 36.5 }} °C</span></div>
-              <div><span class="t-lbl">TALLA:</span> <span class="t-val">{{ vitals.talla || 1.75 }} m</span></div>
-              <div><span class="t-lbl text-danger">ALERGIA:</span> <span class="t-val text-danger font-bold">{{ patient?.alergias || 'Penicilina' }}</span></div>
-              <div><span class="t-lbl">SPO:</span> <span class="t-val">98%</span></div>
+              <div><span class="t-lbl">TEMP:</span> <span class="t-val">{{ vitals.temperatura || '—' }} °C</span></div>
+              <div><span class="t-lbl">TALLA:</span> <span class="t-val">{{ vitals.talla || '—' }} m</span></div>
+              <div><span class="t-lbl text-danger">ALERGIA:</span> <span class="t-val text-danger font-bold">{{ patient?.alergias || 'Ninguna' }}</span></div>
+              <div><span class="t-lbl">SPO:</span> <span class="t-val">{{ vitals.spo2 || '—' }}%</span></div>
               <div><span class="t-lbl">SEX:</span> <span class="t-val">{{ patient?.sexo === 'Femenino' ? 'F' : 'M' }}</span></div>
             </div>
             <div class="info-row" *ngIf="diagnostico_codigo">

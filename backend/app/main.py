@@ -702,6 +702,12 @@ def create_consultation(
 ):
     with get_db() as conn:
         cursor = conn.cursor()
+        cursor.execute("SELECT id FROM patients WHERE id = ?", (c.patient_id,))
+        if not cursor.fetchone():
+            raise HTTPException(
+                status_code=404,
+                detail="El paciente seleccionado no existe. Selecciónalo nuevamente desde Expediente.",
+            )
         fecha_val = c.fecha or datetime.now().strftime("%Y-%m-%d")
         cursor.execute(
             """

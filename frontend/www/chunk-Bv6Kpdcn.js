@@ -1,1 +1,0 @@
-import{rt as u,t as I}from"./main-TLD3XL4W.js";export{I as createGesture};
