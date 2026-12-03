@@ -779,3 +779,585 @@
   gap: 8px;
 }
 
+
+/* =========================================================
+   REDISEÑO VISUAL DEL FORMULARIO DE CONSULTA (DARK OCEAN)
+   ========================================================= */
+.consulta-content {
+  --background: transparent !important;
+}
+
+.sf-container-fluid {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 20px 22px 40px !important;
+}
+
+/* ---------- Barra superior del paciente ---------- */
+.cx-topbar {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 22px !important;
+  margin-bottom: 20px !important;
+  border-radius: 20px !important;
+  background: rgba(7, 26, 42, 0.82) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(125, 211, 252, 0.22) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38) !important;
+}
+
+.cx-patient-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cx-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0284c7, #06b6d4);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(6, 182, 212, 0.35);
+}
+
+.cx-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #38bdf8;
+}
+
+.cx-patient-name {
+  margin: 2px 0 6px !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+}
+
+.cx-patient-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cx-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  color: #cbd5e1;
+}
+
+.cx-tag-folio {
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.16);
+  border-color: rgba(56, 189, 248, 0.35);
+  font-weight: 800;
+}
+
+.cx-tag-danger {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.45);
+  font-weight: 800;
+}
+
+.top-action-buttons {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px !important;
+}
+
+.btn-action {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px !important;
+  border-radius: 11px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(125, 211, 252, 0.22) !important;
+  background: rgba(15, 42, 66, 0.7) !important;
+  color: #e2e8f0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: all 0.16s ease;
+
+  &:hover {
+    background: rgba(56, 189, 248, 0.16) !important;
+    border-color: rgba(56, 189, 248, 0.45) !important;
+    color: #fff !important;
+  }
+}
+
+.btn-whatsapp-head {
+  color: #86efac !important;
+  border-color: rgba(34, 197, 94, 0.35) !important;
+}
+
+.btn-save-head {
+  background: linear-gradient(135deg, #0284c7, #06b6d4) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 8px 20px rgba(6, 182, 212, 0.32) !important;
+}
+
+/* ---------- Layout dual ---------- */
+.consulta-dual-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
+  gap: 22px !important;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .consulta-dual-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.cx-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* ---------- Secciones numeradas ---------- */
+.cx-section {
+  position: relative;
+  padding: 20px 22px !important;
+  margin: 0 !important;
+  border-radius: 18px;
+  background: rgba(7, 26, 42, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(125, 211, 252, 0.2);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+  transition: border-color 0.18s ease;
+
+  &:focus-within {
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32), 0 0 0 3px rgba(56, 189, 248, 0.12);
+  }
+}
+
+.cx-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+
+  h3 {
+    margin: 0;
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    color: #f8fafc !important;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 12.5px !important;
+    color: #94a3b8 !important;
+  }
+}
+
+.cx-head-split {
+  justify-content: space-between;
+}
+
+.cx-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cx-step {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #38bdf8;
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+
+.cx-subfield {
+  margin-top: 14px;
+}
+
+.cx-field-lbl {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #bae6fd;
+  margin-bottom: 6px;
+}
+
+/* ---------- Signos vitales ---------- */
+.cx-vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .cx-vitals-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cx-vital {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(3, 21, 34, 0.6);
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  cursor: text;
+  transition: border-color 0.16s ease;
+
+  &:focus-within {
+    border-color: #38bdf8;
+  }
+}
+
+.cx-vital-lbl {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #94a3b8;
+
+  ion-icon {
+    font-size: 14px;
+    color: #38bdf8;
+  }
+}
+
+.cx-vital-input {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+
+  input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 800;
+    font-family: inherit;
+    padding: 0;
+  }
+
+  em {
+    font-style: normal;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+  }
+}
+
+/* ---------- CIE-10 ---------- */
+.cie10-search-box {
+  position: relative;
+}
+
+.cie10-inputs-row {
+  display: grid !important;
+  grid-template-columns: 150px 1fr !important;
+  gap: 10px !important;
+}
+
+.cie10-dropdown {
+  background: #072940 !important;
+  border: 1px solid rgba(56, 189, 248, 0.38) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5) !important;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.cie10-item {
+  border-bottom: 1px solid rgba(125, 211, 252, 0.1) !important;
+  color: #e2e8f0 !important;
+
+  &:hover {
+    background: rgba(56, 189, 248, 0.14) !important;
+  }
+}
+
+.s-code {
+  color: #38bdf8 !important;
+  font-weight: 800 !important;
+}
+
+.s-desc {
+  color: #e2e8f0 !important;
+}
+
+/* ---------- Medicamentos ---------- */
+.btn-add-med {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px !important;
+  border-radius: 11px !important;
+  border: none !important;
+  background: linear-gradient(135deg, #0284c7, #06b6d4) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 16px rgba(6, 182, 212, 0.3) !important;
+  cursor: pointer;
+}
+
+.cx-empty-meds {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 13px;
+  border: 1px dashed rgba(125, 211, 252, 0.28);
+  color: #94a3b8;
+  font-size: 13px;
+
+  ion-icon {
+    font-size: 22px;
+    color: #38bdf8;
+  }
+}
+
+.medication-edit-card {
+  padding: 14px !important;
+  margin-bottom: 10px !important;
+  border-radius: 14px !important;
+  background: rgba(3, 21, 34, 0.6) !important;
+  border: 1px solid rgba(125, 211, 252, 0.18) !important;
+  border-left: 3px solid #38bdf8 !important;
+  box-shadow: none !important;
+}
+
+.med-card-header {
+  display: flex !important;
+  align-items: center;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+
+.med-index {
+  min-width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: rgba(14, 165, 233, 0.2) !important;
+  color: #7dd3fc !important;
+  font-weight: 800 !important;
+  font-size: 13px !important;
+}
+
+.med-name-input {
+  font-weight: 700 !important;
+  font-size: 14.5px !important;
+}
+
+.btn-remove-med {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(248, 113, 113, 0.35) !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  color: #fca5a5 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.28) !important;
+    color: #fff !important;
+  }
+}
+
+.med-details-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+}
+
+@media (max-width: 640px) {
+  .med-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+.sub-lbl {
+  display: block;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #94a3b8 !important;
+  margin-bottom: 4px !important;
+}
+
+.med-details-grid .sf-input,
+.note-input {
+  padding: 9px 11px !important;
+  font-size: 13px !important;
+}
+
+/* ---------- Barra de guardado ---------- */
+.cx-save-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(4, 22, 36, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+.cx-save-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #94a3b8;
+
+  ion-icon {
+    font-size: 17px;
+    color: #38bdf8;
+  }
+
+  b {
+    color: #6ee7b7;
+  }
+}
+
+.cx-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.35);
+  transition: transform 0.16s ease, filter 0.16s ease;
+
+  ion-icon {
+    font-size: 19px;
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+/* ---------- Vista previa de receta (columna derecha) ---------- */
+.preview-right-card {
+  position: sticky;
+  top: 16px;
+}
+
+.preview-banner-tag {
+  background: rgba(7, 26, 42, 0.82) !important;
+  color: #7dd3fc !important;
+  border: 1px solid rgba(56, 189, 248, 0.3) !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+}
+
+.rx-vector-sheet {
+  border-radius: 14px !important;
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* ---------- Panel Word en oscuro ---------- */
+.word-feeder-panel {
+  h3 {
+    color: #f8fafc !important;
+  }
+  p {
+    color: #94a3b8 !important;
+  }
+}
+
+.word-dropzone {
+  background: rgba(3, 21, 34, 0.6) !important;
+  border: 2px dashed rgba(56, 189, 248, 0.38) !important;
+  color: #e2e8f0 !important;
+
+  b {
+    color: #f8fafc !important;
+  }
+}
+
+.word-tab-btn {
+  background: rgba(15, 42, 66, 0.65) !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(125, 211, 252, 0.22) !important;
+
+  &.active {
+    background: linear-gradient(135deg, #0284c7, #06b6d4) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+  }
+}
+
+.btn-close-word-panel {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(125, 211, 252, 0.22) !important;
+}

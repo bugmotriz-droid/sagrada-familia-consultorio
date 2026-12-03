@@ -1,11 +1,20 @@
 <ion-content class="consulta-content">
   <div class="sf-container-fluid">
     <!-- Top Action Bar -->
-    <div class="consulta-top-bar">
-      <div class="patient-title-group">
-        <h2>Consulta Médica: <b>{{ patient?.nombre_completo || 'Paciente Seleccionado' }}</b></h2>
-        <span class="folio-tag">Folio: {{ patient?.folio || 'SF-10482' }}</span>
-        <span *ngIf="patient?.alerta_alergia" class="allergy-flag">⚠️ {{ patient?.alerta_alergia }}</span>
+    <div class="consulta-top-bar cx-topbar">
+      <div class="cx-patient-head">
+        <div class="cx-avatar">{{ (patient?.nombre_completo || 'P').charAt(0) }}</div>
+        <div>
+          <span class="cx-kicker">CONSULTA MÉDICA EN CURSO</span>
+          <h2 class="cx-patient-name">{{ patient?.nombre_completo || 'Paciente Seleccionado' }}</h2>
+          <div class="cx-patient-tags">
+            <span class="cx-tag cx-tag-folio">{{ patient?.folio || 'Sin folio' }}</span>
+            <span class="cx-tag">{{ patient?.edad || '—' }} años</span>
+            <span class="cx-tag">{{ patient?.sexo || '—' }}</span>
+            <span class="cx-tag">Sangre {{ patient?.tipo_sangre || '—' }}</span>
+            <span *ngIf="patient?.alerta_alergia" class="cx-tag cx-tag-danger">⚠️ {{ patient?.alerta_alergia }}</span>
+          </div>
+        </div>
       </div>
 
       <div class="top-action-buttons">
@@ -124,56 +133,65 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
     <!-- Dual Layout: Formulario a la Izquierda, Receta Oficial Sagrada Familia a la Derecha -->
     <div class="consulta-dual-grid">
       <!-- PANEL IZQUIERDO: FORMULARIO DE CONSULTA -->
-      <div class="sf-card form-left-card">
-        <div class="form-section-title">
-          <ion-icon name="clipboard-outline"></ion-icon>
-          <span>Formulario de Consulta Clínica</span>
-        </div>
-
-        <!-- Paciente Info rápida -->
-        <div class="patient-quick-badge-grid">
-          <div><span class="lbl">Edad:</span> <b>{{ patient?.edad || 42 }} años</b></div>
-          <div><span class="lbl">Sexo:</span> <b>{{ patient?.sexo || 'Masculino' }}</b></div>
-          <div><span class="lbl">Tipo:</span> <b>{{ patient?.tipo_sangre || 'O+' }}</b></div>
-          <div><span class="lbl">Alergias:</span> <b class="text-danger">{{ patient?.alergias || 'Penicilina' }}</b></div>
-        </div>
-
-        <!-- Motivo de Consulta -->
-        <div class="sf-input-group">
-          <label class="sf-label">Motivo de Consulta y Padecimiento Actual</label>
-          <textarea [(ngModel)]="motivo" rows="2" class="sf-textarea" placeholder="ej. Control de hipertensión y revisión de dolor de garganta..."></textarea>
-        </div>
-
-        <!-- Signos Vitales Rápidos -->
-        <div class="vitals-subform">
-          <label class="sf-label">Signos Vitales del Día</label>
-          <div class="vitals-row">
+      <div class="form-left-card cx-form">
+        <!-- SECCIÓN 1: MOTIVO -->
+        <section class="cx-section">
+          <div class="cx-section-head">
+            <span class="cx-step">1</span>
             <div>
-              <span class="sub-lbl">T/A Sistólica</span>
-              <input type="number" [(ngModel)]="vitals.ta_sistolica" class="sf-input mini-input" placeholder="120">
-            </div>
-            <div>
-              <span class="sub-lbl">T/A Diastólica</span>
-              <input type="number" [(ngModel)]="vitals.ta_diastolica" class="sf-input mini-input" placeholder="80">
-            </div>
-            <div>
-              <span class="sub-lbl">Glucosa (mg/dL)</span>
-              <input type="number" [(ngModel)]="vitals.glucosa" class="sf-input mini-input" placeholder="95">
-            </div>
-            <div>
-              <span class="sub-lbl">Peso (kg)</span>
-              <input type="number" step="0.1" [(ngModel)]="vitals.peso" class="sf-input mini-input" placeholder="78.5">
-            </div>
-            <div>
-              <span class="sub-lbl">Talla (m)</span>
-              <input type="number" step="0.01" [(ngModel)]="vitals.talla" class="sf-input mini-input" placeholder="1.75">
+              <h3>Motivo de Consulta</h3>
+              <p>Padecimiento actual referido por el paciente</p>
             </div>
           </div>
-        </div>
+          <textarea [(ngModel)]="motivo" rows="3" class="sf-textarea" placeholder="ej. Control de hipertensión y revisión de dolor de garganta..."></textarea>
+        </section>
 
-        <!-- Diagnóstico CIE-10 Inteligente -->
-        <div class="sf-input-group cie10-search-box">
-          <label class="sf-label">Diagnóstico CIE-10 (Catálogo Oficial)</label>
+        <!-- SECCIÓN 2: SIGNOS VITALES -->
+        <section class="cx-section">
+          <div class="cx-section-head">
+            <span class="cx-step">2</span>
+            <div>
+              <h3>Signos Vitales del Día</h3>
+              <p>Se reflejan en la receta y en el expediente</p>
+            </div>
+          </div>
+          <div class="cx-vitals-grid">
+            <label class="cx-vital">
+              <span class="cx-vital-lbl"><ion-icon name="heart-outline"></ion-icon> T/A Sistólica</span>
+              <div class="cx-vital-input"><input type="number" [(ngModel)]="vitals.ta_sistolica" placeholder="120"><em>mmHg</em></div>
+            </label>
+            <label class="cx-vital">
+              <span class="cx-vital-lbl"><ion-icon name="heart-outline"></ion-icon> T/A Diastólica</span>
+              <div class="cx-vital-input"><input type="number" [(ngModel)]="vitals.ta_diastolica" placeholder="80"><em>mmHg</em></div>
+            </label>
+            <label class="cx-vital">
+              <span class="cx-vital-lbl"><ion-icon name="water-outline"></ion-icon> Glucosa</span>
+              <div class="cx-vital-input"><input type="number" [(ngModel)]="vitals.glucosa" placeholder="95"><em>mg/dL</em></div>
+            </label>
+            <label class="cx-vital">
+              <span class="cx-vital-lbl"><ion-icon name="thermometer-outline"></ion-icon> Temperatura</span>
+              <div class="cx-vital-input"><input type="number" step="0.1" [(ngModel)]="vitals.temperatura" placeholder="36.5"><em>°C</em></div>
+            </label>
+            <label class="cx-vital">
+              <span class="cx-vital-lbl"><ion-icon name="barbell-outline"></ion-icon> Peso</span>
+              <div class="cx-vital-input"><input type="number" step="0.1" [(ngModel)]="vitals.peso" placeholder="78.5"><em>kg</em></div>
+            </label>
+            <label class="cx-vital">
+              <span class="cx-vital-lbl"><ion-icon name="resize-outline"></ion-icon> Talla</span>
+              <div class="cx-vital-input"><input type="number" step="0.01" [(ngModel)]="vitals.talla" placeholder="1.75"><em>m</em></div>
+            </label>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 3: DIAGNÓSTICO -->
+        <section class="cx-section cie10-search-box">
+          <div class="cx-section-head">
+            <span class="cx-step">3</span>
+            <div>
+              <h3>Diagnóstico CIE-10</h3>
+              <p>Escribe la descripción y elige del catálogo oficial</p>
+            </div>
+          </div>
           <div class="cie10-inputs-row">
             <input type="text" [(ngModel)]="diagnostico_codigo" class="sf-input code-input" placeholder="Clave CIE-10 (ej. J06.9)">
             <input 
@@ -192,22 +210,32 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
               <span class="s-desc">{{ s.descripcion }}</span>
             </div>
           </div>
-        </div>
 
-        <!-- Notas de Exploración y Plan -->
-        <div class="sf-input-group">
-          <label class="sf-label">Exploración Física y Notas Clínicas</label>
-          <textarea [(ngModel)]="notas_clinicas" rows="2" class="sf-textarea" placeholder="Hallazgos físicos, auscultación cardiopulmonar, reflejos..."></textarea>
-        </div>
+          <div class="cx-subfield">
+            <label class="cx-field-lbl">Exploración Física y Notas Clínicas</label>
+            <textarea [(ngModel)]="notas_clinicas" rows="3" class="sf-textarea" placeholder="Hallazgos físicos, auscultación cardiopulmonar, reflejos..."></textarea>
+          </div>
+        </section>
 
-        <!-- Prescripción de Medicamentos Dinámica -->
-        <div class="prescriptions-manager">
-          <div class="manager-head">
-            <label class="sf-label">Prescripción de Medicamentos</label>
+        <!-- SECCIÓN 4: MEDICAMENTOS -->
+        <section class="cx-section prescriptions-manager">
+          <div class="cx-section-head cx-head-split">
+            <div class="cx-head-left">
+              <span class="cx-step">4</span>
+              <div>
+                <h3>Prescripción de Medicamentos</h3>
+                <p>{{ medicamentos.length }} medicamento{{ medicamentos.length === 1 ? '' : 's' }} en la receta</p>
+              </div>
+            </div>
             <button class="btn-add-med" (click)="addMedication()">
-              <ion-icon name="add-circle"></ion-icon>
-              <span>+ Agregar Medicamento</span>
+              <ion-icon name="add-circle-outline"></ion-icon>
+              <span>Agregar</span>
             </button>
+          </div>
+
+          <div *ngIf="medicamentos.length === 0" class="cx-empty-meds">
+            <ion-icon name="medkit-outline"></ion-icon>
+            <span>Sin medicamentos. Presiona <b>Agregar</b> para iniciar la receta.</span>
           </div>
 
           <div *ngFor="let m of medicamentos; let i = index" class="medication-edit-card">
@@ -242,12 +270,27 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
               <input type="text" [(ngModel)]="m.indicaciones" class="sf-input note-input" placeholder="Indicaciones específicas: Tomar junto con alimentos, abundante agua...">
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Recomendaciones Dietéticas y Cuidados -->
-        <div class="sf-input-group" style="margin-top: 14px;">
-          <label class="sf-label">Recomendaciones Dietéticas y Cuidados Generales</label>
-          <textarea [(ngModel)]="recomendaciones_dieteticas" rows="2" class="sf-textarea"></textarea>
+        <!-- SECCIÓN 5: RECOMENDACIONES -->
+        <section class="cx-section">
+          <div class="cx-section-head">
+            <span class="cx-step">5</span>
+            <div>
+              <h3>Recomendaciones Dietéticas y Cuidados</h3>
+              <p>Aparecen en la franja azul de la receta oficial</p>
+            </div>
+          </div>
+          <textarea [(ngModel)]="recomendaciones_dieteticas" rows="3" class="sf-textarea"></textarea>
+        </section>
+
+        <!-- Barra inferior fija de guardado -->
+        <div class="cx-save-bar">
+          <span class="cx-save-hint"><ion-icon name="information-circle-outline"></ion-icon> Al guardar se genera la receta y el turno del paciente pasa a <b>Atendido</b>.</span>
+          <button class="cx-save-btn" (click)="saveConsultation()" [disabled]="saving">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+            <span>{{ saving ? 'Guardando...' : 'Guardar Consulta y Generar Receta' }}</span>
+          </button>
         </div>
       </div>
 
