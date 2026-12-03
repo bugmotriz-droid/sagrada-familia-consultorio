@@ -7,7 +7,7 @@
     </div>
 
     <div class="acciones-grid">
-      <button type="button" class="accion-card accent-cyan" (click)="go('/recepcion')">
+      <button type="button" class="accion-card accent-cyan" (click)="go('/recepcion', { tab: 'alta' })">
         <div class="accion-icon"><ion-icon name="person-add-outline"></ion-icon></div>
         <div class="accion-body">
           <h3>Alta de Nuevo Paciente</h3>
@@ -25,7 +25,7 @@
         <ion-icon name="arrow-forward-outline" class="accion-arrow"></ion-icon>
       </button>
 
-      <button type="button" class="accion-card accent-blue" (click)="go('/recepcion')">
+      <button type="button" class="accion-card accent-blue" (click)="go('/recepcion', { tab: 'agenda' })">
         <div class="accion-icon"><ion-icon name="calendar-outline"></ion-icon></div>
         <div class="accion-body">
           <h3>Agenda de Citas Multimédico</h3>

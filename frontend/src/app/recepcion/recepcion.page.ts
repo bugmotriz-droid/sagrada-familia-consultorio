@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Router, ActivatedRoute } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { UiNotifyService } from '../services/ui-notify.service';
 
@@ -11,6 +11,13 @@ import { UiNotifyService } from '../services/ui-notify.service';
 })
 export class RecepcionPage implements OnInit {
   saving = false;
+  activeTab: 'alta' | 'agenda' = 'alta';
+
+  // Alta desde receta anterior en Word
+  wordMode: 'file' | 'text' = 'file';
+  wordFile: File | null = null;
+  wordText = '';
+  importingWord = false;
 
   newPatient = {
     nombre_completo: '',
@@ -22,7 +29,7 @@ export class RecepcionPage implements OnInit {
     doctor_asignado: 'Dr. Ricardo Ramírez García'
   };
 
-  selectedAllergies: string[] = ['Penicilina'];
+  selectedAllergies: string[] = [];
   newAllergyInput = '';
 
   selectedDoctorId = 1;
@@ -32,8 +39,55 @@ export class RecepcionPage implements OnInit {
 
   appointmentsList: any[] = [];
 
-  constructor(private api: ApiService, private router: Router, private notify: UiNotifyService) {
+  constructor(
+    private api: ApiService,
+    private router: Router,
+    private route: ActivatedRoute,
+    private notify: UiNotifyService,
+    private cdr: ChangeDetectorRef
+  ) {
     this.initCurrentWeekDays();
+  }
+
+  setTab(tab: 'alta' | 'agenda') {
+    this.activeTab = tab;
+    this.router.navigate([], { relativeTo: this.route, queryParams: { tab }, replaceUrl: true });
+    if (tab === 'agenda') {
+      this.loadAppointments();
+    }
+    this.cdr.detectChanges();
+  }
+
+  onWordFile(event: any) {
+    const f = event.target.files?.[0];
+    this.wordFile = f || null;
+    this.cdr.detectChanges();
+  }
+
+  importWordToHistory() {
+    this.importingWord = true;
+    this.cdr.detectChanges();
+    const req$ = this.wordMode === 'file' && this.wordFile
+      ? this.api.importWordFile(this.wordFile)
+      : this.api.importWordText(this.wordText, 1);
+    req$.subscribe({
+      next: (res) => {
+        this.importingWord = false;
+        this.wordFile = null;
+        this.wordText = '';
+        const accion = res.paciente_creado ? 'Paciente dado de alta' : 'Paciente existente';
+        this.notify.success(
+          `${accion}: ${res.paciente_nombre} (${res.patient_folio})\nReceta ${res.folio_receta} del ${res.fecha} guardada en su historial.`,
+          'Importación completada'
+        );
+        this.router.navigate(['/expediente'], { queryParams: { patientId: res.patient_id } });
+      },
+      error: (err) => {
+        this.importingWord = false;
+        this.notify.error(err.error?.detail || err.message, 'Error al importar Word');
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   initCurrentWeekDays() {
@@ -61,6 +115,12 @@ export class RecepcionPage implements OnInit {
   }
 
   ngOnInit() {
+    this.route.queryParams.subscribe(p => {
+      if (p['tab'] === 'agenda' || p['tab'] === 'alta') {
+        this.activeTab = p['tab'];
+      }
+      this.cdr.detectChanges();
+    });
     this.loadAppointments();
   }
 
@@ -72,6 +132,7 @@ export class RecepcionPage implements OnInit {
     this.api.getAppointments(this.selectedDoctorId, this.selectedDate).subscribe({
       next: (res) => {
         this.appointmentsList = res;
+        this.cdr.detectChanges();
       }
     });
   }

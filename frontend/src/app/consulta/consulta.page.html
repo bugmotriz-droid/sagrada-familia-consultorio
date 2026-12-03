@@ -91,11 +91,11 @@
         <div class="word-action-footer" *ngIf="selectedWordFile">
           <button class="btn-word-action btn-fill-form" (click)="processWordFile(false)" [disabled]="loadingWord">
             <ion-icon name="sparkles"></ion-icon>
-            <span>{{ loadingWord ? 'Analizando...' : 'Rellenar Consulta con estos Datos' }}</span>
+            <span>{{ loadingWord ? 'Analizando...' : 'Usar como Consulta de Hoy' }}</span>
           </button>
           <button class="btn-word-action btn-direct-save" (click)="processWordFile(true)" [disabled]="loadingWord">
             <ion-icon name="save-outline"></ion-icon>
-            <span>Guardar Directo como Receta Oficial</span>
+            <span>Guardar como Receta Anterior en Historial</span>
           </button>
         </div>
       </div>
@@ -114,11 +114,11 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
         <div class="word-action-footer">
           <button class="btn-word-action btn-fill-form" (click)="processWordText(false)" [disabled]="loadingWord || !pastedWordText.trim()">
             <ion-icon name="sparkles"></ion-icon>
-            <span>{{ loadingWord ? 'Analizando...' : 'Analizar y Rellenar Consulta' }}</span>
+            <span>{{ loadingWord ? 'Analizando...' : 'Usar como Consulta de Hoy' }}</span>
           </button>
           <button class="btn-word-action btn-direct-save" (click)="processWordText(true)" [disabled]="loadingWord || !pastedWordText.trim()">
             <ion-icon name="save-outline"></ion-icon>
-            <span>Guardar Directo como Receta Oficial</span>
+            <span>Guardar como Receta Anterior en Historial</span>
           </button>
         </div>
       </div>

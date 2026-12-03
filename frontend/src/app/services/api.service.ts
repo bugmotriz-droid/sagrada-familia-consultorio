@@ -168,14 +168,19 @@ export class ApiService {
     return this.http.post(`${this.apiUrl}/prescriptions/parse-word-text`, { raw_text: rawText, doctor_id: doctorId });
   }
 
-  importWordFile(file: File): Observable<any> {
+  importWordFile(file: File, patientId?: number | null): Observable<any> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.post(`${this.apiUrl}/prescriptions/import-word-file`, formData);
+    const qs = patientId ? `?patient_id=${patientId}` : '';
+    return this.http.post(`${this.apiUrl}/prescriptions/import-word-file${qs}`, formData);
   }
 
-  importWordText(rawText: string, doctorId: number = 1): Observable<any> {
-    return this.http.post(`${this.apiUrl}/prescriptions/import-word-text`, { raw_text: rawText, doctor_id: doctorId });
+  importWordText(rawText: string, doctorId: number = 1, patientId?: number | null): Observable<any> {
+    return this.http.post(`${this.apiUrl}/prescriptions/import-word-text`, {
+      raw_text: rawText,
+      doctor_id: doctorId,
+      patient_id: patientId || null
+    });
   }
 
   // Monitor de Errores y Salud del Sistema (Exclusivo superadmin)

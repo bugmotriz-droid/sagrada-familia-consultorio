@@ -248,16 +248,18 @@ export class ConsultaPage implements OnInit {
     this.wordFeedback = '';
 
     if (directSave) {
-      this.api.importWordFile(this.selectedWordFile).subscribe({
+      this.api.importWordFile(this.selectedWordFile, this.patientId).subscribe({
         next: (res) => {
           this.loadingWord = false;
           this.lastCreatedRxId = res.prescription_id;
-          this.wordFeedback = `¡Receta oficial ${res.folio_receta} guardada exitosamente para ${res.paciente_nombre}!`;
-          this.notify.success(`Folio: ${res.folio_receta}\nPaciente: ${res.paciente_nombre}\nMedicamentos: ${res.total_medicamentos}`, 'Receta importada');
+          this.wordFeedback = `Receta anterior ${res.folio_receta} (${res.fecha}) guardada en el historial de ${res.paciente_nombre}.`;
+          this.notify.success(`Folio: ${res.folio_receta}\nFecha: ${res.fecha}\nMedicamentos: ${res.total_medicamentos}`, 'Receta agregada al historial');
+          this.cdr.detectChanges();
         },
         error: (err) => {
           this.loadingWord = false;
           this.notify.error(err.error?.detail || err.message, 'Error al importar Word');
+          this.cdr.detectChanges();
         }
       });
     } else {
@@ -282,16 +284,18 @@ export class ConsultaPage implements OnInit {
 
     if (directSave) {
       const docId = this.auth.currentUser?.id || 1;
-      this.api.importWordText(this.pastedWordText, docId).subscribe({
+      this.api.importWordText(this.pastedWordText, docId, this.patientId).subscribe({
         next: (res) => {
           this.loadingWord = false;
           this.lastCreatedRxId = res.prescription_id;
-          this.wordFeedback = `¡Receta oficial ${res.folio_receta} guardada exitosamente para ${res.paciente_nombre}!`;
-          this.notify.success(`Folio: ${res.folio_receta}\nPaciente: ${res.paciente_nombre}\nMedicamentos: ${res.total_medicamentos}`, 'Receta importada');
+          this.wordFeedback = `Receta anterior ${res.folio_receta} (${res.fecha}) guardada en el historial de ${res.paciente_nombre}.`;
+          this.notify.success(`Folio: ${res.folio_receta}\nFecha: ${res.fecha}\nMedicamentos: ${res.total_medicamentos}`, 'Receta agregada al historial');
+          this.cdr.detectChanges();
         },
         error: (err) => {
           this.loadingWord = false;
           this.notify.error(err.error?.detail || err.message, 'Error al procesar Word');
+          this.cdr.detectChanges();
         }
       });
     } else {
@@ -311,14 +315,7 @@ export class ConsultaPage implements OnInit {
   }
 
   applyParsedWordData(parsed: any) {
-    if (parsed.paciente_nombre && (!this.patient || this.patient.nombre_completo === 'Paciente Seleccionado')) {
-      this.patient = {
-        ...this.patient,
-        nombre_completo: parsed.paciente_nombre,
-        edad: parsed.edad || 40,
-        folio: 'SF-WORD'
-      };
-    }
+    // El paciente ya está seleccionado: solo rellenamos los datos clínicos
     if (parsed.diagnostico) {
       this.diagnostico_desc = parsed.diagnostico;
       this.motivo = parsed.motivo || parsed.diagnostico;
@@ -329,12 +326,13 @@ export class ConsultaPage implements OnInit {
     if (parsed.medicamentos && parsed.medicamentos.length > 0) {
       this.medicamentos = parsed.medicamentos.map((m: any) => ({
         farmaco: m.medicamento || m.farmaco,
-        presentacion: m.dosis || '1 unidad',
-        dosis: m.dosis || '1 dosis',
-        frecuencia: m.frecuencia || 'Cada 8 horas',
-        duracion: m.duracion || '5 días',
-        indicaciones: m.indicaciones || `${m.medicamento || m.farmaco} - ${m.frecuencia || 'Cada 8 horas'}`
+        presentacion: '',
+        dosis: m.dosis || '',
+        frecuencia: m.frecuencia || '',
+        duracion: m.duracion || '',
+        indicaciones: m.indicaciones || ''
       }));
     }
+    this.cdr.detectChanges();
   }
 }

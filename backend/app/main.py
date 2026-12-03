@@ -163,6 +163,7 @@ class ChangePasswordRequest(BaseModel):
 class WordTextImportRequest(BaseModel):
     raw_text: str
     doctor_id: Optional[int] = 1
+    patient_id: Optional[int] = None
 
 
 class PatientCreate(BaseModel):
@@ -1336,8 +1337,11 @@ def search_medications(q: Optional[str] = Query("")):
 
 # ----------------- IMPORTADOR DE RECETAS WORD (.DOCX Y TEXTO) -----------------
 @app.post("/api/prescriptions/import-word-file")
-async def import_prescription_word_file(file: UploadFile = File(...)):
-    """Importa una receta médica desde un archivo .docx de Microsoft Word."""
+async def import_prescription_word_file(
+    file: UploadFile = File(...),
+    patient_id: Optional[int] = Query(None),
+):
+    """Importa una receta anterior desde .docx al historial (crea al paciente si no existe)."""
     if not file.filename.lower().endswith(".docx"):
         raise HTTPException(
             status_code=400,
@@ -1351,7 +1355,10 @@ async def import_prescription_word_file(file: UploadFile = File(...)):
             detail="No se pudo extraer texto del archivo Word. Verifique que no esté vacío o protegido.",
         )
     parsed = parse_prescription_text(raw_text)
-    result = save_imported_prescription_to_db(parsed, origen=f"archivo_{file.filename}")
+    try:
+        result = save_imported_prescription_to_db(parsed, origen=f"archivo_{file.filename}", patient_id=patient_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     result["raw_text_preview"] = raw_text[:300]
     return result
 
@@ -1368,7 +1375,10 @@ def import_prescription_word_text(req: WordTextImportRequest):
     if req.doctor_id:
         parsed["doctor_id"] = req.doctor_id
         parsed["doctor_nombre"] = "Dr. Ricardo Ramírez García" if req.doctor_id == 1 else "Dra. Norma Angelina Cortina García"
-    result = save_imported_prescription_to_db(parsed, origen="texto_copiado_word")
+    try:
+        result = save_imported_prescription_to_db(parsed, origen="texto_copiado_word", patient_id=req.patient_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     return result
 
 

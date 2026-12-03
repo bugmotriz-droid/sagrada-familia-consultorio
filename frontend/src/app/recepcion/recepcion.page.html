@@ -12,9 +12,21 @@
       </div>
     </div>
 
-    <!-- Layout Dual de Página 7 -->
-    <div class="recepcion-grid">
-      <!-- PANEL IZQUIERDO: ALTA DE NUEVO PACIENTE -->
+    <!-- Pestañas separadas: Alta de Paciente | Agenda de Citas -->
+    <div class="rx-tabs-bar">
+      <button type="button" class="rx-tab-btn" [class.active]="activeTab === 'alta'" (click)="setTab('alta')">
+        <ion-icon name="person-add-outline"></ion-icon>
+        <span>Alta de Paciente</span>
+      </button>
+      <button type="button" class="rx-tab-btn" [class.active]="activeTab === 'agenda'" (click)="setTab('agenda')">
+        <ion-icon name="calendar-outline"></ion-icon>
+        <span>Agenda de Citas</span>
+      </button>
+    </div>
+
+    <div class="recepcion-grid" [class.single-col]="true">
+      <!-- PANEL: ALTA DE NUEVO PACIENTE -->
+      <div class="alta-wrapper" *ngIf="activeTab === 'alta'">
       <div class="sf-card patient-create-card">
         <div class="card-title-row">
           <ion-icon name="person-add-outline"></ion-icon>
@@ -93,8 +105,50 @@
         </form>
       </div>
 
-      <!-- PANEL DERECHO: AGENDA MULTIMÉDICO (Página 7) -->
-      <div class="sf-card calendar-card">
+      <!-- ALTA DESDE RECETA ANTERIOR EN WORD -->
+      <div class="sf-card word-import-card">
+        <div class="card-title-row">
+          <ion-icon name="document-text-outline"></ion-icon>
+          <h3>Alta desde Receta Anterior (Word)</h3>
+        </div>
+        <p class="section-hint">
+          Sube la receta anterior en <b>.docx</b> o pega su texto. Se da de alta al paciente (o se usa el existente con el mismo nombre)
+          y la receta queda guardada en su <b>historial</b> con la fecha original.
+        </p>
+
+        <div class="word-import-tabs">
+          <button type="button" class="rx-mini-tab" [class.active]="wordMode === 'file'" (click)="wordMode = 'file'">Archivo .docx</button>
+          <button type="button" class="rx-mini-tab" [class.active]="wordMode === 'text'" (click)="wordMode = 'text'">Pegar texto</button>
+        </div>
+
+        <div *ngIf="wordMode === 'file'" class="word-drop" (click)="wordInput.click()">
+          <ion-icon name="cloud-upload-outline"></ion-icon>
+          <span *ngIf="!wordFile">Haz clic para elegir el archivo Word (.docx)</span>
+          <span *ngIf="wordFile"><b>{{ wordFile.name }}</b></span>
+          <input #wordInput type="file" accept=".docx" style="display:none" (change)="onWordFile($event)" />
+        </div>
+
+        <textarea
+          *ngIf="wordMode === 'text'"
+          [(ngModel)]="wordText"
+          name="wordText"
+          rows="6"
+          class="sf-textarea"
+          placeholder="Paciente: María Hernández González&#10;Edad: 45&#10;Sexo: Femenino&#10;Tel: 2281234567&#10;Alergias: Penicilina&#10;Fecha: 25/11/2025&#10;Diagnóstico: Faringitis aguda&#10;1. Amoxicilina 500mg - 1 tableta cada 8 horas por 7 días"
+        ></textarea>
+
+        <div class="form-btn-actions">
+          <span></span>
+          <button type="button" class="btn-save-continue" [disabled]="importingWord || (wordMode === 'file' ? !wordFile : !wordText.trim())" (click)="importWordToHistory()">
+            <span>{{ importingWord ? 'Importando...' : 'Dar de alta y guardar historial' }}</span>
+            <ion-icon name="cloud-done-outline"></ion-icon>
+          </button>
+        </div>
+      </div>
+      </div>
+
+      <!-- PANEL: AGENDA MULTIMÉDICO -->
+      <div class="sf-card calendar-card" *ngIf="activeTab === 'agenda'">
         <div class="card-title-row" style="display: flex; justify-content: space-between; align-items: center;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <ion-icon name="calendar-outline"></ion-icon>

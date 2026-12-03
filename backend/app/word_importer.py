@@ -55,7 +55,11 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
         "indicaciones_generales": "Seguir el tratamiento al pie de la letra.",
         "dieta_alimentos_prohibidos": "Evitar alimentos grasos, irritantes, refrescos y alcohol.",
         "doctor_nombre": "Dr. Ricardo Ramírez García",
-        "doctor_id": 1
+        "doctor_id": 1,
+        "sexo": None,
+        "telefono": None,
+        "alergias": None,
+        "fecha_nacimiento": None
     }
     
     in_rx_section = False
@@ -83,9 +87,31 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
                 data["edad"] = int(m_edad.group(1))
             except:
                 pass
+
+        # 2b. Sexo, Teléfono, Alergias y Fecha de Nacimiento
+        m_sexo = re.search(r'sexo:\s*(masculino|femenino|m|f|hombre|mujer)\b', line, re.IGNORECASE)
+        if m_sexo:
+            s = m_sexo.group(1).lower()
+            data["sexo"] = "Masculino" if s in ("m", "masculino", "hombre") else "Femenino"
+        m_tel = re.search(r'(?:tel(?:[eé]fono)?|cel(?:ular)?|whatsapp):\s*([0-9\s\-]{7,})', line, re.IGNORECASE)
+        if m_tel:
+            data["telefono"] = re.sub(r'\D', '', m_tel.group(1))
+        m_alerg = re.search(r'alergi(?:a|as):\s*(.+)', line, re.IGNORECASE)
+        if m_alerg:
+            data["alergias"] = m_alerg.group(1).split('|')[0].strip()
+        m_fn = re.search(r'(?:f\.?\s*n\.?|fecha\s+de\s+nacimiento|nacimiento):\s*([0-9]{1,2}[\/\-\.][0-9]{1,2}[\/\-\.][0-9]{2,4})', line, re.IGNORECASE)
+        if m_fn:
+            try:
+                d, mth, y = m_fn.group(1).replace('.', '/').replace('-', '/').split('/')
+                if len(y) == 2:
+                    y = "19" + y if int(y) > 30 else "20" + y
+                data["fecha_nacimiento"] = f"{int(y):04d}-{int(mth):02d}-{int(d):02d}"
+            except Exception:
+                pass
+            continue
                 
         # 3. Fecha
-        m_fecha = re.search(r'fecha:\s*([0-9]{1,2}[\/\-\.][0-9]{1,2}[\/\-\.][0-9]{2,4})', line, re.IGNORECASE)
+        m_fecha = re.search(r'(?<!de\s)fecha:\s*([0-9]{1,2}[\/\-\.][0-9]{1,2}[\/\-\.][0-9]{2,4})', line, re.IGNORECASE)
         if m_fecha:
             f_str = m_fecha.group(1).replace('.', '/').replace('-', '/')
             try:
@@ -189,107 +215,198 @@ def _parse_single_medication(text: str) -> Dict[str, str]:
     }
 
 
-def save_imported_prescription_to_db(parsed_data: Dict[str, Any], origen: str = "importacion_word") -> Dict[str, Any]:
-    """Guarda la receta analizada en la base de datos oficial SQLite."""
+def _calc_age_from_birth(fecha_nac: str):
+    try:
+        y, m, d = [int(x) for x in fecha_nac.split("-")]
+        today = datetime.now()
+        return today.year - y - ((today.month, today.day) < (m, d))
+    except Exception:
+        return None
+
+
+def save_imported_prescription_to_db(
+    parsed_data: Dict[str, Any],
+    origen: str = "importacion_word",
+    patient_id: int = None,
+) -> Dict[str, Any]:
+    """Guarda la receta de Word como consulta + receta en el HISTORIAL del paciente.
+    - Si se envía patient_id, se vincula a ese paciente.
+    - Si no, busca al paciente por nombre o lo da de alta con los datos del Word.
+    """
     import json
-    
+
+    paciente_creado = False
     with get_db() as conn:
         cursor = conn.cursor()
-        
-        # 1. Buscar o Crear Paciente
-        paciente_nombre = parsed_data.get("paciente_nombre", "Paciente Importado").strip()
-        cursor.execute("SELECT id, folio FROM patients WHERE LOWER(nombre_completo) = LOWER(?)", (paciente_nombre,))
-        existing_patient = cursor.fetchone()
-        
-        if existing_patient:
-            patient_id = existing_patient["id"]
-            folio_paciente = existing_patient["folio"]
-        else:
-            # Generar nuevo folio
-            cursor.execute("SELECT MAX(id) as max_id FROM patients")
+
+        # 1. Paciente: vincular, buscar o crear
+        if patient_id:
+            cursor.execute("SELECT id, folio, nombre_completo FROM patients WHERE id = ?", (patient_id,))
             row = cursor.fetchone()
-            next_id = (row["max_id"] or 0) + 1
-            folio_paciente = f"SF-{10490 + next_id}"
-            edad_paciente = parsed_data.get("edad") or 40
-            
-            cursor.execute("""
-                INSERT INTO patients (folio, nombre_completo, telefono, fecha_nacimiento, edad, sexo, tipo_sangre, alergias, estado_atencion)
-                VALUES (?, ?, '2280000000', '1985-01-01', ?, 'F', 'O+', 'Ninguna registrada en Word', 'atendido')
-            """, (folio_paciente, paciente_nombre, edad_paciente))
-            patient_id = cursor.lastrowid
-            
-        # 2. Registrar Consulta Médica
+            if not row:
+                raise ValueError("El paciente seleccionado no existe.")
+            patient_id = row["id"]
+            folio_paciente = row["folio"]
+            paciente_nombre = row["nombre_completo"]
+        else:
+            paciente_nombre = (parsed_data.get("paciente_nombre") or "").strip()
+            if not paciente_nombre or paciente_nombre.lower() == "paciente sin nombre":
+                raise ValueError(
+                    "No se encontró el nombre del paciente en el Word. Agrega una línea como 'Paciente: Nombre Apellido'."
+                )
+            cursor.execute(
+                "SELECT id, folio FROM patients WHERE LOWER(nombre_completo) = LOWER(?)",
+                (paciente_nombre,),
+            )
+            existing_patient = cursor.fetchone()
+
+            if existing_patient:
+                patient_id = existing_patient["id"]
+                folio_paciente = existing_patient["folio"]
+            else:
+                cursor.execute("SELECT folio FROM patients WHERE folio LIKE 'SF-%'")
+                existing_folios = set(r["folio"] for r in cursor.fetchall())
+                num = 10482 + len(existing_folios)
+                folio_paciente = f"SF-{num}"
+                while folio_paciente in existing_folios:
+                    num += 1
+                    folio_paciente = f"SF-{num}"
+
+                fecha_nac = parsed_data.get("fecha_nacimiento") or ""
+                edad = parsed_data.get("edad")
+                if edad is None and fecha_nac:
+                    edad = _calc_age_from_birth(fecha_nac)
+                alergias = parsed_data.get("alergias") or "Ninguna conocida"
+                alerta = (
+                    f"ALERGIA: {alergias.upper()}"
+                    if alergias and alergias.lower() not in ("ninguna", "ninguna conocida", "negadas", "no")
+                    else None
+                )
+
+                cursor.execute(
+                    """
+                    INSERT INTO patients (folio, nombre_completo, telefono, fecha_nacimiento, edad, sexo, tipo_sangre, alergias, alerta_alergia, antecedentes, estado_atencion, doctor_asignado)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'atendido', ?)
+                    """,
+                    (
+                        folio_paciente,
+                        paciente_nombre,
+                        parsed_data.get("telefono") or "",
+                        fecha_nac,
+                        edad or 0,
+                        parsed_data.get("sexo") or "No especificado",
+                        "",
+                        alergias,
+                        alerta,
+                        "Paciente dado de alta desde receta anterior en Word.",
+                        parsed_data.get("doctor_nombre", "Dr. Ricardo Ramírez García"),
+                    ),
+                )
+                cursor.execute("SELECT id FROM patients WHERE folio = ?", (folio_paciente,))
+                patient_id = cursor.fetchone()["id"]
+                paciente_creado = True
+
+        # 2. Registrar la consulta anterior en el historial (con la fecha original del Word)
         doctor_id = parsed_data.get("doctor_id", 1)
         doctor_name = parsed_data.get("doctor_nombre", "Dr. Ricardo Ramírez García")
-        fecha_consulta = parsed_data.get("fecha", datetime.now().strftime("%Y-%m-%d"))
+        fecha_consulta = parsed_data.get("fecha") or datetime.now().strftime("%Y-%m-%d")
         diagnostico = parsed_data.get("diagnostico", "Consulta General")
-        
-        # Formato SOAP obligatorio
-        nota_soap = f"S: Paciente acude con receta previa de archivo Word.\nO: Revisión de indicaciones y antecedentes.\nA: Diagnóstico: {diagnostico}.\nP: Tratamiento médico continuado según receta."
-        
-        cursor.execute("""
+        dieta = parsed_data.get("dieta_alimentos_prohibidos") or ""
+
+        nota_soap = (
+            "Receta anterior importada desde Word para el historial clínico.\n"
+            f"Diagnóstico registrado: {diagnostico}."
+        )
+
+        cursor.execute(
+            """
             INSERT INTO consultations (
                 patient_id, doctor_id, doctor_name, specialty, fecha,
                 motivo, diagnostico_cie10_codigo, diagnostico_cie10_desc,
                 notas_clinicas, plan_tratamiento, recomendaciones_dieteticas
             )
-            VALUES (?, ?, ?, 'Medicina General y Naturista', ?, 'Consulta Importada Word', 'Z00.0', ?, ?, ?, ?)
-        """, (
-            patient_id, doctor_id, doctor_name, fecha_consulta,
-            diagnostico, nota_soap, "Seguir prescripción médica",
-            parsed_data.get("dieta_alimentos_prohibidos", "Evitar grasas e irritantes.")
-        ))
-        consultation_id = cursor.lastrowid
-        
-        # 3. Registrar Receta Oficial
-        cursor.execute("SELECT MAX(id) as max_rx FROM prescriptions")
-        row_rx = cursor.fetchone()
-        next_rx = (row_rx["max_rx"] or 0) + 1
-        folio_receta = f"REC-SF-{datetime.now().year}-{next_rx:04d}"
-        
-        # Normalizar formato de medicamentos
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                patient_id,
+                doctor_id,
+                doctor_name,
+                "Psicología Clínica" if doctor_id == 2 else "Medicina General y Naturista",
+                fecha_consulta,
+                parsed_data.get("motivo") or "Receta anterior (importada de Word)",
+                "",
+                diagnostico,
+                nota_soap,
+                "Tratamiento según receta anterior.",
+                dieta,
+            ),
+        )
+        cursor.execute(
+            "SELECT id FROM consultations WHERE patient_id = ? ORDER BY id DESC LIMIT 1",
+            (patient_id,),
+        )
+        consultation_id = cursor.fetchone()["id"]
+
+        # 3. Receta oficial con folio único
+        cursor.execute("SELECT folio_receta FROM prescriptions WHERE folio_receta LIKE 'SF-REC-%'")
+        existing_rx = set(r["folio_receta"] for r in cursor.fetchall())
+        year_now = datetime.now().year
+        n = len(existing_rx) + 1
+        folio_receta = f"SF-REC-{year_now}-{n:03d}"
+        while folio_receta in existing_rx:
+            n += 1
+            folio_receta = f"SF-REC-{year_now}-{n:03d}"
+
         meds_list = []
         for m in parsed_data.get("medicamentos", []):
             meds_list.append({
                 "farmaco": m.get("medicamento", "Fármaco prescrito"),
-                "presentacion": m.get("dosis", "1 unidad"),
-                "dosis": m.get("dosis", "1 unidad"),
-                "frecuencia": m.get("frecuencia", "Cada 8 horas"),
-                "duracion": m.get("duracion", "5 días"),
-                "indicaciones": m.get("indicaciones", "")
+                "presentacion": "",
+                "dosis": m.get("dosis", ""),
+                "frecuencia": m.get("frecuencia", ""),
+                "duracion": m.get("duracion", ""),
+                "indicaciones": m.get("indicaciones", ""),
             })
-            
-        meds_json = json.dumps(meds_list)
-        dieta = parsed_data.get("dieta_alimentos_prohibidos", "Evitar alimentos grasos, irritantes y refrescos.")
-        
-        cursor.execute("""
+
+        cursor.execute(
+            """
             INSERT INTO prescriptions (
                 folio_receta, consultation_id, patient_id, doctor_id, doctor_name,
                 fecha, medicamentos_json, recomendaciones_dieteticas, estado_dispensario
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'emitida')
-        """, (
-            folio_receta, consultation_id, patient_id, doctor_id, doctor_name,
-            fecha_consulta, meds_json, dieta
-        ))
-        prescription_id = cursor.lastrowid
-        
-        # 4. Registrar en Bitácora de Auditoría (NOM-024)
-        cursor.execute("""
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'surtida_total')
+            """,
+            (
+                folio_receta, consultation_id, patient_id, doctor_id, doctor_name,
+                fecha_consulta, json.dumps(meds_list), dieta,
+            ),
+        )
+        cursor.execute("SELECT id FROM prescriptions WHERE folio_receta = ?", (folio_receta,))
+        prescription_id = cursor.fetchone()["id"]
+
+        # 4. Bitácora de auditoría (NOM-024)
+        cursor.execute(
+            """
             INSERT INTO access_logs (username, role, action, resource_type, resource_id, details)
-            VALUES ('dr.ricardo', 'medico_general', 'IMPORTACION_WORD', 'prescription', ?, ?)
-        """, (str(prescription_id), f"Receta importada desde archivo Word para paciente {paciente_nombre}. Folio {folio_receta}"))
-        
-        conn.commit()
-        
+            VALUES ('sistema', 'medico_general', 'IMPORTACION_WORD', 'prescription', ?, ?)
+            """,
+            (
+                str(prescription_id),
+                f"Receta anterior importada desde Word ({origen}) para {paciente_nombre}. Folio {folio_receta}",
+            ),
+        )
+
     return {
         "status": "success",
         "prescription_id": prescription_id,
         "folio_receta": folio_receta,
         "patient_id": patient_id,
+        "patient_folio": folio_paciente,
         "paciente_nombre": paciente_nombre,
+        "paciente_creado": paciente_creado,
         "diagnostico": diagnostico,
-        "total_medicamentos": len(parsed_data.get("medicamentos", [])),
+        "fecha": fecha_consulta,
+        "total_medicamentos": len(meds_list),
         "pdf_url": f"/api/prescriptions/{prescription_id}/pdf",
-        "html_url": f"/api/prescriptions/{prescription_id}/print-html"
+        "html_url": f"/api/prescriptions/{prescription_id}/print-html",
     }
