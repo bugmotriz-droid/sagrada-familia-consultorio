@@ -27,42 +27,33 @@ export class ConsultaPage implements OnInit {
   todayDate = '';
   currentTime = '';
 
-  motivo = 'Control de hipertensión y revisión de dolor de garganta';
-  diagnostico_codigo = 'J06.9';
-  diagnostico_desc = 'Infección respiratoria aguda, no especificada';
+  motivo = '';
+  diagnostico_codigo = '';
+  diagnostico_desc = '';
   cie10Suggestions: any[] = [];
-  notas_clinicas = 'Faringe congestiva leve, campos pulmonares limpios. T/A en rango de control.';
-  plan_tratamiento = 'Esquema antimicrobiano y analgésico por 7 días. Cita de revisión en 2 semanas.';
-  recomendaciones_dieteticas = 'NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO. Dieta líquida y blanda, abundante hidratación, reposo relativo.';
+  notas_clinicas = '';
+  plan_tratamiento = '';
+  recomendaciones_dieteticas = '';
 
-  vitals = {
-    ta_sistolica: 120,
-    ta_diastolica: 80,
-    glucosa: 95,
-    peso: 78.5,
-    talla: 1.75,
-    temperatura: 36.5,
-    spo2: 98
+  vitals: {
+    ta_sistolica: number | null;
+    ta_diastolica: number | null;
+    glucosa: number | null;
+    peso: number | null;
+    talla: number | null;
+    temperatura: number | null;
+    spo2: number | null;
+  } = {
+    ta_sistolica: null,
+    ta_diastolica: null,
+    glucosa: null,
+    peso: null,
+    talla: null,
+    temperatura: null,
+    spo2: null
   };
 
-  medicamentos: any[] = [
-    {
-      farmaco: 'Amoxicilina / Ácido Clavulánico 500/125mg',
-      presentacion: 'Tabletas (Caja 21 Tabletas)',
-      dosis: '1 tableta',
-      frecuencia: 'cada 8 horas',
-      duracion: '7 días',
-      indicaciones: 'Tomar una (1) tableta vía oral cada ocho (8) horas por un periodo de siete (7) días.'
-    },
-    {
-      farmaco: 'Ibuprofeno 400mg',
-      presentacion: 'Cápsulas (Caja 10 Cápsulas)',
-      dosis: '1 cápsula',
-      frecuencia: 'cada 8 horas si hay dolor o fiebre',
-      duracion: '3 días',
-      indicaciones: 'Tomar una (1) cápsula vía oral cada ocho (8) horas en caso de dolor o fiebre.'
-    }
-  ];
+  medicamentos: any[] = [];
 
   constructor(
     private api: ApiService,
@@ -107,15 +98,6 @@ export class ConsultaPage implements OnInit {
       },
       next: (res) => {
         this.patient = res.patient;
-        if (res.vital_signs && res.vital_signs.length) {
-          const lv = res.vital_signs[res.vital_signs.length - 1];
-          this.vitals.ta_sistolica = lv.ta_sistolica || 120;
-          this.vitals.ta_diastolica = lv.ta_diastolica || 80;
-          this.vitals.glucosa = lv.glucosa || 95;
-          this.vitals.peso = lv.peso || 78.5;
-          this.vitals.talla = lv.talla || 1.75;
-          this.vitals.spo2 = lv.spo2 || 98;
-        }
         this.cdr.detectChanges();
       }
     });
@@ -144,12 +126,13 @@ export class ConsultaPage implements OnInit {
   addMedication() {
     this.medicamentos.push({
       farmaco: '',
-      presentacion: 'Tabletas',
-      dosis: '1 tableta',
-      frecuencia: 'cada 8 horas',
-      duracion: '5 días',
+      presentacion: '',
+      dosis: '',
+      frecuencia: '',
+      duracion: '',
       indicaciones: ''
     });
+    this.cdr.detectChanges();
   }
 
   removeMedication(index: number) {
@@ -196,7 +179,7 @@ export class ConsultaPage implements OnInit {
         talla: this.vitals.talla,
         spo2: this.vitals.spo2,
         temperatura: this.vitals.temperatura,
-        frecuencia_cardiaca: 72
+        frecuencia_cardiaca: null
       },
       medicamentos: this.medicamentos.filter(m => m.farmaco && m.farmaco.trim())
     };

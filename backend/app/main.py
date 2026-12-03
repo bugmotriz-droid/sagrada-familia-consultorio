@@ -749,13 +749,22 @@ def create_consultation(
         )
 
         # Guardar signos vitales vinculados si se proporcionaron
-        if c.vital_signs:
+        vs = c.vital_signs
+        has_vitals = vs is not None and any(
+            v is not None
+            for v in (vs.ta_sistolica, vs.ta_diastolica, vs.glucosa, vs.peso, vs.talla, vs.spo2, vs.temperatura)
+        )
+        if has_vitals:
             imc = (
-                round(c.vital_signs.peso / (c.vital_signs.talla**2), 1)
-                if c.vital_signs.talla
-                else 24.5
+                round(vs.peso / (vs.talla**2), 1)
+                if vs.peso and vs.talla
+                else None
             )
-            ta_texto = f"{c.vital_signs.ta_sistolica}/{c.vital_signs.ta_diastolica}"
+            ta_texto = (
+                f"{vs.ta_sistolica}/{vs.ta_diastolica}"
+                if vs.ta_sistolica and vs.ta_diastolica
+                else None
+            )
             cursor.execute(
                 """
                 INSERT INTO vital_signs (patient_id, consultation_id, ta_sistolica, ta_diastolica, ta_texto, glucosa, peso, talla, imc, spo2, temperatura, frecuencia_cardiaca, fecha)

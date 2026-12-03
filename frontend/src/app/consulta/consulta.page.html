@@ -281,7 +281,7 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
               <p>Aparecen en la franja azul de la receta oficial</p>
             </div>
           </div>
-          <textarea [(ngModel)]="recomendaciones_dieteticas" rows="3" class="sf-textarea"></textarea>
+          <textarea [(ngModel)]="recomendaciones_dieteticas" rows="3" class="sf-textarea" placeholder="ej. NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO. Dieta blanda y abundante hidratación."></textarea>
         </section>
 
         <!-- Barra inferior fija de guardado -->
@@ -344,7 +344,7 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
               <div><span class="t-lbl">EDAD:</span> <span class="t-val">{{ patient?.edad || '—' }}</span></div>
               <div><span class="t-lbl">PESO:</span> <span class="t-val">{{ vitals.peso || '—' }} kg</span></div>
               <div><span class="t-lbl">GLUC.:</span> <span class="t-val">{{ vitals.glucosa || '—' }} mg/dl</span></div>
-              <div><span class="t-lbl">T/A:</span> <span class="t-val">{{ vitals.ta_sistolica }}/{{ vitals.ta_diastolica }}</span></div>
+              <div><span class="t-lbl">T/A:</span> <span class="t-val">{{ vitals.ta_sistolica && vitals.ta_diastolica ? (vitals.ta_sistolica + '/' + vitals.ta_diastolica) : '—' }}</span></div>
               <div><span class="t-lbl">TEMP:</span> <span class="t-val">{{ vitals.temperatura || '—' }} °C</span></div>
               <div><span class="t-lbl">TALLA:</span> <span class="t-val">{{ vitals.talla || '—' }} m</span></div>
               <div><span class="t-lbl text-danger">ALERGIA:</span> <span class="t-val text-danger font-bold">{{ patient?.alergias || 'Ninguna' }}</span></div>
@@ -366,10 +366,10 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
             <div class="prescribed-items-list">
               <div *ngFor="let m of medicamentos; let idx = index" class="rx-item-render">
                 <div class="rx-item-title">
-                  {{ idx + 1 }}. <b>{{ m.farmaco }}</b> <span class="rx-item-pres">({{ m.presentacion }})</span>
+                  {{ idx + 1 }}. <b>{{ m.farmaco || 'Medicamento sin nombre' }}</b> <span class="rx-item-pres" *ngIf="m.presentacion">({{ m.presentacion }})</span>
                 </div>
-                <div class="rx-item-sig">
-                  Tomar {{ m.dosis }} {{ m.frecuencia }} por un periodo de {{ m.duracion }}.
+                <div class="rx-item-sig" *ngIf="m.dosis || m.frecuencia || m.duracion">
+                  Tomar {{ m.dosis }} {{ m.frecuencia }}<span *ngIf="m.duracion"> por un periodo de {{ m.duracion }}</span>.
                 </div>
                 <div *ngIf="m.indicaciones" class="rx-item-custom-note">
                   Indicación: {{ m.indicaciones }}
@@ -383,7 +383,7 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
           </div>
 
           <!-- Barra de advertencia de alimentos y cuidados -->
-          <div class="rx-warning-strip">
+          <div class="rx-warning-strip" *ngIf="recomendaciones_dieteticas">
             {{ recomendaciones_dieteticas }}
           </div>
 
