@@ -783,19 +783,23 @@ def create_consultation(
                     c.vital_signs.spo2,
                     c.vital_signs.temperatura,
                     c.vital_signs.frecuencia_cardiaca,
-                    c.fecha,
+                    fecha_val,
                 ),
             )
 
-        # Crear receta digital si hay medicamentos
-        receta_id = None
-        folio_receta = None
-        if c.medicamentos and len(c.medicamentos) > 0:
-            cursor.execute("SELECT COUNT(*) as total FROM prescriptions")
-            num = cursor.fetchone()["total"] + 1
-            folio_receta = f"SF-REC-{datetime.now().year}-{num:03d}"
+        # Crear SIEMPRE la receta oficial (con o sin medicamentos) para poder imprimir/descargar el PDF
+        cursor.execute("SELECT folio_receta FROM prescriptions WHERE folio_receta LIKE 'SF-REC-%'")
+        existing_rx_folios = set(r["folio_receta"] for r in cursor.fetchall())
+        year_now = datetime.now().year
+        num = len(existing_rx_folios) + 1
+        folio_receta = f"SF-REC-{year_now}-{num:03d}"
+        while folio_receta in existing_rx_folios:
+            num += 1
+            folio_receta = f"SF-REC-{year_now}-{num:03d}"
 
-            meds_list = [m.dict() for m in c.medicamentos]
+        meds_list = [m.dict() for m in (c.medicamentos or [])]
+        receta_id = None
+        if True:  # la receta se emite siempre
             cursor.execute(
                 """
                 INSERT INTO prescriptions (folio_receta, consultation_id, patient_id, doctor_id, doctor_name, fecha, medicamentos_json, recomendaciones_dieteticas, estado_dispensario)
@@ -807,7 +811,7 @@ def create_consultation(
                     c.patient_id,
                     c.doctor_id,
                     c.doctor_name,
-                    c.fecha,
+                    fecha_val,
                     json.dumps(meds_list),
                     c.recomendaciones_dieteticas,
                 ),
