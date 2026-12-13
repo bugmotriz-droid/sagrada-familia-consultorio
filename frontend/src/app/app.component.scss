@@ -1,3 +1,19 @@
+:host,
+ion-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+
+.sf-router-host {
+  flex: 1 1 auto;
+  position: relative;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
 .sf-dark-toolbar {
   --background: rgba(4, 22, 36, 0.92);
   --color: #f8fafc;

@@ -1,1 +1,0 @@
-import{Ct as f}from"./main-LYLU4H22.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

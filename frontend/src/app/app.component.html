@@ -80,9 +80,9 @@
     </ion-toolbar>
   </ion-header>
 
-  <ion-content>
+  <div class="sf-router-host">
     <ion-router-outlet></ion-router-outlet>
-  </ion-content>
+  </div>
 
   <!-- Notificación Interna en Tiempo Real: Nueva Cita Agendada en el Sistema -->
   <div class="sf-appt-toast" *ngIf="newAppointmentAlert && currentUser" role="alert" aria-live="polite">

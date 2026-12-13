@@ -25,7 +25,14 @@
 </head>
 
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(140deg,#031522 0%,#072940 50%,#051e30 100%);color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center;padding:24px;">
+      <div style="width:42px;height:42px;border-radius:50%;border:3px solid rgba(56,189,248,0.25);border-top-color:#38bdf8;animation:sfSpin 0.8s linear infinite;"></div>
+      <div style="font-size:16px;font-weight:700;letter-spacing:0.2px;">Sagrada Familia • Centro Médico Integral</div>
+      <div style="font-size:13px;color:#94a3b8;">Cargando interfaz del sistema...</div>
+    </div>
+    <style>@keyframes sfSpin{to{transform:rotate(360deg);}}</style>
+  </app-root>
 </body>
 
 </html>

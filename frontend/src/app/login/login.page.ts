@@ -26,6 +26,10 @@ export class LoginPage implements OnInit {
   constructor(private authService: AuthService, private router: Router) {}
 
   ngOnInit() {
+    if (this.authService.currentUser) {
+      this.redirectUser(this.authService.currentUser.role);
+      return;
+    }
     this.username = '';
     this.password = '';
   }
