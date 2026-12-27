@@ -933,10 +933,10 @@ def get_official_prescription_html(prescription_id: int):
             meds_html += f"""
             <div style="margin-bottom: 12px; line-height: 1.45;">
                 <div style="font-weight: 800; color: #0f172a; font-size: 13.5px;">
-                    ✚ {m.get("farmaco", "").upper()} {f"({m.get("presentacion", "")})" if m.get("presentacion") else ""}
+                    ✚ {m.get("farmaco", "").upper()} {f"({m.get('presentacion', '')})" if m.get("presentacion") else ""}
                 </div>
                 <div style="font-size: 12.5px; color: #334155; margin-top: 2px; padding-left: 18px; font-weight: 600;">
-                    {m.get("dosis", "")} {f"CADA {m.get("frecuencia")}" if m.get("frecuencia") else ""} {f"POR {m.get("duracion")}" if m.get("duracion") else ""}.
+                    {m.get("dosis", "")} {f"CADA {m.get('frecuencia')}" if m.get("frecuencia") else ""} {f"POR {m.get('duracion')}" if m.get("duracion") else ""}.
                 </div>
                 {f"<div style='font-size: 12px; color: #475569; margin-top: 2px; padding-left: 18px;'>{m.get('indicaciones')}</div>" if m.get("indicaciones") else ""}
             </div>
