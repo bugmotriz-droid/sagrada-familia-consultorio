@@ -1,1 +1,0 @@
-import{Ct as f}from"./main-3KIDU25R.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};

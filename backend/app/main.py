@@ -9,7 +9,12 @@ from datetime import datetime
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException, Depends, Query, status, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse, FileResponse
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse,
+    StreamingResponse,
+    FileResponse,
+)
 from pydantic import BaseModel, Field
 
 from .database import get_db, init_db, get_db_engine_name
@@ -121,10 +126,14 @@ async def add_security_headers(request, call_next):
         )
         response = JSONResponse(
             status_code=500,
-            content={"detail": "Error interno del servidor. El incidente fue registrado para revisión."},
+            content={
+                "detail": "Error interno del servidor. El incidente fue registrado para revisión."
+            },
         )
 
-    if response.status_code >= 500 and not str(request.url.path).startswith("/api/admin/errors"):
+    if response.status_code >= 500 and not str(request.url.path).startswith(
+        "/api/admin/errors"
+    ):
         record_system_error(
             source="backend",
             level="ERROR",
@@ -753,14 +762,18 @@ def create_consultation(
         vs = c.vital_signs
         has_vitals = vs is not None and any(
             v is not None
-            for v in (vs.ta_sistolica, vs.ta_diastolica, vs.glucosa, vs.peso, vs.talla, vs.spo2, vs.temperatura)
+            for v in (
+                vs.ta_sistolica,
+                vs.ta_diastolica,
+                vs.glucosa,
+                vs.peso,
+                vs.talla,
+                vs.spo2,
+                vs.temperatura,
+            )
         )
         if has_vitals:
-            imc = (
-                round(vs.peso / (vs.talla**2), 1)
-                if vs.peso and vs.talla
-                else None
-            )
+            imc = round(vs.peso / (vs.talla**2), 1) if vs.peso and vs.talla else None
             ta_texto = (
                 f"{vs.ta_sistolica}/{vs.ta_diastolica}"
                 if vs.ta_sistolica and vs.ta_diastolica
@@ -789,7 +802,9 @@ def create_consultation(
             )
 
         # Crear SIEMPRE la receta oficial (con o sin medicamentos) para poder imprimir/descargar el PDF
-        cursor.execute("SELECT folio_receta FROM prescriptions WHERE folio_receta LIKE 'SF-REC-%'")
+        cursor.execute(
+            "SELECT folio_receta FROM prescriptions WHERE folio_receta LIKE 'SF-REC-%'"
+        )
         existing_rx_folios = set(r["folio_receta"] for r in cursor.fetchall())
         year_now = datetime.now().year
         num = len(existing_rx_folios) + 1
@@ -918,10 +933,10 @@ def get_official_prescription_html(prescription_id: int):
             meds_html += f"""
             <div style="margin-bottom: 12px; line-height: 1.45;">
                 <div style="font-weight: 800; color: #0f172a; font-size: 13.5px;">
-                    ✚ {m.get("farmaco", "").upper()} {f'({m.get("presentacion", "")})' if m.get("presentacion") else ""}
+                    ✚ {m.get("farmaco", "").upper()} {f"({m.get("presentacion", "")})" if m.get("presentacion") else ""}
                 </div>
                 <div style="font-size: 12.5px; color: #334155; margin-top: 2px; padding-left: 18px; font-weight: 600;">
-                    {m.get("dosis", "")} {f'CADA {m.get("frecuencia")}' if m.get("frecuencia") else ""} {f'POR {m.get("duracion")}' if m.get("duracion") else ""}.
+                    {m.get("dosis", "")} {f"CADA {m.get("frecuencia")}" if m.get("frecuencia") else ""} {f"POR {m.get("duracion")}" if m.get("duracion") else ""}.
                 </div>
                 {f"<div style='font-size: 12px; color: #475569; margin-top: 2px; padding-left: 18px;'>{m.get('indicaciones')}</div>" if m.get("indicaciones") else ""}
             </div>
@@ -929,7 +944,8 @@ def get_official_prescription_html(prescription_id: int):
 
         alergia_color = (
             "#c53030"
-            if r["alergias"] and r["alergias"].lower() not in ["ninguna", "no", "negadas"]
+            if r["alergias"]
+            and r["alergias"].lower() not in ["ninguna", "no", "negadas"]
             else "#0f172a"
         )
 
@@ -1032,7 +1048,7 @@ def get_official_prescription_html(prescription_id: int):
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
                 <div style="text-align: center; margin-bottom: 8px;">
-                    <img src="{BANNER_REAL_B64}" style="width: 100%; height: auto; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
+                    <img src="{BANNER_REAL_B64}" style="width: 72%; max-width: 520px; height: auto; display: block; margin: 0 auto; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
                 </div>
 
                 <!-- 2. Sección Médicos y Escudos -->
@@ -1042,9 +1058,9 @@ def get_official_prescription_html(prescription_id: int):
                             <img src="{CADUCEO_REAL_B64}" style="max-height: 58px;" alt="Caduceo Médico" />
                         </td>
                         <td style="width: 68%; text-align: center; vertical-align: middle;">
-                            <div style="font-family: 'Brush Script MT', 'Dancing Script', cursive, serif; font-size: 21px; color: #1e3a5f; line-height: 1.15;">Dr. Ricardo Ramírez García</div>
+                            <div style="font-family: 'Brush Script MT', 'Dancing Script', Georgia, cursive, serif; font-style: italic; font-size: 21px; color: #1e3a5f; line-height: 1.15;">Dr. Ricardo Ramírez García</div>
                             <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin: 1px 0 3px;">MÉDICO GENERAL Y NATURISTA</div>
-                            <div style="font-family: 'Brush Script MT', 'Dancing Script', cursive, serif; font-size: 20px; color: #1e3a5f; line-height: 1.15;">Dra. Norma Angelina Cortina García</div>
+                            <div style="font-family: 'Brush Script MT', 'Dancing Script', Georgia, cursive, serif; font-style: italic; font-size: 20px; color: #1e3a5f; line-height: 1.15;">Dra. Norma Angelina Cortina García</div>
                             <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin-top: 1px;">PSICÓLOGA CLÍNICA</div>
                         </td>
                         <td style="width: 16%; text-align: right; vertical-align: middle;">
@@ -1064,12 +1080,12 @@ def get_official_prescription_html(prescription_id: int):
                                 <tr style="border-bottom: 1px solid #7dd3fc;">
                                     <td style="padding: 3px 6px; width: 48%;"><b>NOMBRE:</b> <span style="text-transform: uppercase;">{r["nombre_completo"]}</span></td>
                                     <td style="padding: 3px 6px; width: 28%;"><b>FECHA:</b> {r["fecha"]}</td>
-                                    <td style="padding: 3px 6px; width: 24%;"><b>HORA:</b> {datetime.now().strftime('%I:%M %p')}</td>
+                                    <td style="padding: 3px 6px; width: 24%;"><b>HORA:</b> {datetime.now().strftime("%I:%M %p")}</td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #7dd3fc;">
                                     <td style="padding: 3px 6px;"><b>F. N.:</b> {r.get("fecha_nacimiento") or "21/12/1961"} &nbsp;|&nbsp; <b>EDAD:</b> {r["edad"]}</td>
                                     <td style="padding: 3px 6px;"><b>PESO:</b> {vs.get("peso", "")} kg &nbsp;|&nbsp; <b>GLUC:</b> {vs.get("glucosa", "")} mg/dl</td>
-                                    <td style="padding: 3px 6px;"><b>T/A:</b> {vs.get("ta_texto", "120/80")} &nbsp;|&nbsp; <b>Lx:</b> {vs.get("frecuencia_cardiaca", "80")} xm.</td>
+                                    <td style="padding: 3px 6px;"><b>T/A:</b> {vs.get("ta_texto", "120/80")} &nbsp;|&nbsp; <span style="background: #fef08a; color: #9a3412; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid #f59e0b;"><b>FC (Lat/min):</b> {vs.get("frecuencia_cardiaca") or "80"} lpm</span></td>
                                 </tr>
                                 <tr>
                                     <td style="padding: 3px 6px;"><b>TEMP:</b> {vs.get("temperatura", "36.5")}° &nbsp;|&nbsp; <b>TALLA:</b> {vs.get("talla", "")} cm</td>
@@ -1078,7 +1094,7 @@ def get_official_prescription_html(prescription_id: int):
                                 </tr>
                             </table>
                             <div style="border: 1.5px solid #0284c7; border-top: none; padding: 3px 6px; font-size: 11px; background: #f0fdfa;">
-                                <b>DX:</b> <span style="font-weight: 700; text-transform: uppercase;">{r.get('diagnostico_cie10_desc') or r.get('diagnostico_cie10_codigo') or "INFECCIÓN DE VÍAS RESPIRATORIAS ALTAS"}</span>
+                                <b>DX:</b> <span style="font-weight: 700; text-transform: uppercase;">{r.get("diagnostico_cie10_desc") or r.get("diagnostico_cie10_codigo") or "INFECCIÓN DE VÍAS RESPIRATORIAS ALTAS"}</span>
                             </div>
                         </td>
                         <td style="width: 6%; vertical-align: middle; text-align: center;">
@@ -1102,7 +1118,7 @@ def get_official_prescription_html(prescription_id: int):
                     <tr>
                         <!-- Caja Izquierda: Domicilio y Contacto Oficial -->
                         <td style="width: 62%; vertical-align: top; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; background: #f0f9ff; font-size: 10.5px; line-height: 1.45;">
-                            <div>Calle: <b>Juan de Dios Peza #231</b> &nbsp;&nbsp;&nbsp;&nbsp; col: <b>Mahuixtlán</b></div>
+                            <div>Calle: <b>Juan de Dios Peza #231</b> &nbsp;&nbsp;&nbsp;&nbsp; col: <b>Los Manantiales</b></div>
                             <div>Coatepec Ver. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; C.P.: <b>91514</b></div>
                             <div>correo: <b>cmsagfam@gmail.com</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Facebook: <b>Sagrada Familia</b></div>
                             <div>Whatsapp y cel: <b>2288594511</b> y <b>2281302077</b></div>
@@ -1218,7 +1234,7 @@ def get_blank_prescription_html():
 
             <!-- Banner Oficial Real -->
             <div style="text-align: center; margin-bottom: 8px;">
-                <img src="{BANNER_REAL_B64}" style="width: 100%; height: auto; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
+                <img src="{BANNER_REAL_B64}" style="width: 72%; max-width: 520px; height: auto; display: block; margin: 0 auto; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
             </div>
 
             <!-- Sección Médicos y Escudos -->
@@ -1228,9 +1244,9 @@ def get_blank_prescription_html():
                         <img src="{CADUCEO_REAL_B64}" style="max-height: 58px;" alt="Caduceo Médico" />
                     </td>
                     <td style="width: 68%; text-align: center; vertical-align: middle;">
-                        <div style="font-family: 'Brush Script MT', 'Dancing Script', cursive, serif; font-size: 21px; color: #1e3a5f; line-height: 1.15;">Dr. Ricardo Ramírez García</div>
+                        <div style="font-family: 'Brush Script MT', 'Dancing Script', Georgia, cursive, serif; font-style: italic; font-size: 21px; color: #1e3a5f; line-height: 1.15;">Dr. Ricardo Ramírez García</div>
                         <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin: 1px 0 3px;">MÉDICO GENERAL Y NATURISTA</div>
-                        <div style="font-family: 'Brush Script MT', 'Dancing Script', cursive, serif; font-size: 20px; color: #1e3a5f; line-height: 1.15;">Dra. Norma Angelina Cortina García</div>
+                        <div style="font-family: 'Brush Script MT', 'Dancing Script', Georgia, cursive, serif; font-style: italic; font-size: 20px; color: #1e3a5f; line-height: 1.15;">Dra. Norma Angelina Cortina García</div>
                         <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin-top: 1px;">PSICÓLOGA CLÍNICA</div>
                     </td>
                     <td style="width: 16%; text-align: right; vertical-align: middle;">
@@ -1255,7 +1271,7 @@ def get_blank_prescription_html():
                             <tr style="border-bottom: 1px solid #7dd3fc;">
                                 <td style="padding: 4px 6px;"><b>F. N.:</b> ___ / ___ / ______ &nbsp;|&nbsp; <b>EDAD:</b> ____</td>
                                 <td style="padding: 4px 6px;"><b>PESO:</b> ____ kg &nbsp;|&nbsp; <b>GLUC:</b> ____ mg/dl</td>
-                                <td style="padding: 4px 6px;"><b>T/A:</b> ___/___ &nbsp;|&nbsp; <b>Lx:</b> ____ xm.</td>
+                                <td style="padding: 4px 6px;"><b>T/A:</b> ___/___ &nbsp;|&nbsp; <span style="background: #fef08a; color: #9a3412; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid #f59e0b;"><b>FC (Lat/min):</b> ____ lpm</span></td>
                             </tr>
                             <tr>
                                 <td style="padding: 4px 6px;"><b>TEMP:</b> ____° &nbsp;|&nbsp; <b>TALLA:</b> ____ cm</td>
@@ -1287,7 +1303,7 @@ def get_blank_prescription_html():
             <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
                 <tr>
                     <td style="width: 62%; vertical-align: top; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; background: #f0f9ff; font-size: 10.5px; line-height: 1.45;">
-                        <div>Calle: <b>Juan de Dios Peza #231</b> &nbsp;&nbsp;&nbsp;&nbsp; col: <b>Mahuixtlán</b></div>
+                        <div>Calle: <b>Juan de Dios Peza #231</b> &nbsp;&nbsp;&nbsp;&nbsp; col: <b>Los Manantiales</b></div>
                         <div>Coatepec Ver. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; C.P.: <b>91514</b></div>
                         <div>correo: <b>cmsagfam@gmail.com</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Facebook: <b>Sagrada Familia</b></div>
                         <div>Whatsapp y cel: <b>2288594511</b> y <b>2281302077</b></div>
@@ -1356,7 +1372,9 @@ async def import_prescription_word_file(
         )
     parsed = parse_prescription_text(raw_text)
     try:
-        result = save_imported_prescription_to_db(parsed, origen=f"archivo_{file.filename}", patient_id=patient_id)
+        result = save_imported_prescription_to_db(
+            parsed, origen=f"archivo_{file.filename}", patient_id=patient_id
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     result["raw_text_preview"] = raw_text[:300]
@@ -1374,9 +1392,15 @@ def import_prescription_word_text(req: WordTextImportRequest):
     parsed = parse_prescription_text(req.raw_text)
     if req.doctor_id:
         parsed["doctor_id"] = req.doctor_id
-        parsed["doctor_nombre"] = "Dr. Ricardo Ramírez García" if req.doctor_id == 1 else "Dra. Norma Angelina Cortina García"
+        parsed["doctor_nombre"] = (
+            "Dr. Ricardo Ramírez García"
+            if req.doctor_id == 1
+            else "Dra. Norma Angelina Cortina García"
+        )
     try:
-        result = save_imported_prescription_to_db(parsed, origen="texto_copiado_word", patient_id=req.patient_id)
+        result = save_imported_prescription_to_db(
+            parsed, origen="texto_copiado_word", patient_id=req.patient_id
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return result
@@ -1599,7 +1623,10 @@ def update_clinic_settings(req: ClinicSettingsUpdate):
                 (req.mostrar_precios_portal,),
             )
         conn.commit()
-    return {"status": "success", "message": "Tarifas de consulta actualizadas correctamente"}
+    return {
+        "status": "success",
+        "message": "Tarifas de consulta actualizadas correctamente",
+    }
 
 
 class DoctorScheduleItem(BaseModel):
@@ -1692,13 +1719,17 @@ def get_portal_doctors():
         doc_cost = str(doc.get("cost") or "").strip()
         if not doc_cost:
             doc_cost = cost_dra if is_psico else cost_dr
-        show_doc_cost = mostrar_precios and bool(doc.get("show_cost", True)) and bool(doc_cost)
+        show_doc_cost = (
+            mostrar_precios and bool(doc.get("show_cost", True)) and bool(doc_cost)
+        )
         result.append(
             {
                 "id": doc["id"],
                 "name": doc["name"],
                 "specialty": doc["specialty"],
-                "cost": float(doc_cost) if (show_doc_cost and doc_cost.replace(".", "", 1).isdigit()) else 0,
+                "cost": float(doc_cost)
+                if (show_doc_cost and doc_cost.replace(".", "", 1).isdigit())
+                else 0,
                 "cost_display": f"${doc_cost} MXN" if show_doc_cost else None,
                 "avatar": "dra-norma.jpg" if is_psico else "dr-ricardo.jpg",
                 "description": doc.get("description", ""),
@@ -1725,15 +1756,28 @@ def book_portal_appointment(b: PortalBooking):
         schedule_cfg = load_schedule_config(conn)
 
         # Validación estricta contra horario designado, días disponibles, disponibilidad y hora actual
-        slot_check = compute_doctor_slots_for_date(conn, schedule_cfg, b.doctor_id, b.fecha)
+        slot_check = compute_doctor_slots_for_date(
+            conn, schedule_cfg, b.doctor_id, b.fecha
+        )
         if b.hora not in slot_check.get("available_slots", []):
-            reason = slot_check.get("reason") or f"El horario {b.hora} ya no está disponible o está fuera del horario designado."
+            reason = (
+                slot_check.get("reason")
+                or f"El horario {b.hora} ya no está disponible o está fuera del horario designado."
+            )
             raise HTTPException(status_code=400, detail=reason)
 
-        doc_cfg = next((d for d in schedule_cfg.get("doctors", []) if d["id"] == b.doctor_id), None)
+        doc_cfg = next(
+            (d for d in schedule_cfg.get("doctors", []) if d["id"] == b.doctor_id), None
+        )
         doctor_name = doc_cfg["name"] if doc_cfg else b.doctor_name
-        specialty = doc_cfg["specialty"] if doc_cfg else (
-            "Médico General y Naturista" if b.doctor_id == 1 else "Psicología Clínica"
+        specialty = (
+            doc_cfg["specialty"]
+            if doc_cfg
+            else (
+                "Médico General y Naturista"
+                if b.doctor_id == 1
+                else "Psicología Clínica"
+            )
         )
 
         # Verificar o crear paciente preliminar
@@ -1766,10 +1810,20 @@ def book_portal_appointment(b: PortalBooking):
         settings = {r["key"]: r["value"] for r in cursor.fetchall()}
         mostrar_precios = settings.get("mostrar_precios_portal", "0") == "1"
         is_psico = "psicol" in specialty.lower() or b.doctor_id == 2
-        cost_key = "precio_consulta_psicologia" if is_psico else "precio_consulta_general"
-        tarifa_conf = (str(doc_cfg.get("cost") or "").strip() if doc_cfg else "") or settings.get(cost_key, "").strip()
-        show_doc_cost = mostrar_precios and (doc_cfg.get("show_cost", True) if doc_cfg else True)
-        linea_costo = f"\n💵 *Costo de Consulta:* ${tarifa_conf} MXN" if (show_doc_cost and tarifa_conf) else ""
+        cost_key = (
+            "precio_consulta_psicologia" if is_psico else "precio_consulta_general"
+        )
+        tarifa_conf = (
+            str(doc_cfg.get("cost") or "").strip() if doc_cfg else ""
+        ) or settings.get(cost_key, "").strip()
+        show_doc_cost = mostrar_precios and (
+            doc_cfg.get("show_cost", True) if doc_cfg else True
+        )
+        linea_costo = (
+            f"\n💵 *Costo de Consulta:* ${tarifa_conf} MXN"
+            if (show_doc_cost and tarifa_conf)
+            else ""
+        )
 
         msg = f"🏥 *Sagrada Familia - Reserva Confirmada*\n\nHola *{b.nombre_completo}*, confirmamos tu cita:\n👨‍⚕️ *Doctor:* {doctor_name}\n📅 *Fecha:* {b.fecha}\n⏰ *Hora:* {b.hora}{linea_costo}\n\n📍 *Ubicación:* Centro Médico Integral Sagrada Familia, Coatepec, Veracruz.\nhttps://maps.google.com/?q=Centro+Medico+Sagrada+Familia+Coatepec+Veracruz\n📞 *Citas y Farmacia:* 228 203 8059\n\n¡Gracias por confiar en Centro Médico Sagrada Familia!"
 
@@ -1785,7 +1839,9 @@ def book_portal_appointment(b: PortalBooking):
 
 # ----------------- SERVIR FRONTEND ESTÁTICO (MODO STANDALONE / LOCAL) -----------------
 FRONTEND_PATHS = [
-    os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend", "www"),
+    os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend", "www"
+    ),
     os.path.join(os.path.dirname(os.path.dirname(__file__)), "www"),
     os.path.join(os.getcwd(), "frontend", "www"),
     os.path.join(os.getcwd(), "www"),
@@ -1796,6 +1852,7 @@ for p in FRONTEND_PATHS:
     if os.path.isdir(p) and os.path.exists(os.path.join(p, "index.html")):
         frontend_dir = p
         break
+
 
 # ----------------- MONITOR DE ERRORES Y SALUD (EXCLUSIVO SUPERADMIN) -----------------
 class ClientErrorReport(BaseModel):
@@ -1864,11 +1921,17 @@ def list_system_errors(
 
         cursor.execute("SELECT COUNT(*) as total FROM system_error_logs")
         total = cursor.fetchone()["total"]
-        cursor.execute("SELECT COUNT(*) as unresolved FROM system_error_logs WHERE resolved = 0")
+        cursor.execute(
+            "SELECT COUNT(*) as unresolved FROM system_error_logs WHERE resolved = 0"
+        )
         unresolved = cursor.fetchone()["unresolved"]
-        cursor.execute("SELECT COUNT(*) as backend_cnt FROM system_error_logs WHERE source = 'backend'")
+        cursor.execute(
+            "SELECT COUNT(*) as backend_cnt FROM system_error_logs WHERE source = 'backend'"
+        )
         backend_cnt = cursor.fetchone()["backend_cnt"]
-        cursor.execute("SELECT COUNT(*) as frontend_cnt FROM system_error_logs WHERE source = 'frontend'")
+        cursor.execute(
+            "SELECT COUNT(*) as frontend_cnt FROM system_error_logs WHERE source = 'frontend'"
+        )
         frontend_cnt = cursor.fetchone()["frontend_cnt"]
 
         return {
@@ -1896,7 +1959,9 @@ def toggle_error_resolved(
             (1 if resolved else 0, error_id),
         )
         if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Registro de error no encontrado")
+            raise HTTPException(
+                status_code=404, detail="Registro de error no encontrado"
+            )
         conn.commit()
     return {"status": "success", "id": error_id, "resolved": 1 if resolved else 0}
 
@@ -1972,11 +2037,23 @@ def admin_list_users(_: dict = Depends(require_superadmin)):
 
 @app.post("/api/admin/users")
 def admin_create_user(req: AdminUserCreate, _: dict = Depends(require_superadmin)):
-    allowed_roles = {"superadmin", "medico_general", "psicologia", "recepcion", "farmacia", "paciente"}
+    allowed_roles = {
+        "superadmin",
+        "medico_general",
+        "psicologia",
+        "recepcion",
+        "farmacia",
+        "paciente",
+    }
     if req.role not in allowed_roles:
-        raise HTTPException(status_code=400, detail=f"Rol inválido. Permitidos: {', '.join(sorted(allowed_roles))}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Rol inválido. Permitidos: {', '.join(sorted(allowed_roles))}",
+        )
     if len(req.password.strip()) < 6:
-        raise HTTPException(status_code=400, detail="La contraseña debe tener al menos 6 caracteres.")
+        raise HTTPException(
+            status_code=400, detail="La contraseña debe tener al menos 6 caracteres."
+        )
 
     with get_db() as conn:
         cursor = conn.cursor()
@@ -1985,7 +2062,10 @@ def admin_create_user(req: AdminUserCreate, _: dict = Depends(require_superadmin
             (req.username.strip().lower(), req.email.strip().lower()),
         )
         if cursor.fetchone():
-            raise HTTPException(status_code=400, detail="Ya existe un usuario con ese nombre de usuario o correo.")
+            raise HTTPException(
+                status_code=400,
+                detail="Ya existe un usuario con ese nombre de usuario o correo.",
+            )
 
         cursor.execute(
             """
@@ -2015,12 +2095,19 @@ def admin_reset_user_password(
     _: dict = Depends(require_superadmin),
 ):
     if len(req.new_password.strip()) < 6:
-        raise HTTPException(status_code=400, detail="La nueva contraseña debe tener al menos 6 caracteres.")
+        raise HTTPException(
+            status_code=400,
+            detail="La nueva contraseña debe tener al menos 6 caracteres.",
+        )
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
             "UPDATE users SET hashed_password = ?, must_change_password = ? WHERE id = ?",
-            (get_password_hash(req.new_password.strip()), 1 if req.must_change_password else 0, user_id),
+            (
+                get_password_hash(req.new_password.strip()),
+                1 if req.must_change_password else 0,
+                user_id,
+            ),
         )
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Usuario no encontrado.")
@@ -2031,7 +2118,10 @@ def admin_reset_user_password(
 @app.delete("/api/admin/users/{user_id}")
 def admin_delete_user(user_id: int, current_user: dict = Depends(require_superadmin)):
     if current_user.get("id") == user_id:
-        raise HTTPException(status_code=400, detail="No puedes eliminar tu propia cuenta de administrador.")
+        raise HTTPException(
+            status_code=400,
+            detail="No puedes eliminar tu propia cuenta de administrador.",
+        )
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT username FROM users WHERE id = ?", (user_id,))
@@ -2039,7 +2129,10 @@ def admin_delete_user(user_id: int, current_user: dict = Depends(require_superad
         if not row:
             raise HTTPException(status_code=404, detail="Usuario no encontrado.")
         if row["username"] == "alberto.admin":
-            raise HTTPException(status_code=400, detail="La cuenta principal de administrador no puede eliminarse.")
+            raise HTTPException(
+                status_code=400,
+                detail="La cuenta principal de administrador no puede eliminarse.",
+            )
         cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
         conn.commit()
     return {"status": "success", "deleted_id": user_id}
@@ -2051,7 +2144,14 @@ def admin_clear_clinical_data(_: dict = Depends(require_superadmin)):
     """Limpia pacientes, citas, consultas, signos vitales, recetas y bitácoras, conservando usuarios y catálogos."""
     with get_db() as conn:
         cursor = conn.cursor()
-        for tbl in ("prescriptions", "vital_signs", "consultations", "appointments", "patients", "access_logs"):
+        for tbl in (
+            "prescriptions",
+            "vital_signs",
+            "consultations",
+            "appointments",
+            "patients",
+            "access_logs",
+        ):
             cursor.execute(f"DELETE FROM {tbl}")
         conn.commit()
     return {
@@ -2064,6 +2164,7 @@ def admin_clear_clinical_data(_: dict = Depends(require_superadmin)):
 def admin_seed_demo_data(_: dict = Depends(require_superadmin)):
     """Carga datos de demostración (pacientes, citas, consultas, signos vitales y recetas) sin duplicar usuarios."""
     from .seed import seed_database
+
     seed_database(force_demo_clinical=True)
     with get_db() as conn:
         cursor = conn.cursor()
@@ -2134,15 +2235,41 @@ def admin_export_patients_csv(_: dict = Depends(require_superadmin)):
     output = io.StringIO()
     output.write("\ufeff")  # BOM UTF-8 para Excel
     writer = csv.writer(output)
-    writer.writerow(["ID", "Folio", "Nombre Completo", "Teléfono", "Fecha Nac.", "Edad", "Sexo", "Tipo Sangre", "Alergias", "Doctor Asignado", "Estatus"])
+    writer.writerow(
+        [
+            "ID",
+            "Folio",
+            "Nombre Completo",
+            "Teléfono",
+            "Fecha Nac.",
+            "Edad",
+            "Sexo",
+            "Tipo Sangre",
+            "Alergias",
+            "Doctor Asignado",
+            "Estatus",
+        ]
+    )
     for r in rows:
-        writer.writerow([
-            r.get("id"), r.get("folio"), r.get("nombre_completo"), r.get("telefono"),
-            r.get("fecha_nacimiento"), r.get("edad"), r.get("sexo"), r.get("tipo_sangre"),
-            r.get("alergias"), r.get("doctor_asignado"), r.get("estado_atencion"),
-        ])
+        writer.writerow(
+            [
+                r.get("id"),
+                r.get("folio"),
+                r.get("nombre_completo"),
+                r.get("telefono"),
+                r.get("fecha_nacimiento"),
+                r.get("edad"),
+                r.get("sexo"),
+                r.get("tipo_sangre"),
+                r.get("alergias"),
+                r.get("doctor_asignado"),
+                r.get("estado_atencion"),
+            ]
+        )
 
-    fname = f"pacientes_sagrada_familia_{datetime.now(CLINIC_TZ).strftime('%Y%m%d')}.csv"
+    fname = (
+        f"pacientes_sagrada_familia_{datetime.now(CLINIC_TZ).strftime('%Y%m%d')}.csv"
+    )
     return StreamingResponse(
         io.BytesIO(output.getvalue().encode("utf-8")),
         media_type="text/csv; charset=utf-8",
@@ -2163,13 +2290,35 @@ def admin_export_appointments_csv(_: dict = Depends(require_superadmin)):
     output = io.StringIO()
     output.write("\ufeff")
     writer = csv.writer(output)
-    writer.writerow(["ID", "Fecha", "Hora", "Paciente", "Teléfono", "Doctor", "Especialidad", "Motivo", "Estatus", "Origen"])
+    writer.writerow(
+        [
+            "ID",
+            "Fecha",
+            "Hora",
+            "Paciente",
+            "Teléfono",
+            "Doctor",
+            "Especialidad",
+            "Motivo",
+            "Estatus",
+            "Origen",
+        ]
+    )
     for r in rows:
-        writer.writerow([
-            r.get("id"), r.get("fecha"), r.get("hora"), r.get("patient_name"),
-            r.get("patient_phone"), r.get("doctor_name"), r.get("specialty"),
-            r.get("motivo"), r.get("estado"), r.get("origen"),
-        ])
+        writer.writerow(
+            [
+                r.get("id"),
+                r.get("fecha"),
+                r.get("hora"),
+                r.get("patient_name"),
+                r.get("patient_phone"),
+                r.get("doctor_name"),
+                r.get("specialty"),
+                r.get("motivo"),
+                r.get("estado"),
+                r.get("origen"),
+            ]
+        )
 
     fname = f"citas_sagrada_familia_{datetime.now(CLINIC_TZ).strftime('%Y%m%d')}.csv"
     return StreamingResponse(
@@ -2220,17 +2369,17 @@ def get_live_version():
 
 
 if frontend_dir:
+
     @app.get("/{full_path:path}", include_in_schema=False)
     async def serve_spa(full_path: str):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Endpoint de API no encontrado")
-        
+
         file_path = os.path.join(frontend_dir, full_path)
         if full_path and os.path.isfile(file_path):
             return FileResponse(file_path)
-        
+
         return FileResponse(
             os.path.join(frontend_dir, "index.html"),
-            headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
         )
-

@@ -122,9 +122,9 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     )
     doc_name_style = ParagraphStyle(
         "DocName",
-        fontName="Helvetica-Bold",
-        fontSize=10,
-        leading=12,
+        fontName="Times-BoldItalic",
+        fontSize=10.5,
+        leading=12.5,
         alignment=1,
         textColor=COLOR_NAVY,
     )
@@ -170,7 +170,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     )
     logo_file = os.path.join(assets_dir, "logo_receta_real.png")
     if os.path.exists(logo_file):
-        logo_cell = RLImage(logo_file, width=155, height=56, kind="proportional")
+        logo_cell = RLImage(logo_file, width=130, height=56, kind="proportional")
         header_mid = [
             Paragraph("<b>SA+RADA FAMILIA</b>", brand_title_style),
             Paragraph("CENTRO MÉDICO INTEGRAL • COATEPEC, VER.", brand_sub_style),
@@ -423,7 +423,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     # 6. Pie de Página Institucional (Dirección y Firma)
     footer_left = [
         Paragraph(
-            "<b>Calle Juan de Dios Peza #231</b> &bull; Col. Mahuixtlán &bull; Coatepec, Ver. (C.P. 91514)",
+            "<b>Calle Juan de Dios Peza #231</b> &bull; Col. Los Manantiales &bull; Coatepec, Ver. (C.P. 91514)",
             ParagraphStyle("Foot1", fontSize=8, leading=11, textColor=COLOR_NAVY),
         ),
         Paragraph(
@@ -441,7 +441,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
         Spacer(1, 14),
         Paragraph("___________________________________", ParagraphStyle("SigL", alignment=1, fontSize=8, textColor=COLOR_SLATE)),
         Paragraph(
-            f"<b>{doctor_signer}</b><br/><font size=7.5 color='#0369a1'>FIRMA Y SELLO DEL MÉDICO</font>",
+            f"<i><b>{doctor_signer}</b></i><br/><font size=7.5 color='#0369a1'>FIRMA Y SELLO DEL MÉDICO</font>",
             ParagraphStyle("Sig2", alignment=1, fontSize=8, leading=10, textColor=COLOR_NAVY),
         ),
     ]

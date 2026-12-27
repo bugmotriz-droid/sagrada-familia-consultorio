@@ -43,6 +43,7 @@ export class ConsultaPage implements OnInit {
     talla: number | null;
     temperatura: number | null;
     spo2: number | null;
+    frecuencia_cardiaca: number | null;
   } = {
     ta_sistolica: null,
     ta_diastolica: null,
@@ -50,7 +51,8 @@ export class ConsultaPage implements OnInit {
     peso: null,
     talla: null,
     temperatura: null,
-    spo2: null
+    spo2: null,
+    frecuencia_cardiaca: null
   };
 
   medicamentos: any[] = [];
@@ -179,7 +181,7 @@ export class ConsultaPage implements OnInit {
         talla: this.vitals.talla,
         spo2: this.vitals.spo2,
         temperatura: this.vitals.temperatura,
-        frecuencia_cardiaca: null
+        frecuencia_cardiaca: this.vitals.frecuencia_cardiaca
       },
       medicamentos: this.medicamentos.filter(m => m.farmaco && m.farmaco.trim())
     };

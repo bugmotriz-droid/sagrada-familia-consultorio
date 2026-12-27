@@ -311,7 +311,7 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
 
           <!-- Cabecera Oficial con Banner HD -->
           <div style="margin-bottom: 8px; text-align: center;">
-            <img src="assets/banner_receta_real.png" alt="Sagrada Familia - Encabezado Oficial" style="width: 100%; height: auto; border-radius: 6px; display: block;" />
+            <img src="assets/banner_receta_real.png" alt="Sagrada Familia - Encabezado Oficial" style="width: 72%; max-width: 420px; height: auto; border-radius: 6px; display: block; margin: 0 auto;" />
           </div>
 
           <!-- Bloque de Médicos Responsables y Escudos -->
@@ -345,6 +345,7 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
               <div><span class="t-lbl">PESO:</span> <span class="t-val">{{ vitals.peso || '—' }} kg</span></div>
               <div><span class="t-lbl">GLUC.:</span> <span class="t-val">{{ vitals.glucosa || '—' }} mg/dl</span></div>
               <div><span class="t-lbl">T/A:</span> <span class="t-val">{{ vitals.ta_sistolica && vitals.ta_diastolica ? (vitals.ta_sistolica + '/' + vitals.ta_diastolica) : '—' }}</span></div>
+              <div><span class="t-lbl">FC (Lat/min):</span> <span class="t-val rx-fc-highlight">{{ vitals.frecuencia_cardiaca || '—' }} lpm</span></div>
               <div><span class="t-lbl">TEMP:</span> <span class="t-val">{{ vitals.temperatura || '—' }} °C</span></div>
               <div><span class="t-lbl">TALLA:</span> <span class="t-val">{{ vitals.talla || '—' }} m</span></div>
               <div><span class="t-lbl text-danger">ALERGIA:</span> <span class="t-val text-danger font-bold">{{ patient?.alergias || 'Ninguna' }}</span></div>
@@ -390,7 +391,7 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
           <!-- Pie Oficial Sagrada Familia -->
           <div class="rx-official-footer">
             <div class="footer-address">
-              <div><b>Calle:</b> Juan de Dios Peza #231 &nbsp;&bull;&nbsp; <b>Col:</b> Mahuixtlán</div>
+              <div><b>Calle:</b> Juan de Dios Peza #231 &nbsp;&bull;&nbsp; <b>Col:</b> Los Manantiales</div>
               <div><b>Coatepec, Ver.</b> &nbsp;&bull;&nbsp; <b>C.P.:</b> 91514</div>
               <div><b>Correo:</b> cmsagfam@gmail.com &nbsp;&bull;&nbsp; <b>Facebook:</b> Sagrada Familia</div>
               <div class="phones-line"><b>WhatsApp y Cel:</b> 2288594511 y 2281302077</div>
