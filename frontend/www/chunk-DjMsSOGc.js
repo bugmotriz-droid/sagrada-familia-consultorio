@@ -1,1 +1,0 @@
-import{rt as u,t as I}from"./main-G5AQ7CNZ.js";export{I as createGesture};

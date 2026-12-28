@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 @Component({
@@ -8,12 +9,13 @@ import { AuthService } from '../services/auth.service';
   styleUrls: ['./login.page.scss'],
   standalone: false
 })
-export class LoginPage implements OnInit {
+export class LoginPage implements OnInit, OnDestroy {
   username = '';
   password = '';
   showPassword = false;
   loading = false;
   errorMessage = '';
+  private userSub?: Subscription;
 
   // Control de cambio obligatorio de contraseña en primer acceso
   showChangePasswordModal = false;
@@ -23,14 +25,27 @@ export class LoginPage implements OnInit {
   savingPassword = false;
   pendingUser: any = null;
 
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(
+    private authService: AuthService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit() {
     this.resetForm();
+    this.userSub = this.authService.currentUser$.subscribe(user => {
+      if (!user) {
+        this.resetForm();
+      }
+    });
     if (this.authService.currentUser) {
       this.redirectUser(this.authService.currentUser.role);
       return;
     }
+  }
+
+  ngOnDestroy() {
+    this.userSub?.unsubscribe();
   }
 
   ionViewWillEnter() {
@@ -53,6 +68,12 @@ export class LoginPage implements OnInit {
     this.changePasswordError = '';
     this.savingPassword = false;
     this.pendingUser = null;
+    this.cdr.detectChanges();
+    queueMicrotask(() => {
+      try {
+        this.cdr.detectChanges();
+      } catch {}
+    });
   }
 
   doLogin() {
@@ -60,10 +81,12 @@ export class LoginPage implements OnInit {
     const pwd = this.password;
     if (!user || !pwd) {
       this.errorMessage = 'Ingrese su usuario y contraseña.';
+      this.cdr.detectChanges();
       return;
     }
     this.loading = true;
     this.errorMessage = '';
+    this.cdr.detectChanges();
 
     this.authService.login(user, pwd).subscribe({
       next: (res) => {
@@ -75,14 +98,17 @@ export class LoginPage implements OnInit {
           this.confirmPassword = '';
           this.changePasswordError = '';
           this.showChangePasswordModal = true;
+          this.cdr.detectChanges();
           return;
         }
 
+        this.cdr.detectChanges();
         this.redirectUser(res.user.role);
       },
       error: (err) => {
         this.loading = false;
         this.errorMessage = err.error?.detail || 'Error de credenciales. Por favor intente nuevamente.';
+        this.cdr.detectChanges();
       }
     });
   }
