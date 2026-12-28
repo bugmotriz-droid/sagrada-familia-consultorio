@@ -170,7 +170,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     )
     logo_file = os.path.join(assets_dir, "logo_receta_real.png")
     if os.path.exists(logo_file):
-        logo_cell = RLImage(logo_file, width=130, height=56, kind="proportional")
+        logo_cell = RLImage(logo_file, width=115, height=44, kind="proportional")
         header_mid = [
             Paragraph("<b>SA+RADA FAMILIA</b>", brand_title_style),
             Paragraph("CENTRO MÉDICO INTEGRAL • COATEPEC, VER.", brand_sub_style),
