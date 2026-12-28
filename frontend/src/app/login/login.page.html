@@ -100,7 +100,7 @@
         </div>
 
         <!-- Formulario Principal -->
-        <form (ngSubmit)="doLogin()" class="login-form">
+        <form (ngSubmit)="doLogin()" class="login-form" autocomplete="off">
           <div class="form-group">
             <label class="input-label" for="username">Usuario o Correo Institucional</label>
             <div class="input-box">
@@ -112,7 +112,7 @@
                 name="username"
                 class="form-control"
                 placeholder="Ingrese su usuario"
-                autocomplete="username"
+                autocomplete="off"
                 required>
             </div>
           </div>
@@ -128,7 +128,7 @@
                 name="password"
                 class="form-control"
                 placeholder="Ingrese su contraseña"
-                autocomplete="current-password"
+                autocomplete="new-password"
                 required>
               <button
                 type="button"
@@ -155,7 +155,7 @@
             <span>{{ errorMessage }}</span>
           </div>
 
-          <button type="submit" class="btn-primary-login" [disabled]="loading || !username || !password">
+          <button type="submit" class="btn-primary-login" [disabled]="loading">
             <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
             <span *ngIf="!loading" class="btn-label-flex">
               <span>Ingresar al Sistema</span>

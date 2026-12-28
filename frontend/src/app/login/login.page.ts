@@ -26,19 +26,46 @@ export class LoginPage implements OnInit {
   constructor(private authService: AuthService, private router: Router) {}
 
   ngOnInit() {
+    this.resetForm();
     if (this.authService.currentUser) {
       this.redirectUser(this.authService.currentUser.role);
       return;
     }
+  }
+
+  ionViewWillEnter() {
+    if (this.authService.currentUser) {
+      this.redirectUser(this.authService.currentUser.role);
+      return;
+    }
+    this.resetForm();
+  }
+
+  private resetForm() {
     this.username = '';
     this.password = '';
+    this.showPassword = false;
+    this.loading = false;
+    this.errorMessage = '';
+    this.showChangePasswordModal = false;
+    this.newPassword = '';
+    this.confirmPassword = '';
+    this.changePasswordError = '';
+    this.savingPassword = false;
+    this.pendingUser = null;
   }
 
   doLogin() {
+    const user = this.username.trim();
+    const pwd = this.password;
+    if (!user || !pwd) {
+      this.errorMessage = 'Ingrese su usuario y contraseña.';
+      return;
+    }
     this.loading = true;
     this.errorMessage = '';
 
-    this.authService.login(this.username, this.password).subscribe({
+    this.authService.login(user, pwd).subscribe({
       next: (res) => {
         this.loading = false;
         // Si es la primera vez que entra (must_change_password), obligar al cambio

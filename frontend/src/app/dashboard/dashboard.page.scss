@@ -233,10 +233,12 @@
 }
 
 .doctor-badge {
+  display: inline-block;
+  white-space: nowrap;
   font-size: 12px;
   color: #334155;
   background: #f1f5f9;
-  padding: 4px 8px;
+  padding: 4px 10px;
   border-radius: 6px;
 }
 
