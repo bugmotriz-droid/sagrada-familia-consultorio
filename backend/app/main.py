@@ -990,6 +990,9 @@ def get_official_prescription_html(prescription_id: int):
                 }}
                 .rx-container {{
                     max-width: 720px;
+                    min-height: 242mm;
+                    display: flex;
+                    flex-direction: column;
                     margin: 0 auto;
                     background: #ffffff;
                     border: 2px solid #0284c7;
@@ -999,14 +1002,22 @@ def get_official_prescription_html(prescription_id: int):
                     position: relative;
                     overflow: hidden;
                 }}
+                .rx-footer-fixed {{
+                    margin-top: auto;
+                    padding-top: 12px;
+                    position: relative;
+                    z-index: 2;
+                    break-inside: avoid;
+                    page-break-inside: avoid;
+                }}
                 .watermark {{
                     position: absolute;
-                    top: 54%;
+                    top: 52%;
                     left: 50%;
                     transform: translate(-50%, -50%);
                     pointer-events: none;
                     text-align: center;
-                    z-index: 1;
+                    z-index: 0;
                 }}
                 .meds-content {{
                     min-height: 230px;
@@ -1048,7 +1059,7 @@ def get_official_prescription_html(prescription_id: int):
                 @media print {{
                     .print-actions {{ display: none !important; }}
                     body {{ background: transparent; padding: 0; }}
-                    .rx-container {{ max-width: 100%; width: 100%; border: none; box-shadow: none; padding: 0; }}
+                    .rx-container {{ max-width: 100%; width: 100%; min-height: 242mm; border: none; box-shadow: none; padding: 0; }}
                 }}
             </style>
         </head>
@@ -1062,7 +1073,7 @@ def get_official_prescription_html(prescription_id: int):
 
             <div class="rx-container">
                 <div class="watermark">
-                    <img src="{LOGO_REAL_B64}" style="width: 360px; opacity: 0.08;" alt="Marca de agua" />
+                    <img src="{LOGO_REAL_B64}" style="width: 340px; opacity: 0.11;" alt="Marca de agua" />
                 </div>
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
@@ -1127,35 +1138,36 @@ def get_official_prescription_html(prescription_id: int):
                     {meds_html}
                 </div>
 
-                <!-- 5. Aviso Dietético Oficial -->
-                <div class="warning-banner">
-                    {r.get("recomendaciones_dieteticas") or "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO."}
-                </div>
-
-                <!-- 6. Footer con Dos Cajas Oficiales -->
-                <div style="display: flex; gap: 12px; align-items: stretch; margin-top: 10px;">
-                    <!-- Caja Izquierda: Domicilio y Contacto Oficial -->
-                    <div style="flex: 1.7; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; background: #f0f9ff; font-size: 10.5px; line-height: 1.5; display: flex; flex-direction: column; justify-content: center;">
-                        <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 2px 12px;">
-                            <div>Calle: <b>Juan de Dios Peza #231</b></div>
-                            <div>Col.: <b>Los Manantiales</b></div>
-                            <div>Coatepec, Ver.</div>
-                            <div>C.P.: <b>91514</b></div>
-                            <div>Correo: <b>cmsagfam@gmail.com</b></div>
-                            <div>Facebook: <b>Sagrada Familia</b></div>
-                        </div>
-                        <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
-                        <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
-                        <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
+                <!-- 5 y 6. Pie de Página Fijo: Aviso Dietético + Dos Cajas Oficiales -->
+                <div class="rx-footer-fixed">
+                    <div class="warning-banner" style="margin-top: 0;">
+                        {r.get("recomendaciones_dieteticas") or "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO."}
                     </div>
-                    <!-- Caja Derecha: Firma y Cédula Profesional con Marca de Agua del Logo -->
-                    <div style="flex: 1; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; text-align: center; position: relative; background: #ffffff; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
-                        <img src="{LOGO_REAL_B64}" style="position: absolute; right: 8px; bottom: 6px; width: 82px; opacity: 0.22; pointer-events: none;" alt="Marca de agua firma" />
-                        <div style="width: 100%; border-top: 1px solid #1e293b; padding-top: 4px; font-size: 10px; font-weight: 700; color: #0f172a; position: relative; z-index: 2;">
-                            Firma del Médico
+
+                    <div style="display: flex; gap: 12px; align-items: stretch; margin-top: 10px;">
+                        <!-- Caja Izquierda: Domicilio y Contacto Oficial -->
+                        <div style="flex: 1.7; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; background: #f0f9ff; font-size: 10.5px; line-height: 1.5; display: flex; flex-direction: column; justify-content: center;">
+                            <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 2px 12px;">
+                                <div>Calle: <b>Juan de Dios Peza #231</b></div>
+                                <div>Col.: <b>Los Manantiales</b></div>
+                                <div>Coatepec, Ver.</div>
+                                <div>C.P.: <b>91514</b></div>
+                                <div>Correo: <b>cmsagfam@gmail.com</b></div>
+                                <div>Facebook: <b>Sagrada Familia</b></div>
+                            </div>
+                            <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
+                            <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
+                            <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
                         </div>
-                        <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px; position: relative; z-index: 2;">
-                            Céd. Prof.: 2005330
+                        <!-- Caja Derecha: Firma y Cédula Profesional con Marca de Agua del Logo -->
+                        <div style="flex: 1; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; text-align: center; position: relative; background: #ffffff; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
+                            <img src="{LOGO_REAL_B64}" style="position: absolute; right: 8px; bottom: 6px; width: 82px; opacity: 0.22; pointer-events: none;" alt="Marca de agua firma" />
+                            <div style="width: 100%; border-top: 1px solid #1e293b; padding-top: 4px; font-size: 10px; font-weight: 700; color: #0f172a; position: relative; z-index: 2;">
+                                Firma del Médico
+                            </div>
+                            <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px; position: relative; z-index: 2;">
+                                Céd. Prof.: 2005330
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1237,11 +1249,12 @@ def get_blank_prescription_html():
         <style>
             @page {{ size: letter portrait; margin: 20mm 20mm 14mm 20mm; }}
             body {{ font-family: Arial, Helvetica, sans-serif; background: #f8fafc; margin: 0; padding: 16px; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-            .rx-container {{ max-width: 720px; margin: 0 auto; background: #ffffff; border: 2px solid #0284c7; border-radius: 8px; padding: 18px 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); position: relative; overflow: hidden; }}
-            .watermark {{ position: absolute; top: 54%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; z-index: 1; }}
+            .rx-container {{ max-width: 720px; min-height: 242mm; display: flex; flex-direction: column; margin: 0 auto; background: #ffffff; border: 2px solid #0284c7; border-radius: 8px; padding: 18px 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); position: relative; overflow: hidden; }}
+            .rx-footer-fixed {{ margin-top: auto; padding-top: 12px; position: relative; z-index: 2; break-inside: avoid; page-break-inside: avoid; }}
+            .watermark {{ position: absolute; top: 52%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; z-index: 0; }}
             .warning-banner {{ background: #0284c7; color: #ffffff; text-align: center; font-weight: 800; font-size: 11px; padding: 6px 10px; border-radius: 4px; margin: 14px 0 8px; letter-spacing: 0.4px; }}
             .btn-print {{ background: #008080; color: white; padding: 10px 18px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }}
-            @media print {{ .no-print {{ display: none !important; }} body {{ background: transparent; padding: 0; }} .rx-container {{ max-width: 100%; width: 100%; border: none; box-shadow: none; padding: 0; }} }}
+            @media print {{ .no-print {{ display: none !important; }} body {{ background: transparent; padding: 0; }} .rx-container {{ max-width: 100%; width: 100%; min-height: 242mm; border: none; box-shadow: none; padding: 0; }} }}
         </style>
     </head>
     <body>
@@ -1250,7 +1263,7 @@ def get_blank_prescription_html():
         </div>
         <div class="rx-container">
             <div class="watermark">
-                <img src="{LOGO_REAL_B64}" style="width: 360px; opacity: 0.08;" alt="Marca de agua" />
+                <img src="{LOGO_REAL_B64}" style="width: 340px; opacity: 0.11;" alt="Marca de agua" />
             </div>
 
             <!-- Banner Oficial Real -->
@@ -1315,33 +1328,34 @@ def get_blank_prescription_html():
                 {meds_html}
             </div>
 
-            <!-- Aviso Dietético Oficial -->
-            <div class="warning-banner">
-                NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO.
-            </div>
-
-            <!-- Footer Oficial -->
-            <div style="display: flex; gap: 12px; align-items: stretch; margin-top: 10px;">
-                <div style="flex: 1.7; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; background: #f0f9ff; font-size: 10.5px; line-height: 1.5; display: flex; flex-direction: column; justify-content: center;">
-                    <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 2px 12px;">
-                        <div>Calle: <b>Juan de Dios Peza #231</b></div>
-                        <div>Col.: <b>Los Manantiales</b></div>
-                        <div>Coatepec, Ver.</div>
-                        <div>C.P.: <b>91514</b></div>
-                        <div>Correo: <b>cmsagfam@gmail.com</b></div>
-                        <div>Facebook: <b>Sagrada Familia</b></div>
-                    </div>
-                    <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
-                    <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
-                    <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
+            <!-- Pie de Página Fijo: Aviso Dietético + Footer Oficial -->
+            <div class="rx-footer-fixed">
+                <div class="warning-banner" style="margin-top: 0;">
+                    NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO.
                 </div>
-                <div style="flex: 1; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; text-align: center; position: relative; background: #ffffff; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
-                    <img src="{LOGO_REAL_B64}" style="position: absolute; right: 8px; bottom: 6px; width: 82px; opacity: 0.22; pointer-events: none;" alt="Marca de agua firma" />
-                    <div style="width: 100%; border-top: 1px solid #1e293b; padding-top: 4px; font-size: 10px; font-weight: 700; color: #0f172a; position: relative; z-index: 2;">
-                        Firma del Médico
+
+                <div style="display: flex; gap: 12px; align-items: stretch; margin-top: 10px;">
+                    <div style="flex: 1.7; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; background: #f0f9ff; font-size: 10.5px; line-height: 1.5; display: flex; flex-direction: column; justify-content: center;">
+                        <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 2px 12px;">
+                            <div>Calle: <b>Juan de Dios Peza #231</b></div>
+                            <div>Col.: <b>Los Manantiales</b></div>
+                            <div>Coatepec, Ver.</div>
+                            <div>C.P.: <b>91514</b></div>
+                            <div>Correo: <b>cmsagfam@gmail.com</b></div>
+                            <div>Facebook: <b>Sagrada Familia</b></div>
+                        </div>
+                        <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
+                        <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
+                        <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
                     </div>
-                    <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px; position: relative; z-index: 2;">
-                        Céd. Prof.: 2005330
+                    <div style="flex: 1; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; text-align: center; position: relative; background: #ffffff; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
+                        <img src="{LOGO_REAL_B64}" style="position: absolute; right: 8px; bottom: 6px; width: 82px; opacity: 0.22; pointer-events: none;" alt="Marca de agua firma" />
+                        <div style="width: 100%; border-top: 1px solid #1e293b; padding-top: 4px; font-size: 10px; font-weight: 700; color: #0f172a; position: relative; z-index: 2;">
+                            Firma del Médico
+                        </div>
+                        <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px; position: relative; z-index: 2;">
+                            Céd. Prof.: 2005330
+                        </div>
                     </div>
                 </div>
             </div>

@@ -60,14 +60,37 @@ class PrescriptionCanvas(canvas.Canvas):
         self.setFillColor(COLOR_OCEAN)
         self.rect(0, 0, w, 8, stroke=0, fill=1)
 
-        # Marca de agua sutil al centro
-        self.setFont("Helvetica-Bold", 36)
-        self.setFillColor(colors.Color(0.01, 0.41, 0.63, alpha=0.045))
-        self.translate(w / 2, h / 2 - 20)
-        self.rotate(28)
-        self.drawCentredString(0, 14, "SAGRADA FAMILIA")
-        self.setFont("Helvetica-Bold", 18)
-        self.drawCentredString(0, -14, "CENTRO MÉDICO INTEGRAL")
+        # Marca de agua del logo al centro (suave para no perder lectura de medicamentos)
+        assets_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            "frontend",
+            "src",
+            "assets",
+        )
+        wm_logo = os.path.join(assets_dir, "logo_receta_real.png")
+        if os.path.exists(wm_logo):
+            try:
+                self.setFillAlpha(0.10)
+                wm_w, wm_h = 260, 115
+                self.drawImage(
+                    wm_logo,
+                    (w - wm_w) / 2,
+                    (h - wm_h) / 2 - 20,
+                    width=wm_w,
+                    height=wm_h,
+                    preserveAspectRatio=True,
+                    mask="auto",
+                )
+            except Exception:
+                pass
+        else:
+            self.setFont("Helvetica-Bold", 36)
+            self.setFillColor(colors.Color(0.01, 0.41, 0.63, alpha=0.05))
+            self.translate(w / 2, h / 2 - 20)
+            self.rotate(28)
+            self.drawCentredString(0, 14, "SAGRADA FAMILIA")
+            self.setFont("Helvetica-Bold", 18)
+            self.drawCentredString(0, -14, "CENTRO MÉDICO INTEGRAL")
         self.restoreState()
 
         # Numeración discreta si hay más de 1 página

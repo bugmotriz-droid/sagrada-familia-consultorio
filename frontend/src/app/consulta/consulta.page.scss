@@ -326,15 +326,10 @@
   position: absolute;
   top: 52%;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(-25deg);
-  font-size: 42px;
-  font-weight: 900;
-  color: rgba(0, 128, 128, 0.04);
-  text-transform: uppercase;
+  transform: translate(-50%, -50%);
   text-align: center;
-  line-height: 1.2;
   pointer-events: none;
-  z-index: 1;
+  z-index: 0;
 }
 
 .rx-head-table {
