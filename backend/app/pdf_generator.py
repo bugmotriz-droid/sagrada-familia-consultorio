@@ -90,10 +90,10 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     doc = SimpleDocTemplate(
         buffer,
         pagesize=letter,
-        leftMargin=36,
-        rightMargin=36,
-        topMargin=26,
-        bottomMargin=24,
+        leftMargin=56,
+        rightMargin=56,
+        topMargin=56,
+        bottomMargin=30,
     )
 
     styles = getSampleStyleSheet()
@@ -170,7 +170,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     )
     logo_file = os.path.join(assets_dir, "logo_receta_real.png")
     if os.path.exists(logo_file):
-        logo_cell = RLImage(logo_file, width=115, height=44, kind="proportional")
+        logo_cell = RLImage(logo_file, width=130, height=48, kind="proportional")
         header_mid = [
             Paragraph("<b>SA+RADA FAMILIA</b>", brand_title_style),
             Paragraph("CENTRO MÉDICO INTEGRAL • COATEPEC, VER.", brand_sub_style),
@@ -190,7 +190,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
                 ParagraphStyle("FechaVal", alignment=2, leading=11),
             ),
         ]
-        header_table = Table([[logo_cell, header_mid, header_right]], colWidths=[160, 250, 130])
+        header_table = Table([[logo_cell, header_mid, header_right]], colWidths=[135, 240, 125])
         header_table.setStyle(
             TableStyle(
                 [
@@ -211,7 +211,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
         header_right = [
             Paragraph(f"<b>RECETA MÉDICA</b><br/>Folio: {folio_receta}", folio_badge_style),
         ]
-        header_table = Table([[header_left, header_right]], colWidths=[360, 180])
+        header_table = Table([[header_left, header_right]], colWidths=[330, 170])
         header_table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
         story.append(header_table)
 
@@ -226,7 +226,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
         Paragraph("Dra. Norma Angelina Cortina García", doc_name_style),
         Paragraph("PSICÓLOGA CLÍNICA &bull; Céd. Prof. 8492011", doc_spec_style),
     ]
-    docs_table = Table([[doc_left, doc_right]], colWidths=[270, 270])
+    docs_table = Table([[doc_left, doc_right]], colWidths=[250, 250])
     docs_table.setStyle(
         TableStyle(
             [
@@ -283,7 +283,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
             "",
         ],
     ]
-    p_table = Table(patient_info_data, colWidths=[250, 155, 135])
+    p_table = Table(patient_info_data, colWidths=[230, 145, 125])
     p_table.setStyle(
         TableStyle(
             [
@@ -313,7 +313,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
                 ),
             ]
         ],
-        colWidths=[42, 498],
+        colWidths=[42, 458],
     )
     rx_title_table.setStyle(
         TableStyle(
@@ -359,7 +359,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
             )
             med_rows.append([num_p, Paragraph(body_html, rx_item_style)])
 
-        med_table = Table(med_rows, colWidths=[28, 512])
+        med_table = Table(med_rows, colWidths=[28, 472])
         med_style = [
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("TOPPADDING", (0, 0), (-1, -1), 7),
@@ -377,7 +377,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     else:
         # Espacio limpio para prescripción manuscrita
         blank_rows = [[""] for _ in range(9)]
-        blank_table = Table(blank_rows, colWidths=[540], rowHeights=[24] * 9)
+        blank_table = Table(blank_rows, colWidths=[500], rowHeights=[24] * 9)
         blank_table.setStyle(
             TableStyle(
                 [
@@ -403,7 +403,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
                 )
             ]
         ],
-        colWidths=[540],
+        colWidths=[500],
     )
     diet_table.setStyle(
         TableStyle(
@@ -446,7 +446,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
         ),
     ]
 
-    footer_table = Table([[footer_left, footer_right]], colWidths=[350, 190])
+    footer_table = Table([[footer_left, footer_right]], colWidths=[320, 180])
     footer_table.setStyle(
         TableStyle(
             [

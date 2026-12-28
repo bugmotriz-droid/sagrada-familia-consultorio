@@ -977,7 +977,7 @@ def get_official_prescription_html(prescription_id: int):
             <style>
                 @page {{
                     size: letter portrait;
-                    margin: 8mm 12mm;
+                    margin: 20mm 20mm 14mm 20mm;
                 }}
                 body {{
                     font-family: Arial, Helvetica, sans-serif;
@@ -989,12 +989,12 @@ def get_official_prescription_html(prescription_id: int):
                     print-color-adjust: exact;
                 }}
                 .rx-container {{
-                    max-width: 640px;
+                    max-width: 720px;
                     margin: 0 auto;
                     background: #ffffff;
                     border: 2px solid #0284c7;
                     border-radius: 8px;
-                    padding: 14px 18px;
+                    padding: 18px 22px;
                     box-shadow: 0 10px 25px rgba(0,0,0,0.08);
                     position: relative;
                     overflow: hidden;
@@ -1026,7 +1026,7 @@ def get_official_prescription_html(prescription_id: int):
                     letter-spacing: 0.4px;
                 }}
                 .print-actions {{
-                    max-width: 640px;
+                    max-width: 720px;
                     margin: 10px auto 16px;
                     display: flex;
                     gap: 12px;
@@ -1067,7 +1067,7 @@ def get_official_prescription_html(prescription_id: int):
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
                 <div style="text-align: center; margin-bottom: 8px;">
-                    <img src="{BANNER_REAL_B64}" style="width: 82%; max-width: 480px; max-height: 90px; object-fit: contain; height: auto; display: block; margin: 0 auto; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
+                    <img src="{BANNER_REAL_B64}" style="width: 100%; max-height: 92px; object-fit: contain; height: auto; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
                 </div>
 
                 <!-- 2. Sección Médicos y Escudos -->
@@ -1233,9 +1233,9 @@ def get_blank_prescription_html():
         <meta charset="UTF-8">
         <title>Receta Médica en Blanco - Sagrada Familia</title>
         <style>
-            @page {{ size: letter portrait; margin: 8mm 12mm; }}
+            @page {{ size: letter portrait; margin: 20mm 20mm 14mm 20mm; }}
             body {{ font-family: Arial, Helvetica, sans-serif; background: #f8fafc; margin: 0; padding: 16px; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-            .rx-container {{ max-width: 640px; margin: 0 auto; background: #ffffff; border: 2px solid #0284c7; border-radius: 8px; padding: 14px 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); position: relative; overflow: hidden; }}
+            .rx-container {{ max-width: 720px; margin: 0 auto; background: #ffffff; border: 2px solid #0284c7; border-radius: 8px; padding: 18px 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); position: relative; overflow: hidden; }}
             .watermark {{ position: absolute; top: 54%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; z-index: 1; }}
             .warning-banner {{ background: #0284c7; color: #ffffff; text-align: center; font-weight: 800; font-size: 11px; padding: 6px 10px; border-radius: 4px; margin: 14px 0 8px; letter-spacing: 0.4px; }}
             .btn-print {{ background: #008080; color: white; padding: 10px 18px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }}
@@ -1243,7 +1243,7 @@ def get_blank_prescription_html():
         </style>
     </head>
     <body>
-        <div class="no-print" style="max-width: 640px; margin: 10px auto 16px; text-align: right;">
+        <div class="no-print" style="max-width: 720px; margin: 10px auto 16px; text-align: right;">
             <button class="btn-print" onclick="window.print()">🖨️ Imprimir Talonario en Blanco</button>
         </div>
         <div class="rx-container">
@@ -1253,7 +1253,7 @@ def get_blank_prescription_html():
 
             <!-- Banner Oficial Real -->
             <div style="text-align: center; margin-bottom: 8px;">
-                <img src="{BANNER_REAL_B64}" style="width: 82%; max-width: 480px; max-height: 90px; object-fit: contain; height: auto; display: block; margin: 0 auto; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
+                <img src="{BANNER_REAL_B64}" style="width: 100%; max-height: 92px; object-fit: contain; height: auto; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
             </div>
 
             <!-- Sección Médicos y Escudos -->
