@@ -41,6 +41,10 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   waitingPatients: any[] = [];
   statusFilter = 'todos';
+  groupBy: 'estatus' | 'doctor' = 'estatus';
+  collapsedGroups: Record<string, boolean> = {};
+  mexicoTimeNow = '';
+  private mxClockTimer: any = null;
 
   // Bandeja de Citas del Sistema (visible en tiempo real para el Dr. Ricardo)
   systemAppointments: any[] = [];
@@ -76,6 +80,8 @@ export class DashboardPage implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    this.updateMexicoClock();
+    this.mxClockTimer = setInterval(() => this.updateMexicoClock(), 30000);
     this.loadDashboardData();
     this.appointmentAlerts.markAllRead();
     this.apptSub = this.appointmentAlerts.appointments$.subscribe(list => {
@@ -84,11 +90,23 @@ export class DashboardPage implements OnInit, OnDestroy {
     });
   }
 
+  private updateMexicoClock() {
+    this.mexicoTimeNow = new Date().toLocaleTimeString('es-MX', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: 'America/Mexico_City'
+    });
+  }
+
   ionViewWillEnter() {
     this.loadDashboardData();
   }
 
   ngOnDestroy() {
+    if (this.mxClockTimer) {
+      clearInterval(this.mxClockTimer);
+    }
     this.apptSub?.unsubscribe();
   }
 
@@ -310,6 +328,60 @@ export class DashboardPage implements OnInit, OnDestroy {
       return this.waitingPatients;
     }
     return this.waitingPatients.filter(p => p.estado_atencion === this.statusFilter);
+  }
+
+  get groupedWaitingPatients(): { key: string; label: string; items: any[] }[] {
+    const list = this.filteredWaitingPatients;
+    if (this.groupBy === 'doctor') {
+      const map = new Map<string, any[]>();
+      for (const p of list) {
+        const doc = (p.doctor_asignado || 'Dr. Ricardo Ramírez').trim();
+        if (!map.has(doc)) map.set(doc, []);
+        map.get(doc)!.push(p);
+      }
+      return Array.from(map.entries()).map(([label, items]) => ({
+        key: `doc_${label}`,
+        label,
+        items
+      }));
+    }
+
+    const order = [
+      { key: 'en_consulta', label: 'En Consulta' },
+      { key: 'en_espera', label: 'En Espera' },
+      { key: 'atendido', label: 'Atendidos' }
+    ];
+    const groups: { key: string; label: string; items: any[] }[] = [];
+    for (const o of order) {
+      const items = list.filter(p => p.estado_atencion === o.key);
+      if (items.length > 0) {
+        groups.push({ key: o.key, label: o.label, items });
+      }
+    }
+    const others = list.filter(p => !order.some(o => o.key === p.estado_atencion));
+    if (others.length > 0) {
+      groups.push({ key: 'otros', label: 'Otros', items: others });
+    }
+    return groups;
+  }
+
+  get groupedAppointments(): { key: string; label: string; items: any[] }[] {
+    const list = this.filteredAppointments;
+    const map = new Map<string, any[]>();
+    for (const a of list) {
+      const fecha = a.fecha || 'Sin fecha';
+      if (!map.has(fecha)) map.set(fecha, []);
+      map.get(fecha)!.push(a);
+    }
+    return Array.from(map.entries()).map(([label, items]) => ({
+      key: `appt_${label}`,
+      label,
+      items
+    }));
+  }
+
+  toggleGroup(key: string) {
+    this.collapsedGroups[key] = !this.collapsedGroups[key];
   }
 
   formatStatus(status: string): string {

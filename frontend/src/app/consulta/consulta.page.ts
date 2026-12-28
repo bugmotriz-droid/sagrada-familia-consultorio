@@ -76,8 +76,8 @@ export class ConsultaPage implements OnInit {
 
   ngOnInit() {
     const now = new Date();
-    this.todayDate = now.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
-    this.currentTime = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    this.todayDate = now.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' });
+    this.currentTime = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
 
     this.route.queryParams.subscribe(params => {
       const pid = params['patientId'] ? parseInt(params['patientId'], 10) : 0;

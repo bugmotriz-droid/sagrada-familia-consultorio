@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 from .database import get_db
+from .schedule_service import CLINIC_TZ
 
 NAMESPACES = {
     'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
@@ -48,7 +49,7 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
     data = {
         "paciente_nombre": "Paciente sin Nombre",
         "edad": None,
-        "fecha": datetime.now().strftime("%Y-%m-%d"),
+        "fecha": datetime.now(CLINIC_TZ).strftime("%Y-%m-%d"),
         "diagnostico": "Consulta General",
         "motivo": "Revisión médica",
         "medicamentos": [],
@@ -218,7 +219,7 @@ def _parse_single_medication(text: str) -> Dict[str, str]:
 def _calc_age_from_birth(fecha_nac: str):
     try:
         y, m, d = [int(x) for x in fecha_nac.split("-")]
-        today = datetime.now()
+        today = datetime.now(CLINIC_TZ)
         return today.year - y - ((today.month, today.day) < (m, d))
     except Exception:
         return None
@@ -309,7 +310,7 @@ def save_imported_prescription_to_db(
         # 2. Registrar la consulta anterior en el historial (con la fecha original del Word)
         doctor_id = parsed_data.get("doctor_id", 1)
         doctor_name = parsed_data.get("doctor_nombre", "Dr. Ricardo Ramírez García")
-        fecha_consulta = parsed_data.get("fecha") or datetime.now().strftime("%Y-%m-%d")
+        fecha_consulta = parsed_data.get("fecha") or datetime.now(CLINIC_TZ).strftime("%Y-%m-%d")
         diagnostico = parsed_data.get("diagnostico", "Consulta General")
         dieta = parsed_data.get("dieta_alimentos_prohibidos") or ""
 
@@ -350,7 +351,7 @@ def save_imported_prescription_to_db(
         # 3. Receta oficial con folio único
         cursor.execute("SELECT folio_receta FROM prescriptions WHERE folio_receta LIKE 'SF-REC-%'")
         existing_rx = set(r["folio_receta"] for r in cursor.fetchall())
-        year_now = datetime.now().year
+        year_now = datetime.now(CLINIC_TZ).year
         n = len(existing_rx) + 1
         folio_receta = f"SF-REC-{year_now}-{n:03d}"
         while folio_receta in existing_rx:

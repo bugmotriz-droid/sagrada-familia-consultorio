@@ -101,7 +101,18 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let a of filteredAppointments">
+            <ng-container *ngFor="let g of groupedAppointments">
+              <tr class="group-header-row" (click)="toggleGroup(g.key)">
+                <td colspan="7">
+                  <div class="group-header-inner">
+                    <ion-icon [name]="collapsedGroups[g.key] ? 'chevron-forward-outline' : 'chevron-down-outline'"></ion-icon>
+                    <span>📅 {{ g.label }}</span>
+                    <span class="group-count-pill">{{ g.items.length }}</span>
+                  </div>
+                </td>
+              </tr>
+              <ng-container *ngIf="!collapsedGroups[g.key]">
+                <tr *ngFor="let a of g.items">
               <td>
                 <div class="patient-id">{{ a.fecha }}</div>
                 <div class="arrival-time">{{ a.hora }}</div>
@@ -148,6 +159,8 @@
                 </div>
               </td>
             </tr>
+              </ng-container>
+            </ng-container>
           </tbody>
         </table>
       </div>
@@ -161,8 +174,15 @@
           <div class="title-with-badge">
             <h2>Horario y Sala de Espera Activa</h2>
             <span class="count-tag">{{ waitingPatients.length }} Pacientes</span>
+            <span class="mx-time-pill" *ngIf="mexicoTimeNow" title="Hora Oficial Centro de México">
+              🕒 {{ mexicoTimeNow }} CDMX
+            </span>
           </div>
           <div class="filter-box">
+            <select class="sf-select filter-select" [(ngModel)]="groupBy">
+              <option value="estatus">Agrupar: Estatus</option>
+              <option value="doctor">Agrupar: Médico</option>
+            </select>
             <select class="sf-select filter-select" [(ngModel)]="statusFilter">
               <option value="todos">Todos los estatus</option>
               <option value="en_espera">En Espera</option>
@@ -188,7 +208,18 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let p of filteredWaitingPatients" [class.highlight-row]="p.estado_atencion === 'en_consulta'">
+              <ng-container *ngFor="let g of groupedWaitingPatients">
+                <tr class="group-header-row" (click)="toggleGroup('wait_' + g.key)">
+                  <td colspan="5">
+                    <div class="group-header-inner">
+                      <ion-icon [name]="collapsedGroups['wait_' + g.key] ? 'chevron-forward-outline' : 'chevron-down-outline'"></ion-icon>
+                      <span>{{ g.label }}</span>
+                      <span class="group-count-pill">{{ g.items.length }}</span>
+                    </div>
+                  </td>
+                </tr>
+                <ng-container *ngIf="!collapsedGroups['wait_' + g.key]">
+                  <tr *ngFor="let p of g.items" [class.highlight-row]="p.estado_atencion === 'en_consulta'">
                 <td>
                   <div class="patient-id">{{ p.folio }}</div>
                   <div class="arrival-time">{{ p.hora_llegada || '10:00 AM' }}</div>
@@ -225,6 +256,8 @@
                   </div>
                 </td>
               </tr>
+                </ng-container>
+              </ng-container>
             </tbody>
           </table>
         </div>

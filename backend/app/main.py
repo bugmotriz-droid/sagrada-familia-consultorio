@@ -426,7 +426,7 @@ def list_demo_profiles():
 
 @app.get("/api/dashboard/kpis")
 def get_dashboard_kpis():
-    today_iso = datetime.now().strftime("%Y-%m-%d")
+    today_iso = datetime.now(CLINIC_TZ).strftime("%Y-%m-%d")
     with get_db() as conn:
         cursor = conn.cursor()
 
@@ -552,7 +552,7 @@ def create_patient(p: PatientCreate):
         ):
             alerta = f"ALERGIA: {p.alergias.upper()}"
 
-        now_time = datetime.now().strftime("%I:%M %p")
+        now_time = datetime.now(CLINIC_TZ).strftime("%I:%M %p")
         cursor.execute(
             """
             INSERT INTO patients (folio, nombre_completo, telefono, fecha_nacimiento, edad, sexo, tipo_sangre, alergias, alerta_alergia, antecedentes, estado_atencion, doctor_asignado, hora_llegada)
@@ -655,7 +655,7 @@ def record_vital_signs(patient_id: int, vs: VitalSignsCreate):
         # Cálculo de IMC
         imc = round(vs.peso / (vs.talla**2), 1) if vs.talla and vs.talla > 0 else 24.5
         ta_texto = f"{vs.ta_sistolica}/{vs.ta_diastolica}"
-        fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        fecha = datetime.now(CLINIC_TZ).strftime("%Y-%m-%d %H:%M:%S")
 
         cursor.execute(
             """
@@ -718,7 +718,7 @@ def create_consultation(
                 status_code=404,
                 detail="El paciente seleccionado no existe. Selecciónalo nuevamente desde Expediente.",
             )
-        fecha_val = c.fecha or datetime.now().strftime("%Y-%m-%d")
+        fecha_val = c.fecha or datetime.now(CLINIC_TZ).strftime("%Y-%m-%d")
         cursor.execute(
             """
             INSERT INTO consultations (
@@ -806,7 +806,7 @@ def create_consultation(
             "SELECT folio_receta FROM prescriptions WHERE folio_receta LIKE 'SF-REC-%'"
         )
         existing_rx_folios = set(r["folio_receta"] for r in cursor.fetchall())
-        year_now = datetime.now().year
+        year_now = datetime.now(CLINIC_TZ).year
         num = len(existing_rx_folios) + 1
         folio_receta = f"SF-REC-{year_now}-{num:03d}"
         while folio_receta in existing_rx_folios:
@@ -1080,7 +1080,7 @@ def get_official_prescription_html(prescription_id: int):
                                 <tr style="border-bottom: 1px solid #7dd3fc;">
                                     <td style="padding: 3px 6px; width: 48%;"><b>NOMBRE:</b> <span style="text-transform: uppercase;">{r["nombre_completo"]}</span></td>
                                     <td style="padding: 3px 6px; width: 28%;"><b>FECHA:</b> {r["fecha"]}</td>
-                                    <td style="padding: 3px 6px; width: 24%;"><b>HORA:</b> {datetime.now().strftime("%I:%M %p")}</td>
+                                    <td style="padding: 3px 6px; width: 24%;"><b>HORA:</b> {datetime.now(CLINIC_TZ).strftime("%I:%M %p")}</td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #7dd3fc;">
                                     <td style="padding: 3px 6px;"><b>F. N.:</b> {r.get("fecha_nacimiento") or "21/12/1961"} &nbsp;|&nbsp; <b>EDAD:</b> {r["edad"]}</td>
@@ -2362,7 +2362,7 @@ def get_live_version():
     return JSONResponse(
         content={
             "version": version_id,
-            "server_time": datetime.now().isoformat(),
+            "server_time": datetime.now(CLINIC_TZ).isoformat(),
         },
         headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
     )
