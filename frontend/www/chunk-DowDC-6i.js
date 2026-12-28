@@ -1,1 +1,0 @@
-import{rt as u,t as I}from"./main-FG45PX7W.js";export{I as createGesture};
