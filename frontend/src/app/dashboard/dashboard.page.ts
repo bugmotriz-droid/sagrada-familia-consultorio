@@ -42,7 +42,9 @@ export class DashboardPage implements OnInit, OnDestroy {
   waitingPatients: any[] = [];
   statusFilter = 'todos';
   groupBy: 'estatus' | 'doctor' = 'estatus';
-  collapsedGroups: Record<string, boolean> = {};
+  collapsedGroups: Record<string, boolean> = {
+    wait_atendido: true
+  };
   mexicoTimeNow = '';
   private mxClockTimer: any = null;
 

@@ -458,10 +458,11 @@ def get_dashboard_kpis():
 
 @app.get("/api/dashboard/waiting-room")
 def get_waiting_room():
+    from datetime import timezone
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT id, folio, nombre_completo, hora_llegada, doctor_asignado, estado_atencion, alerta_alergia 
+            SELECT id, folio, nombre_completo, hora_llegada, doctor_asignado, estado_atencion, alerta_alergia, created_at
             FROM patients 
             ORDER BY 
                 CASE estado_atencion 
@@ -470,7 +471,25 @@ def get_waiting_room():
                     ELSE 3 
                 END, id ASC
         """)
-        return cursor.fetchall()
+        rows = cursor.fetchall()
+        for row in rows:
+            ca = row.get("created_at")
+            hl = (row.get("hora_llegada") or "").strip()
+            if ca and hl:
+                try:
+                    if isinstance(ca, str):
+                        ca_dt = datetime.fromisoformat(ca.replace("Z", "+00:00"))
+                    else:
+                        ca_dt = ca
+                    if ca_dt.tzinfo is None:
+                        ca_dt = ca_dt.replace(tzinfo=timezone.utc)
+                    utc_str = ca_dt.astimezone(timezone.utc).strftime("%I:%M %p")
+                    mx_str = ca_dt.astimezone(CLINIC_TZ).strftime("%I:%M %p")
+                    if hl == utc_str and mx_str != utc_str:
+                        row["hora_llegada"] = mx_str
+                except Exception:
+                    pass
+        return rows
 
 
 @app.patch("/api/dashboard/patients/{patient_id}/status")
