@@ -1067,7 +1067,7 @@ def get_official_prescription_html(prescription_id: int):
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
                 <div style="text-align: center; margin-bottom: 8px;">
-                    <img src="{BANNER_REAL_B64}" style="width: 100%; height: auto; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
+                    <img src="{BANNER_REAL_B64}" style="width: 100%; height: 118px; object-fit: fill; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
                 </div>
 
                 <!-- 2. Sección Médicos y Escudos -->
@@ -1133,30 +1133,32 @@ def get_official_prescription_html(prescription_id: int):
                 </div>
 
                 <!-- 6. Footer con Dos Cajas Oficiales -->
-                <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
-                    <tr>
-                        <!-- Caja Izquierda: Domicilio y Contacto Oficial -->
-                        <td style="width: 62%; vertical-align: top; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; background: #f0f9ff; font-size: 10.5px; line-height: 1.45;">
-                            <div>Calle: <b>Juan de Dios Peza #231</b> &nbsp;&nbsp;&nbsp;&nbsp; col: <b>Los Manantiales</b></div>
-                            <div>Coatepec Ver. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; C.P.: <b>91514</b></div>
-                            <div>correo: <b>cmsagfam@gmail.com</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Facebook: <b>Sagrada Familia</b></div>
-                            <div>Whatsapp y cel: <b>2288594511</b> y <b>2281302077</b></div>
-                            <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
-                            <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
-                        </td>
-                        <td style="width: 3%;"></td>
-                        <!-- Caja Derecha: Firma y Cédula Profesional con Marca de Agua del Logo -->
-                        <td style="width: 35%; vertical-align: bottom; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; text-align: center; position: relative; background: #ffffff;">
-                            <img src="{LOGO_REAL_B64}" style="position: absolute; right: 6px; bottom: 4px; width: 85px; opacity: 0.25; pointer-events: none;" alt="Marca de agua firma" />
-                            <div style="margin-top: 28px; border-top: 1px solid #1e293b; padding-top: 3px; font-size: 10px; font-weight: 700; color: #0f172a;">
-                                Firma: ___________________________
-                            </div>
-                            <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px;">
-                                Céd. Prof.: 2005330
-                            </div>
-                        </td>
-                    </tr>
-                </table>
+                <div style="display: flex; gap: 12px; align-items: stretch; margin-top: 10px;">
+                    <!-- Caja Izquierda: Domicilio y Contacto Oficial -->
+                    <div style="flex: 1.7; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; background: #f0f9ff; font-size: 10.5px; line-height: 1.5; display: flex; flex-direction: column; justify-content: center;">
+                        <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 2px 12px;">
+                            <div>Calle: <b>Juan de Dios Peza #231</b></div>
+                            <div>Col.: <b>Los Manantiales</b></div>
+                            <div>Coatepec, Ver.</div>
+                            <div>C.P.: <b>91514</b></div>
+                            <div>Correo: <b>cmsagfam@gmail.com</b></div>
+                            <div>Facebook: <b>Sagrada Familia</b></div>
+                        </div>
+                        <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
+                        <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
+                        <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
+                    </div>
+                    <!-- Caja Derecha: Firma y Cédula Profesional con Marca de Agua del Logo -->
+                    <div style="flex: 1; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; text-align: center; position: relative; background: #ffffff; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
+                        <img src="{LOGO_REAL_B64}" style="position: absolute; right: 8px; bottom: 6px; width: 82px; opacity: 0.22; pointer-events: none;" alt="Marca de agua firma" />
+                        <div style="width: 100%; border-top: 1px solid #1e293b; padding-top: 4px; font-size: 10px; font-weight: 700; color: #0f172a; position: relative; z-index: 2;">
+                            Firma del Médico
+                        </div>
+                        <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px; position: relative; z-index: 2;">
+                            Céd. Prof.: 2005330
+                        </div>
+                    </div>
+                </div>
             </div>
         </body>
         </html>
@@ -1253,7 +1255,7 @@ def get_blank_prescription_html():
 
             <!-- Banner Oficial Real -->
             <div style="text-align: center; margin-bottom: 8px;">
-                <img src="{BANNER_REAL_B64}" style="width: 100%; height: auto; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
+                <img src="{BANNER_REAL_B64}" style="width: 100%; height: 118px; object-fit: fill; display: block; border-radius: 6px;" alt="Sagrada Familia - Banner Oficial" />
             </div>
 
             <!-- Sección Médicos y Escudos -->
@@ -1319,28 +1321,30 @@ def get_blank_prescription_html():
             </div>
 
             <!-- Footer Oficial -->
-            <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
-                <tr>
-                    <td style="width: 62%; vertical-align: top; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; background: #f0f9ff; font-size: 10.5px; line-height: 1.45;">
-                        <div>Calle: <b>Juan de Dios Peza #231</b> &nbsp;&nbsp;&nbsp;&nbsp; col: <b>Los Manantiales</b></div>
-                        <div>Coatepec Ver. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; C.P.: <b>91514</b></div>
-                        <div>correo: <b>cmsagfam@gmail.com</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Facebook: <b>Sagrada Familia</b></div>
-                        <div>Whatsapp y cel: <b>2288594511</b> y <b>2281302077</b></div>
-                        <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
-                        <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
-                    </td>
-                    <td style="width: 3%;"></td>
-                    <td style="width: 35%; vertical-align: bottom; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 10px; text-align: center; position: relative; background: #ffffff;">
-                        <img src="{LOGO_REAL_B64}" style="position: absolute; right: 6px; bottom: 4px; width: 85px; opacity: 0.25; pointer-events: none;" alt="Marca de agua firma" />
-                        <div style="margin-top: 28px; border-top: 1px solid #1e293b; padding-top: 3px; font-size: 10px; font-weight: 700; color: #0f172a;">
-                            Firma: ___________________________
-                        </div>
-                        <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px;">
-                            Céd. Prof.: 2005330
-                        </div>
-                    </td>
-                </tr>
-            </table>
+            <div style="display: flex; gap: 12px; align-items: stretch; margin-top: 10px;">
+                <div style="flex: 1.7; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; background: #f0f9ff; font-size: 10.5px; line-height: 1.5; display: flex; flex-direction: column; justify-content: center;">
+                    <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 2px 12px;">
+                        <div>Calle: <b>Juan de Dios Peza #231</b></div>
+                        <div>Col.: <b>Los Manantiales</b></div>
+                        <div>Coatepec, Ver.</div>
+                        <div>C.P.: <b>91514</b></div>
+                        <div>Correo: <b>cmsagfam@gmail.com</b></div>
+                        <div>Facebook: <b>Sagrada Familia</b></div>
+                    </div>
+                    <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
+                    <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
+                    <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
+                </div>
+                <div style="flex: 1; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; text-align: center; position: relative; background: #ffffff; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
+                    <img src="{LOGO_REAL_B64}" style="position: absolute; right: 8px; bottom: 6px; width: 82px; opacity: 0.22; pointer-events: none;" alt="Marca de agua firma" />
+                    <div style="width: 100%; border-top: 1px solid #1e293b; padding-top: 4px; font-size: 10px; font-weight: 700; color: #0f172a; position: relative; z-index: 2;">
+                        Firma del Médico
+                    </div>
+                    <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-top: 2px; position: relative; z-index: 2;">
+                        Céd. Prof.: 2005330
+                    </div>
+                </div>
+            </div>
         </div>
     </body>
     </html>
