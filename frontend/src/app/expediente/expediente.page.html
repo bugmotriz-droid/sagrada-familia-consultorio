@@ -327,6 +327,10 @@
               <label class="sf-label">SpO2 (%)</label>
               <input type="number" [(ngModel)]="newVs.spo2" class="sf-input" placeholder="98">
             </div>
+            <div class="sf-input-group">
+              <label class="sf-label">Latidos por minuto (FC - lpm)</label>
+              <input type="number" [(ngModel)]="newVs.frecuencia_cardiaca" class="sf-input" placeholder="75">
+            </div>
           </div>
           <div class="form-actions-right">
             <button class="btn-secondary" (click)="showNewVitalsModal = false">Cancelar</button>
@@ -393,6 +397,21 @@
             <div class="vital-value-main">{{ latestVitals?.spo2 != null ? (latestVitals.spo2 + '%') : '—' }}</div>
             <div class="vital-status-pill" [ngClass]="latestVitals?.spo2 != null ? 'status-normal' : 'status-info'">
               {{ latestVitals?.spo2 != null ? (latestVitals.spo2 >= 95 ? 'Saturación Normal' : 'Revisar SpO2') : 'Sin registro' }}
+            </div>
+          </div>
+
+          <!-- Frecuencia Cardíaca (Latidos por minuto) -->
+          <div class="sf-card vital-card">
+            <div class="vital-card-top">
+              <div class="vital-icon icon-heart"><ion-icon name="pulse-outline"></ion-icon></div>
+              <div class="vital-meta">
+                <span class="vital-label">Latidos / min (FC)</span>
+                <span class="vital-unit">lpm</span>
+              </div>
+            </div>
+            <div class="vital-value-main">{{ latestVitals?.frecuencia_cardiaca != null ? latestVitals.frecuencia_cardiaca : '—' }}</div>
+            <div class="vital-status-pill" [ngClass]="latestVitals?.frecuencia_cardiaca != null ? (latestVitals.frecuencia_cardiaca >= 60 && latestVitals.frecuencia_cardiaca <= 100 ? 'status-normal' : 'status-warning') : 'status-info'">
+              {{ latestVitals?.frecuencia_cardiaca == null ? 'Sin registro' : (latestVitals.frecuencia_cardiaca >= 60 && latestVitals.frecuencia_cardiaca <= 100 ? 'Frecuencia Normal' : 'Revisar FC') }}
             </div>
           </div>
 

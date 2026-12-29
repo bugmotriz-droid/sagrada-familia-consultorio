@@ -1,0 +1,1 @@
+import{Ct as f}from"./main-AUTHJ4M3.js";var n=()=>{if(f!==void 0)return f.Capacitor};export{n as t};
