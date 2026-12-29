@@ -2,29 +2,199 @@
   <div class="sf-container">
     <div class="farmacia-header">
       <div>
-        <h1 class="page-title">Farmacia Integral y Dispensario</h1>
-        <p class="page-subtitle">Surtido de recetas emitidas en consultorio, control de inventario y dispensación ligada al paciente</p>
+        <h1 class="page-title">Farmacia Integral y Punto de Venta</h1>
+        <p class="page-subtitle">Cobro con lector de código de barras o cámara del celular, surtido de recetas y control de inventario</p>
       </div>
 
       <div class="header-pills">
-        <span class="badge-pill badge-farma">Dispensario Sagrada Familia</span>
+        <span class="badge-pill badge-farma">POS Farmacia Sagrada Familia</span>
       </div>
     </div>
 
-    <!-- Toggle Pestañas: Recetas por Surtir vs Inventario Stock -->
+    <!-- Pestañas Principales -->
     <div class="farmacia-tabs-bar">
-      <button class="f-tab-btn" [class.active]="activeTab === 'recetas'" (click)="activeTab = 'recetas'">
+      <button class="f-tab-btn" [class.active]="activeTab === 'pos'" (click)="setTab('pos')">
+        <ion-icon name="cart-outline"></ion-icon>
+        <span>Punto de Venta (POS)</span>
+      </button>
+
+      <button class="f-tab-btn" [class.active]="activeTab === 'recetas'" (click)="setTab('recetas')">
         <ion-icon name="receipt-outline"></ion-icon>
         <span>Recetas por Surtir ({{ pendingPrescriptions.length }})</span>
       </button>
 
-      <button class="f-tab-btn" [class.active]="activeTab === 'inventario'" (click)="activeTab = 'inventario'">
+      <button class="f-tab-btn" [class.active]="activeTab === 'inventario'" (click)="setTab('inventario')">
         <ion-icon name="cube-outline"></ion-icon>
-        <span>Inventario y Stock de Medicamentos</span>
+        <span>Inventario y Códigos ({{ stockList.length }})</span>
+      </button>
+
+      <button class="f-tab-btn" [class.active]="activeTab === 'ventas'" (click)="setTab('ventas')">
+        <ion-icon name="cash-outline"></ion-icon>
+        <span>Historial de Ventas ({{ salesList.length }})</span>
       </button>
     </div>
 
-    <!-- PESTAÑA 1: RECETAS POR SURTIR -->
+    <!-- ================= PESTAÑA 1: PUNTO DE VENTA (POS) ================= -->
+    <div *ngIf="activeTab === 'pos'" class="pos-layout">
+      <!-- Columna Izquierda: Escáner + Catálogo Rápido -->
+      <div class="sf-card pos-catalog-panel">
+        <div class="pos-scan-bar">
+          <div class="scan-input-wrap">
+            <ion-icon name="barcode-outline" class="scan-icon"></ion-icon>
+            <input
+              #barcodeInput
+              type="text"
+              class="sf-input scan-input"
+              [(ngModel)]="barcodeQuery"
+              (keydown.enter)="onBarcodeEnter()"
+              placeholder="Escanea código de barras (lector USB/Bluetooth) o busca medicamento..."
+            />
+            <button *ngIf="barcodeQuery" type="button" class="btn-clear-scan" (click)="barcodeQuery = ''; focusBarcodeInput()" title="Limpiar">
+              <ion-icon name="close-circle-outline"></ion-icon>
+            </button>
+          </div>
+
+          <button type="button" class="btn-scan-enter" (click)="onBarcodeEnter()" title="Buscar / Agregar código">
+            <ion-icon name="add-circle-outline"></ion-icon>
+            <span>Agregar</span>
+          </button>
+
+          <button type="button" class="btn-scan-camera" (click)="openCameraScanner('pos')" title="Escanear con cámara del celular">
+            <ion-icon name="camera-outline"></ion-icon>
+            <span>Cámara Celular</span>
+          </button>
+        </div>
+
+        <div class="pos-scan-hint">
+          💡 Tip: Con lector de código de barras físico solo apunta y escanea (presiona Enter automático). En celular usa <b>Cámara Celular</b>.
+        </div>
+
+        <div class="pos-products-grid">
+          <button
+            type="button"
+            *ngFor="let p of filteredPosProducts"
+            class="pos-product-tile"
+            [class.out-of-stock]="p.stock_actual <= 0"
+            [class.expired-tile]="getExpiryStatus(p.fecha_caducidad).state === 'expired'"
+            (click)="addToCart(p)"
+          >
+            <div class="tile-top">
+              <span class="tile-barcode" *ngIf="p.codigo_barras">{{ p.codigo_barras }}</span>
+              <span class="tile-stock" [class.low]="p.stock_actual <= p.stock_minimo">
+                Stock: {{ p.stock_actual }}
+              </span>
+            </div>
+            <div class="tile-name">{{ p.nombre }}</div>
+            <div class="tile-pres">{{ p.presentacion }}</div>
+            <div class="tile-bottom-row">
+              <div class="tile-price">${{ p.precio_unitario | number:'1.2-2' }} MXN</div>
+              <span
+                *ngIf="getExpiryStatus(p.fecha_caducidad).state === 'expired' || getExpiryStatus(p.fecha_caducidad).state === 'soon'"
+                class="expiry-chip"
+                [ngClass]="getExpiryStatus(p.fecha_caducidad).state"
+              >
+                {{ getExpiryStatus(p.fecha_caducidad).label }}
+              </span>
+            </div>
+          </button>
+        </div>
+
+        <div *ngIf="filteredPosProducts.length === 0" class="empty-pos-search">
+          No hay medicamentos que coincidan con "{{ barcodeQuery }}".
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Carrito y Cobro -->
+      <div class="sf-card pos-cart-panel">
+        <div class="cart-header">
+          <h3>Ticket de Venta</h3>
+          <button *ngIf="cart.length > 0" type="button" class="btn-clear-cart" (click)="clearCart()">
+            Vaciar
+          </button>
+        </div>
+
+        <div class="sf-input-group" style="margin-bottom: 12px;">
+          <label class="sf-label">Cliente / Paciente</label>
+          <input type="text" class="sf-input" [(ngModel)]="clienteNombre" placeholder="Público en General" />
+        </div>
+
+        <div *ngIf="cart.length === 0" class="cart-empty">
+          <ion-icon name="cart-outline"></ion-icon>
+          <p>Escanea un código de barras o toca un medicamento para agregarlo al ticket.</p>
+        </div>
+
+        <div class="cart-items-list" *ngIf="cart.length > 0">
+          <div class="cart-item-row" *ngFor="let item of cart">
+            <div class="ci-info">
+              <div class="ci-name">{{ item.nombre }}</div>
+              <div class="ci-meta">${{ item.precio_unitario | number:'1.2-2' }} c/u • {{ item.presentacion }}</div>
+            </div>
+            <div class="ci-controls">
+              <button type="button" class="qty-btn" (click)="updateCartQty(item, -1)">−</button>
+              <span class="qty-val">{{ item.cantidad }}</span>
+              <button type="button" class="qty-btn" (click)="updateCartQty(item, 1)">+</button>
+            </div>
+            <div class="ci-sub">${{ (item.precio_unitario * item.cantidad) | number:'1.2-2' }}</div>
+            <button type="button" class="ci-del" (click)="removeFromCart(item.product_id)" title="Quitar">
+              <ion-icon name="trash-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="cart-checkout-box">
+          <div class="checkout-row-2">
+            <div class="sf-input-group">
+              <label class="sf-label">Método de Pago</label>
+              <select class="sf-select" [(ngModel)]="metodoPago">
+                <option value="efectivo">Efectivo</option>
+                <option value="tarjeta">Tarjeta</option>
+                <option value="transferencia">Transferencia</option>
+              </select>
+            </div>
+            <div class="sf-input-group">
+              <label class="sf-label">Descuento ($ MXN)</label>
+              <input type="number" min="0" step="1" class="sf-input" [(ngModel)]="descuento" />
+            </div>
+          </div>
+
+          <div class="sf-input-group" *ngIf="metodoPago === 'efectivo'">
+            <label class="sf-label">Efectivo Recibido ($ MXN)</label>
+            <input type="number" min="0" step="1" class="sf-input" [(ngModel)]="montoRecibido" [placeholder]="cartTotal.toFixed(2)" />
+          </div>
+
+          <div class="totals-summary">
+            <div class="tot-line"><span>Subtotal:</span><b>${{ cartSubtotal | number:'1.2-2' }} MXN</b></div>
+            <div class="tot-line" *ngIf="descuento > 0"><span>Descuento:</span><b>-${{ descuento | number:'1.2-2' }} MXN</b></div>
+            <div class="tot-line total-final"><span>TOTAL A COBRAR:</span><strong>${{ cartTotal | number:'1.2-2' }} MXN</strong></div>
+            <div class="tot-line change-line" *ngIf="metodoPago === 'efectivo' && cartChange > 0">
+              <span>Cambio:</span><strong>${{ cartChange | number:'1.2-2' }} MXN</strong>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn-primary btn-charge-sale"
+            [disabled]="cart.length === 0 || processingSale"
+            (click)="completeSale()"
+          >
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+            <span>{{ processingSale ? 'Registrando venta...' : 'Cobrar y Generar Ticket' }}</span>
+          </button>
+
+          <div *ngIf="lastCompletedSale" class="last-sale-banner">
+            <div>
+              <b>Última venta:</b> {{ lastCompletedSale.folio_venta }} (${{ lastCompletedSale.total | number:'1.2-2' }} MXN)
+            </div>
+            <a [href]="api.getPharmacySaleTicketUrl(lastCompletedSale.id)" target="_blank" class="btn-print-ticket">
+              <ion-icon name="print-outline"></ion-icon>
+              <span>Imprimir Ticket</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PESTAÑA 2: RECETAS POR SURTIR ================= -->
     <div *ngIf="activeTab === 'recetas'" class="prescriptions-dispense-section">
       <div *ngIf="prescriptions.length === 0" class="sf-card" style="padding:36px;text-align:center;">
         <ion-icon name="document-text-outline" style="font-size:36px;color:#38bdf8;margin-bottom:8px;"></ion-icon>
@@ -66,7 +236,7 @@
               <span>Ver Formato Oficial</span>
             </a>
 
-            <button 
+            <button
               *ngIf="rx.estado_dispensario !== 'surtida_total'"
               (click)="dispense(rx.id)"
               class="btn-dispense-action"
@@ -79,49 +249,231 @@
       </div>
     </div>
 
-    <!-- PESTAÑA 2: INVENTARIO DE FARMACIA -->
+    <!-- ================= PESTAÑA 3: INVENTARIO DE FARMACIA ================= -->
     <div *ngIf="activeTab === 'inventario'" class="sf-card inventory-section">
       <div class="inv-head">
-        <h3>Existencias de Medicamentos en Farmacia</h3>
-        <span class="stock-total-badge">{{ stockList.length }} Productos en Catálogo</span>
+        <div>
+          <h3>Existencias, Códigos de Barras y Caducidad</h3>
+          <span class="stock-total-badge">{{ stockList.length }} Productos en Catálogo</span>
+        </div>
+        <div class="inv-head-actions">
+          <select class="sf-select inv-filter-select" [(ngModel)]="inventoryFilter">
+            <option value="todos">Todos los productos</option>
+            <option value="por_caducar">Próximos a caducar ({{ expiringSoonCount }})</option>
+            <option value="caducados">Caducados ({{ expiredCount }})</option>
+            <option value="stock_bajo">Stock bajo</option>
+          </select>
+          <button type="button" class="btn-primary" (click)="openNewProductForm()">
+            <ion-icon name="add-circle-outline"></ion-icon>
+            <span>Nuevo Medicamento</span>
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="expiredCount > 0 || expiringSoonCount > 0" class="expiry-alert-strip">
+        <ion-icon name="warning-outline"></ion-icon>
+        <span>
+          Control de caducidad:
+          <b *ngIf="expiredCount > 0" style="color:#fca5a5;">{{ expiredCount }} caducado(s)</b>
+          <span *ngIf="expiredCount > 0 && expiringSoonCount > 0"> • </span>
+          <b *ngIf="expiringSoonCount > 0" style="color:#fcd34d;">{{ expiringSoonCount }} por vencer (≤ 60 días)</b>
+        </span>
       </div>
 
       <div class="table-responsive">
         <table class="sf-table">
           <thead>
             <tr>
+              <th>Código Barras</th>
               <th>Medicamento / Fármaco</th>
-              <th>Sustancia Activa</th>
               <th>Presentación</th>
               <th>Stock Actual</th>
               <th>Precio Unitario</th>
               <th>Lote / Caducidad</th>
-              <th>Estatus</th>
+              <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let s of stockList">
-              <td><b>{{ s.nombre }}</b></td>
-              <td>{{ s.sustancia_activa || '-' }}</td>
+            <tr *ngFor="let s of filteredInventoryList">
+              <td><code class="barcode-pill">{{ s.codigo_barras || 'Sin código' }}</code></td>
+              <td>
+                <b>{{ s.nombre }}</b>
+                <div class="cad-text">{{ s.sustancia_activa || '-' }}</div>
+              </td>
               <td>{{ s.presentacion }}</td>
               <td>
                 <span class="stock-num" [class.low-stock]="s.stock_actual <= s.stock_minimo">
                   {{ s.stock_actual }} unidades
                 </span>
               </td>
-              <td><b>${{ s.precio_unitario }} MXN</b></td>
+              <td><b>${{ s.precio_unitario | number:'1.2-2' }} MXN</b></td>
               <td>
                 <div class="lot-text">{{ s.lote || 'L-2026-X' }}</div>
-                <div class="cad-text">{{ s.fecha_caducidad }}</div>
+                <div class="cad-text">{{ s.fecha_caducidad || 'Sin fecha' }}</div>
+                <span
+                  *ngIf="getExpiryStatus(s.fecha_caducidad).state !== 'none'"
+                  class="expiry-chip"
+                  [ngClass]="getExpiryStatus(s.fecha_caducidad).state"
+                >
+                  {{ getExpiryStatus(s.fecha_caducidad).label }}
+                </span>
               </td>
               <td>
-                <span class="badge-pill" [ngClass]="s.stock_actual > s.stock_minimo ? 'badge-lab' : 'badge-farma'">
-                  {{ s.stock_actual > s.stock_minimo ? 'Stock Adecuado' : 'Reabastecer' }}
-                </span>
+                <button type="button" class="btn-secondary btn-edit-prod" (click)="openEditProductForm(s)">
+                  <ion-icon name="create-outline"></ion-icon>
+                  <span>Editar / Código</span>
+                </button>
               </td>
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- ================= PESTAÑA 4: HISTORIAL DE VENTAS ================= -->
+    <div *ngIf="activeTab === 'ventas'" class="sf-card inventory-section">
+      <div class="inv-head">
+        <h3>Historial de Ventas (Punto de Venta)</h3>
+        <button type="button" class="btn-secondary" (click)="loadSales()">
+          <ion-icon name="refresh-outline"></ion-icon>
+          <span>Actualizar</span>
+        </button>
+      </div>
+
+      <div *ngIf="salesList.length === 0" class="cart-empty" style="padding:36px;">
+        <ion-icon name="cash-outline"></ion-icon>
+        <p>Aún no hay ventas registradas en el Punto de Venta.</p>
+      </div>
+
+      <div class="table-responsive" *ngIf="salesList.length > 0">
+        <table class="sf-table">
+          <thead>
+            <tr>
+              <th>Folio / Fecha</th>
+              <th>Cliente</th>
+              <th>Productos</th>
+              <th>Pago</th>
+              <th>Total</th>
+              <th>Ticket</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let v of salesList">
+              <td>
+                <b>{{ v.folio_venta }}</b>
+                <div class="cad-text">{{ v.fecha }}</div>
+              </td>
+              <td>{{ v.cliente_nombre }}</td>
+              <td>
+                <div *ngFor="let it of v.items" class="cad-text">
+                  {{ it.cantidad }}× {{ it.nombre }}
+                </div>
+              </td>
+              <td><span class="badge-pill badge-farma">{{ v.metodo_pago | uppercase }}</span></td>
+              <td><b>${{ v.total | number:'1.2-2' }} MXN</b></td>
+              <td>
+                <a [href]="api.getPharmacySaleTicketUrl(v.id)" target="_blank" class="btn-print-ticket">
+                  <ion-icon name="print-outline"></ion-icon>
+                  <span>Ticket</span>
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ESCÁNER DE CÁMARA DEL CELULAR -->
+  <div class="pos-modal-backdrop" *ngIf="scannerOpen" (click)="stopCameraScanner()">
+    <div class="pos-modal-card" (click)="$event.stopPropagation()">
+      <div class="pos-modal-head">
+        <h3>📷 Escanear Código de Barras</h3>
+        <button type="button" class="btn-close-modal" (click)="stopCameraScanner()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="scanner-video-box">
+        <video #scannerVideo autoplay playsinline muted></video>
+        <div class="scanner-laser-line" *ngIf="!scannerError"></div>
+      </div>
+      <p *ngIf="!scannerError" class="scanner-tip">
+        Apunta la cámara trasera del celular hacia el código de barras de la caja del medicamento.
+      </p>
+      <div *ngIf="scannerError" class="scanner-err-box">
+        {{ scannerError }}
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR MEDICAMENTO Y CÓDIGO DE BARRAS -->
+  <div class="pos-modal-backdrop" *ngIf="showProductForm" (click)="showProductForm = false">
+    <div class="pos-modal-card prod-form-modal" (click)="$event.stopPropagation()">
+      <div class="pos-modal-head">
+        <h3>{{ editingProductId ? 'Editar Medicamento' : 'Nuevo Medicamento en Farmacia' }}</h3>
+        <button type="button" class="btn-close-modal" (click)="showProductForm = false">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+
+      <div class="prod-form-grid">
+        <div class="sf-input-group full-span">
+          <label class="sf-label">Código de Barras (escanea o escribe)</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" class="sf-input" [(ngModel)]="productForm.codigo_barras" placeholder="Ej. 7501008491015" />
+            <button type="button" class="btn-scan-camera" (click)="openCameraScanner('product_form')">
+              <ion-icon name="camera-outline"></ion-icon>
+              <span>Escanear</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sf-input-group">
+          <label class="sf-label">Nombre Comercial *</label>
+          <input type="text" class="sf-input" [(ngModel)]="productForm.nombre" placeholder="Ej. Paracetamol 500mg" />
+        </div>
+
+        <div class="sf-input-group">
+          <label class="sf-label">Sustancia Activa</label>
+          <input type="text" class="sf-input" [(ngModel)]="productForm.sustancia_activa" placeholder="Ej. Paracetamol" />
+        </div>
+
+        <div class="sf-input-group">
+          <label class="sf-label">Presentación *</label>
+          <input type="text" class="sf-input" [(ngModel)]="productForm.presentacion" placeholder="Ej. Caja 20 Tabletas" />
+        </div>
+
+        <div class="sf-input-group">
+          <label class="sf-label">Precio Unitario ($ MXN)</label>
+          <input type="number" min="0" step="0.5" class="sf-input" [(ngModel)]="productForm.precio_unitario" />
+        </div>
+
+        <div class="sf-input-group">
+          <label class="sf-label">Stock Actual</label>
+          <input type="number" min="0" class="sf-input" [(ngModel)]="productForm.stock_actual" />
+        </div>
+
+        <div class="sf-input-group">
+          <label class="sf-label">Stock Mínimo</label>
+          <input type="number" min="0" class="sf-input" [(ngModel)]="productForm.stock_minimo" />
+        </div>
+
+        <div class="sf-input-group">
+          <label class="sf-label">Lote</label>
+          <input type="text" class="sf-input" [(ngModel)]="productForm.lote" placeholder="Ej. L-2026-A1" />
+        </div>
+
+        <div class="sf-input-group">
+          <label class="sf-label">Fecha Caducidad</label>
+          <input type="date" class="sf-input" [(ngModel)]="productForm.fecha_caducidad" />
+        </div>
+      </div>
+
+      <div class="prod-form-actions">
+        <button type="button" class="btn-secondary" (click)="showProductForm = false">Cancelar</button>
+        <button type="button" class="btn-primary" [disabled]="savingProduct" (click)="saveProduct()">
+          {{ savingProduct ? 'Guardando...' : 'Guardar Producto' }}
+        </button>
       </div>
     </div>
   </div>

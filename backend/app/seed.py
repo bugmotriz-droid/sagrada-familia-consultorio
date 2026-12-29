@@ -205,18 +205,18 @@ def seed_database(force_demo_clinical: bool = False):
         cursor.execute("SELECT COUNT(*) as count FROM pharmacy_stock")
         if cursor.fetchone()["count"] == 0:
             pharmacy_data = [
-                ("Amoxicilina / Ácido Clavulánico 500/125mg", "Amoxicilina / Clavulanato", "Caja 21 Tabletas", 38, 5, 185.00, "L-2026-A1", "2028-05-30"),
-                ("Ibuprofeno 400mg", "Ibuprofeno", "Caja 10 Cápsulas", 65, 10, 45.00, "L-2026-B4", "2028-11-15"),
-                ("Paracetamol 500mg", "Paracetamol", "Caja 20 Tabletas", 80, 10, 32.00, "L-2026-C2", "2029-01-20"),
-                ("Losartán 50mg", "Losartán Potásico", "Caja 30 Tabletas", 42, 5, 88.00, "L-2026-D8", "2027-12-10"),
-                ("Metformina 850mg", "Metformina Clorhidrato", "Caja 30 Tabletas", 50, 5, 75.00, "L-2026-E3", "2028-03-22"),
-                ("Omeprazol 20mg", "Omeprazol", "Caja 14 Cápsulas", 45, 5, 55.00, "L-2026-F9", "2028-09-18"),
-                ("Jarabe Naturista Propóleo y Eucalipto", "Extractos Herbales", "Frasco 250ml", 24, 3, 120.00, "L-2026-NAT1", "2027-10-30"),
-                ("Complejo B + Tiamina", "Vitaminas B1, B6, B12", "Frasco 60 Tabletas", 30, 4, 140.00, "L-2026-NAT2", "2028-04-15")
+                ("7501008491015", "Amoxicilina / Ácido Clavulánico 500/125mg", "Amoxicilina / Clavulanato", "Caja 21 Tabletas", 38, 5, 185.00, "L-2026-A1", "2028-05-30"),
+                ("7501008491022", "Ibuprofeno 400mg", "Ibuprofeno", "Caja 10 Cápsulas", 65, 10, 45.00, "L-2026-B4", "2028-11-15"),
+                ("7501008491039", "Paracetamol 500mg", "Paracetamol", "Caja 20 Tabletas", 80, 10, 32.00, "L-2026-C2", "2029-01-20"),
+                ("7501008491046", "Losartán 50mg", "Losartán Potásico", "Caja 30 Tabletas", 42, 5, 88.00, "L-2026-D8", "2027-12-10"),
+                ("7501008491053", "Metformina 850mg", "Metformina Clorhidrato", "Caja 30 Tabletas", 50, 5, 75.00, "L-2026-E3", "2028-03-22"),
+                ("7501008491060", "Omeprazol 20mg", "Omeprazol", "Caja 14 Cápsulas", 45, 5, 55.00, "L-2026-F9", "2028-09-18"),
+                ("7501008491077", "Jarabe Naturista Propóleo y Eucalipto", "Extractos Herbales", "Frasco 250ml", 24, 3, 120.00, "L-2026-NAT1", "2027-10-30"),
+                ("7501008491084", "Complejo B + Tiamina", "Vitaminas B1, B6, B12", "Frasco 60 Tabletas", 30, 4, 140.00, "L-2026-NAT2", "2028-04-15")
             ]
             cursor.executemany("""
-            INSERT INTO pharmacy_stock (nombre, sustancia_activa, presentacion, stock_actual, stock_minimo, precio_unitario, lote, fecha_caducidad)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO pharmacy_stock (codigo_barras, nombre, sustancia_activa, presentacion, stock_actual, stock_minimo, precio_unitario, lote, fecha_caducidad)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, pharmacy_data)
 
         # 9. Configuración de tarifas clínicas (Precios configurables)

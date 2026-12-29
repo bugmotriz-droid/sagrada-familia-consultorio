@@ -459,6 +459,7 @@ def get_dashboard_kpis():
 @app.get("/api/dashboard/waiting-room")
 def get_waiting_room():
     from datetime import timezone
+
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -1620,6 +1621,388 @@ def dispense_prescription(prescription_id: int):
             "status": "success",
             "message": "Receta surtida en dispensario exitosamente",
         }
+
+
+class PharmacyProductPayload(BaseModel):
+    codigo_barras: Optional[str] = None
+    nombre: str
+    sustancia_activa: Optional[str] = ""
+    presentacion: str
+    stock_actual: int = 0
+    stock_minimo: int = 5
+    precio_unitario: float = 0.0
+    lote: Optional[str] = ""
+    fecha_caducidad: Optional[str] = ""
+
+
+class PharmacySaleItemInput(BaseModel):
+    product_id: int
+    cantidad: int = Field(ge=1)
+
+
+class PharmacySaleCreate(BaseModel):
+    cliente_nombre: Optional[str] = "Público en General"
+    patient_id: Optional[int] = None
+    metodo_pago: str = "efectivo"
+    descuento: float = 0.0
+    monto_recibido: float = 0.0
+    cajero: Optional[str] = None
+    items: List[PharmacySaleItemInput]
+
+
+@app.get("/api/pharmacy/barcode/{code}")
+def get_pharmacy_product_by_barcode(code: str):
+    """Busca un medicamento por su código de barras (o lote/ID)."""
+    clean_code = (code or "").strip()
+    if not clean_code:
+        raise HTTPException(status_code=400, detail="Código de barras vacío")
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM pharmacy_stock WHERE TRIM(COALESCE(codigo_barras, '')) = ?",
+            (clean_code,),
+        )
+        product = cursor.fetchone()
+        if not product:
+            cursor.execute(
+                "SELECT * FROM pharmacy_stock WHERE LOWER(COALESCE(lote, '')) = LOWER(?)",
+                (clean_code,),
+            )
+            product = cursor.fetchone()
+        if not product:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontró ningún medicamento con el código '{clean_code}'",
+            )
+        return product
+
+
+@app.post("/api/pharmacy/stock")
+def create_pharmacy_product(req: PharmacyProductPayload):
+    """Registra un nuevo medicamento o producto en farmacia."""
+    code = (req.codigo_barras or "").strip() or None
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if code:
+            cursor.execute(
+                "SELECT id, nombre FROM pharmacy_stock WHERE TRIM(COALESCE(codigo_barras, '')) = ?",
+                (code,),
+            )
+            dup = cursor.fetchone()
+            if dup:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"El código de barras '{code}' ya está asignado a '{dup['nombre']}'",
+                )
+        cursor.execute(
+            """
+            INSERT INTO pharmacy_stock
+            (codigo_barras, nombre, sustancia_activa, presentacion, stock_actual, stock_minimo, precio_unitario, lote, fecha_caducidad)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                code,
+                req.nombre.strip(),
+                (req.sustancia_activa or "").strip(),
+                req.presentacion.strip(),
+                max(0, int(req.stock_actual)),
+                max(0, int(req.stock_minimo)),
+                max(0.0, float(req.precio_unitario)),
+                (req.lote or "").strip(),
+                (req.fecha_caducidad or "").strip(),
+            ),
+        )
+        new_id = cursor.lastrowid
+        conn.commit()
+        cursor.execute("SELECT * FROM pharmacy_stock WHERE id = ?", (new_id,))
+        return cursor.fetchone()
+
+
+@app.put("/api/pharmacy/stock/{product_id}")
+def update_pharmacy_product(product_id: int, req: PharmacyProductPayload):
+    """Actualiza datos, precio, stock o código de barras de un medicamento."""
+    code = (req.codigo_barras or "").strip() or None
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM pharmacy_stock WHERE id = ?", (product_id,))
+        if not cursor.fetchone():
+            raise HTTPException(status_code=404, detail="Producto no encontrado")
+        if code:
+            cursor.execute(
+                "SELECT id, nombre FROM pharmacy_stock WHERE TRIM(COALESCE(codigo_barras, '')) = ? AND id != ?",
+                (code, product_id),
+            )
+            dup = cursor.fetchone()
+            if dup:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"El código de barras '{code}' ya pertenece a '{dup['nombre']}'",
+                )
+        cursor.execute(
+            """
+            UPDATE pharmacy_stock
+            SET codigo_barras = ?, nombre = ?, sustancia_activa = ?, presentacion = ?,
+                stock_actual = ?, stock_minimo = ?, precio_unitario = ?, lote = ?, fecha_caducidad = ?
+            WHERE id = ?
+            """,
+            (
+                code,
+                req.nombre.strip(),
+                (req.sustancia_activa or "").strip(),
+                req.presentacion.strip(),
+                max(0, int(req.stock_actual)),
+                max(0, int(req.stock_minimo)),
+                max(0.0, float(req.precio_unitario)),
+                (req.lote or "").strip(),
+                (req.fecha_caducidad or "").strip(),
+                product_id,
+            ),
+        )
+        conn.commit()
+        cursor.execute("SELECT * FROM pharmacy_stock WHERE id = ?", (product_id,))
+        return cursor.fetchone()
+
+
+@app.post("/api/pharmacy/sales")
+def create_pharmacy_sale(
+    req: PharmacySaleCreate,
+    current_user: dict = Depends(get_current_user),
+):
+    """Registra una venta en el Punto de Venta de Farmacia y descuenta el inventario."""
+    if not req.items:
+        raise HTTPException(status_code=400, detail="El carrito de venta está vacío")
+
+    now_mx = datetime.now(CLINIC_TZ)
+    fecha_str = now_mx.strftime("%Y-%m-%d %I:%M %p")
+    year_now = now_mx.year
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        resolved_items = []
+        subtotal = 0.0
+
+        # Agrupar cantidades si viene el mismo producto repetido
+        qty_by_pid = {}
+        for item in req.items:
+            qty_by_pid[item.product_id] = qty_by_pid.get(item.product_id, 0) + int(item.cantidad)
+
+        now_date_mx = now_mx.strftime("%Y-%m-%d")
+        for pid, qty in qty_by_pid.items():
+            cursor.execute("SELECT * FROM pharmacy_stock WHERE id = ?", (pid,))
+            prod = cursor.fetchone()
+            if not prod:
+                raise HTTPException(status_code=404, detail=f"Medicamento ID {pid} no encontrado")
+            cad = (prod.get("fecha_caducidad") or "").strip()
+            if cad and len(cad) == 10 and cad < now_date_mx:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"El medicamento '{prod['nombre']}' está caducado ({cad}) y no puede venderse.",
+                )
+            if prod["stock_actual"] < qty:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Stock insuficiente para '{prod['nombre']}': disponible {prod['stock_actual']}, solicitado {qty}",
+                )
+            unit_price = float(prod["precio_unitario"] or 0.0)
+            line_sub = round(unit_price * qty, 2)
+            subtotal += line_sub
+            resolved_items.append({
+                "product_id": pid,
+                "codigo_barras": prod.get("codigo_barras"),
+                "nombre": prod["nombre"],
+                "presentacion": prod["presentacion"],
+                "cantidad": qty,
+                "precio_unitario": unit_price,
+                "subtotal": line_sub,
+            })
+
+        subtotal = round(subtotal, 2)
+        descuento = max(0.0, round(float(req.descuento or 0.0), 2))
+        total = max(0.0, round(subtotal - descuento, 2))
+        metodo = (req.metodo_pago or "efectivo").strip().lower()
+        monto_recibido = round(float(req.monto_recibido or 0.0), 2)
+        if metodo == "efectivo" and monto_recibido <= 0:
+            monto_recibido = total
+        cambio = max(0.0, round(monto_recibido - total, 2)) if metodo == "efectivo" else 0.0
+
+        cursor.execute("SELECT COUNT(*) as c FROM pharmacy_sales")
+        seq = (cursor.fetchone()["c"] or 0) + 1
+        folio_venta = f"SF-VTA-{year_now}-{seq:04d}"
+        while True:
+            cursor.execute("SELECT 1 FROM pharmacy_sales WHERE folio_venta = ?", (folio_venta,))
+            if not cursor.fetchone():
+                break
+            seq += 1
+            folio_venta = f"SF-VTA-{year_now}-{seq:04d}"
+
+        cajero = (req.cajero or current_user.get("full_name") or current_user.get("username") or "Farmacia").strip()
+        cliente = (req.cliente_nombre or "Público en General").strip() or "Público en General"
+
+        cursor.execute(
+            """
+            INSERT INTO pharmacy_sales
+            (folio_venta, patient_id, cliente_nombre, metodo_pago, subtotal, descuento, total, monto_recibido, cambio, cajero, fecha)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                folio_venta,
+                req.patient_id,
+                cliente,
+                metodo,
+                subtotal,
+                descuento,
+                total,
+                monto_recibido,
+                cambio,
+                cajero,
+                fecha_str,
+            ),
+        )
+        sale_id = cursor.lastrowid
+
+        for it in resolved_items:
+            cursor.execute(
+                """
+                INSERT INTO pharmacy_sale_items
+                (sale_id, product_id, codigo_barras, nombre, presentacion, cantidad, precio_unitario, subtotal)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    sale_id,
+                    it["product_id"],
+                    it["codigo_barras"],
+                    it["nombre"],
+                    it["presentacion"],
+                    it["cantidad"],
+                    it["precio_unitario"],
+                    it["subtotal"],
+                ),
+            )
+            cursor.execute(
+                "UPDATE pharmacy_stock SET stock_actual = stock_actual - ? WHERE id = ?",
+                (it["cantidad"], it["product_id"]),
+            )
+
+        conn.commit()
+        return {
+            "id": sale_id,
+            "folio_venta": folio_venta,
+            "cliente_nombre": cliente,
+            "metodo_pago": metodo,
+            "subtotal": subtotal,
+            "descuento": descuento,
+            "total": total,
+            "monto_recibido": monto_recibido,
+            "cambio": cambio,
+            "cajero": cajero,
+            "fecha": fecha_str,
+            "items": resolved_items,
+            "ticket_url": f"/api/pharmacy/sales/{sale_id}/ticket",
+        }
+
+
+@app.get("/api/pharmacy/sales")
+def list_pharmacy_sales(limit: int = Query(50, ge=1, le=200)):
+    """Lista las ventas recientes del Punto de Venta de Farmacia."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM pharmacy_sales ORDER BY id DESC LIMIT ?",
+            (limit,),
+        )
+        sales = cursor.fetchall()
+        for s in sales:
+            cursor.execute(
+                "SELECT * FROM pharmacy_sale_items WHERE sale_id = ? ORDER BY id ASC",
+                (s["id"],),
+            )
+            s["items"] = cursor.fetchall()
+        return sales
+
+
+@app.get("/api/pharmacy/sales/{sale_id}/ticket", response_class=HTMLResponse)
+def get_pharmacy_sale_ticket(sale_id: int):
+    """Genera el ticket imprimible (80mm / carta) de una venta de farmacia."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM pharmacy_sales WHERE id = ?", (sale_id,))
+        sale = cursor.fetchone()
+        if not sale:
+            raise HTTPException(status_code=404, detail="Venta no encontrada")
+        cursor.execute(
+            "SELECT * FROM pharmacy_sale_items WHERE sale_id = ? ORDER BY id ASC",
+            (sale_id,),
+        )
+        items = cursor.fetchall()
+
+    rows_html = ""
+    for it in items:
+        rows_html += (
+            f"<tr>"
+            f"<td style='padding:4px 2px;'>{it['cantidad']}x</td>"
+            f"<td style='padding:4px 2px;'><b>{it['nombre']}</b><br><span style='font-size:10px;color:#475569;'>{it['presentacion'] or ''}</span></td>"
+            f"<td style='padding:4px 2px;text-align:right;'>${float(it['subtotal']):.2f}</td>"
+            f"</tr>"
+        )
+
+    html = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket {sale['folio_venta']} - Farmacia Sagrada Familia</title>
+  <style>
+    body {{ font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 16px; color: #0f172a; }}
+    .ticket {{ max-width: 340px; margin: 0 auto; background: #fff; padding: 18px 16px; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }}
+    .center {{ text-align: center; }}
+    .line {{ border-top: 1px dashed #94a3b8; margin: 10px 0; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 12px; }}
+    .tot-row {{ display: flex; justify-content: space-between; font-size: 13px; margin: 3px 0; }}
+    .tot-main {{ font-size: 16px; font-weight: 800; color: #0369a1; margin-top: 6px; }}
+    .no-print {{ text-align: center; margin-bottom: 12px; }}
+    .btn-print {{ background: #0284c7; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }}
+    @media print {{ .no-print {{ display: none; }} body {{ background: #fff; padding: 0; }} .ticket {{ box-shadow: none; max-width: 100%; }} }}
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button class="btn-print" onclick="window.print()">🖨️ Imprimir Ticket</button>
+  </div>
+  <div class="ticket">
+    <div class="center">
+      <div style="font-weight:800;font-size:15px;color:#0369a1;">SAGRADA FAMILIA</div>
+      <div style="font-size:11px;font-weight:700;">Farmacia y Dispensario Integral</div>
+      <div style="font-size:10px;color:#475569;margin-top:3px;">Calle Juan de Dios Peza #231, Col. Los Manantiales<br>Coatepec, Ver. C.P. 91514 • Tel: 228 203 8059</div>
+    </div>
+    <div class="line"></div>
+    <div style="font-size:11.5px;line-height:1.5;">
+      <div><b>Folio:</b> {sale['folio_venta']}</div>
+      <div><b>Fecha:</b> {sale['fecha']}</div>
+      <div><b>Cliente:</b> {sale['cliente_nombre']}</div>
+      <div><b>Cajero:</b> {sale['cajero'] or 'Farmacia'}</div>
+    </div>
+    <div class="line"></div>
+    <table>
+      <thead>
+        <tr style="border-bottom:1px solid #cbd5e1;font-size:11px;color:#475569;">
+          <th style="text-align:left;">Cant</th>
+          <th style="text-align:left;">Producto</th>
+          <th style="text-align:right;">Importe</th>
+        </tr>
+      </thead>
+      <tbody>{rows_html}</tbody>
+    </table>
+    <div class="line"></div>
+    <div class="tot-row"><span>Subtotal:</span><span>${float(sale['subtotal']):.2f} MXN</span></div>
+    <div class="tot-row"><span>Descuento:</span><span>-${float(sale['descuento']):.2f} MXN</span></div>
+    <div class="tot-row tot-main"><span>TOTAL:</span><span>${float(sale['total']):.2f} MXN</span></div>
+    <div class="tot-row" style="margin-top:6px;"><span>Pago ({sale['metodo_pago'].upper()}):</span><span>${float(sale['monto_recibido']):.2f} MXN</span></div>
+    <div class="tot-row"><span>Cambio:</span><span>${float(sale['cambio']):.2f} MXN</span></div>
+    <div class="line"></div>
+    <div class="center" style="font-size:11px;color:#475569;">¡Gracias por su preferencia!<br>Su salud es nuestra prioridad.</div>
+  </div>
+</body>
+</html>"""
+    return HTMLResponse(content=html)
 
 
 # ----------------- CONFIGURACIÓN Y TARIFAS DE LA CLÍNICA -----------------

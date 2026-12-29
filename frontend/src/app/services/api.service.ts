@@ -124,6 +124,30 @@ export class ApiService {
     return this.http.get<any[]>(`${this.apiUrl}/pharmacy/stock`);
   }
 
+  findPharmacyProductByBarcode(code: string): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/pharmacy/barcode/${encodeURIComponent(code)}`);
+  }
+
+  createPharmacyProduct(data: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/pharmacy/stock`, data);
+  }
+
+  updatePharmacyProduct(id: number, data: any): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/pharmacy/stock/${id}`, data);
+  }
+
+  createPharmacySale(data: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/pharmacy/sales`, data);
+  }
+
+  getPharmacySales(limit: number = 50): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/pharmacy/sales?limit=${limit}`);
+  }
+
+  getPharmacySaleTicketUrl(saleId: number): string {
+    return `${this.apiUrl}/pharmacy/sales/${saleId}/ticket`;
+  }
+
   dispensePrescription(id: number): Observable<any> {
     return this.http.post(`${this.apiUrl}/pharmacy/dispense/${id}`, {});
   }

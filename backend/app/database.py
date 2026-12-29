@@ -262,6 +262,7 @@ def init_db():
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS pharmacy_stock (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            codigo_barras TEXT,
             nombre TEXT NOT NULL,
             sustancia_activa TEXT,
             presentacion TEXT NOT NULL,
@@ -270,6 +271,48 @@ def init_db():
             precio_unitario REAL NOT NULL,
             lote TEXT,
             fecha_caducidad TEXT
+        );
+        """)
+
+        if USE_POSTGRES:
+            cursor.execute("ALTER TABLE pharmacy_stock ADD COLUMN IF NOT EXISTS codigo_barras TEXT;")
+        else:
+            try:
+                cursor.execute("ALTER TABLE pharmacy_stock ADD COLUMN codigo_barras TEXT;")
+            except Exception:
+                pass
+
+        # Pharmacy Point of Sale (POS) Sales & Items
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS pharmacy_sales (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            folio_venta TEXT UNIQUE NOT NULL,
+            patient_id INTEGER,
+            cliente_nombre TEXT DEFAULT 'Público en General',
+            metodo_pago TEXT DEFAULT 'efectivo',
+            subtotal REAL NOT NULL,
+            descuento REAL DEFAULT 0,
+            total REAL NOT NULL,
+            monto_recibido REAL DEFAULT 0,
+            cambio REAL DEFAULT 0,
+            cajero TEXT,
+            fecha TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """)
+
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS pharmacy_sale_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sale_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            codigo_barras TEXT,
+            nombre TEXT NOT NULL,
+            presentacion TEXT,
+            cantidad INTEGER NOT NULL,
+            precio_unitario REAL NOT NULL,
+            subtotal REAL NOT NULL,
+            FOREIGN KEY (sale_id) REFERENCES pharmacy_sales(id)
         );
         """)
 
