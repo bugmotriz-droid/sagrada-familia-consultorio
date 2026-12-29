@@ -555,8 +555,23 @@
 }
 
 .footer-signature {
+  position: relative;
+  overflow: hidden;
   text-align: center;
-  width: 160px;
+  width: 170px;
+}
+
+.sig-watermark-full {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(100% - 8px);
+  max-height: 60px;
+  object-fit: contain;
+  opacity: 0.16;
+  pointer-events: none;
 }
 
 .sig-space {

@@ -37,7 +37,7 @@ export class ExpedientePage implements OnInit {
     recomendaciones_dieteticas: 'NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO.'
   };
   medicamentos: any[] = [
-    { farmaco: '', presentacion: 'Tabletas', dosis: '1 tableta', frecuencia: 'cada 8 horas', duracion: '7 días', indicaciones: '' }
+    { farmaco: '', presentacion: '', dosis: '1 tableta', frecuencia: 'cada 8 horas', duracion: '7 días', indicaciones: '' }
   ];
 
   newVs = {
@@ -220,7 +220,7 @@ export class ExpedientePage implements OnInit {
   addMedicamento() {
     this.medicamentos.push({
       farmaco: '',
-      presentacion: 'Tabletas',
+      presentacion: '',
       dosis: '1 tableta',
       frecuencia: 'cada 8 horas',
       duracion: '7 días',
@@ -270,7 +270,7 @@ export class ExpedientePage implements OnInit {
           recomendaciones_dieteticas: 'NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO.'
         };
         this.medicamentos = [
-          { farmaco: '', presentacion: 'Tabletas', dosis: '1 tableta', frecuencia: 'cada 8 horas', duracion: '7 días', indicaciones: '' }
+          { farmaco: '', presentacion: '', dosis: '1 tableta', frecuencia: 'cada 8 horas', duracion: '7 días', indicaciones: '' }
         ];
         if (this.currentPatientId) {
           this.loadPatientDetail(this.currentPatientId);

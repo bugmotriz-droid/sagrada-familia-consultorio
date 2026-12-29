@@ -420,3 +420,47 @@ table {
   border: 1px solid rgba(248, 113, 113, 0.38) !important;
   color: #fecaca !important;
 }
+
+/* Avatares diferenciados por género (Hombre / Mujer) */
+.avatar-male {
+  background: linear-gradient(135deg, #0284c7, #38bdf8) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+}
+
+.avatar-female {
+  background: linear-gradient(135deg, #db2777, #fb7185) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(244, 114, 182, 0.30);
+}
+
+.res-avatar svg,
+.patient-avatar-circle svg,
+.cx-avatar svg {
+  width: 60%;
+  height: 60%;
+  display: block;
+}
+
+.patient-name-with-avatar {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.dash-gender-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+  }
+}

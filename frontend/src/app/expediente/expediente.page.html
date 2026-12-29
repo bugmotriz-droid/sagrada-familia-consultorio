@@ -27,7 +27,14 @@
     <!-- Resultados rápidos de búsqueda desplegable si hay texto -->
     <div *ngIf="searchResults.length > 0 && showSearchResults" class="search-results-dropdown">
       <div *ngFor="let p of searchResults" (click)="selectPatient(p.id)" class="search-result-item">
-        <div class="res-avatar">{{ p.nombre_completo.charAt(0) }}</div>
+        <div class="res-avatar" [ngClass]="(p.sexo || '').toLowerCase().startsWith('f') ? 'avatar-female' : 'avatar-male'">
+          <svg *ngIf="(p.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.5a4.6 4.6 0 0 0-4.6 4.6c0 1.4.4 2.8 1 3.7-.9.6-1.5 1.5-1.7 2.6l-.5 2.4c-.1.6.3 1.2.9 1.2H8v4.5a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V17h.9c.6 0 1-.6.9-1.2l-.5-2.4c-.2-1.1-.8-2-1.7-2.6.6-.9 1-2.3 1-3.7A4.6 4.6 0 0 0 12 2.5zm0 2a2.6 2.6 0 0 1 2.6 2.6 2.6 2.6 0 1 1-5.2 0A2.6 2.6 0 0 1 12 4.5z"/>
+          </svg>
+          <svg *ngIf="!(p.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zm-5.5 12c-1.1 0-2 .9-2 2v3.7a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3.7c0-1.1-.9-2-2-2h-1.6L12 18.2 8.1 14.8H6.5z"/>
+          </svg>
+        </div>
         <div>
           <div class="res-name">{{ p.nombre_completo }} <span class="res-folio">({{ p.folio }})</span></div>
           <div class="res-meta">{{ p.edad }} años • {{ p.sexo }} • {{ p.telefono }}</div>
@@ -121,8 +128,13 @@
       <!-- Encabezado Clínico y Alertas Médicas (Página 5) -->
       <div class="patient-banner sf-card">
         <div class="patient-profile-left">
-          <div class="patient-avatar-circle">
-            <ion-icon name="person"></ion-icon>
+          <div class="patient-avatar-circle" [ngClass]="(patientDetail.patient.sexo || '').toLowerCase().startsWith('f') ? 'avatar-female' : 'avatar-male'">
+            <svg *ngIf="(patientDetail.patient.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.5a4.6 4.6 0 0 0-4.6 4.6c0 1.4.4 2.8 1 3.7-.9.6-1.5 1.5-1.7 2.6l-.5 2.4c-.1.6.3 1.2.9 1.2H8v4.5a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V17h.9c.6 0 1-.6.9-1.2l-.5-2.4c-.2-1.1-.8-2-1.7-2.6.6-.9 1-2.3 1-3.7A4.6 4.6 0 0 0 12 2.5zm0 2a2.6 2.6 0 0 1 2.6 2.6 2.6 2.6 0 1 1-5.2 0A2.6 2.6 0 0 1 12 4.5z"/>
+            </svg>
+            <svg *ngIf="!(patientDetail.patient.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zm-5.5 12c-1.1 0-2 .9-2 2v3.7a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3.7c0-1.1-.9-2-2-2h-1.6L12 18.2 8.1 14.8H6.5z"/>
+            </svg>
           </div>
           <div>
             <div class="banner-name-row">

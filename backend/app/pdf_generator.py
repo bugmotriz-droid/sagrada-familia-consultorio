@@ -446,11 +446,11 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
     # 6. Pie de Página Institucional (Dirección y Firma)
     footer_left = [
         Paragraph(
-            "<b>Calle Juan de Dios Peza #231</b> &bull; Col. Los Manantiales &bull; Coatepec, Ver. (C.P. 91514)",
+            "<b>Calle Juan de Dios Peza #231</b> &bull; Col. Los Manantiales &bull; Coatepec, Ver. (C.P. 9579)",
             ParagraphStyle("Foot1", fontSize=8, leading=11, textColor=COLOR_NAVY),
         ),
         Paragraph(
-            "Email: <b>cmsagfam@gmail.com</b> &bull; Tel / WhatsApp: <b>2288594511</b> / <b>2281302077</b>",
+            "Email: <b>cmisagfam@gmail.com</b> &bull; Tel / WhatsApp: <b>2288594511</b> / <b>2281302077</b>",
             ParagraphStyle("Foot2", fontSize=8, leading=11, textColor=COLOR_SLATE),
         ),
         Paragraph(

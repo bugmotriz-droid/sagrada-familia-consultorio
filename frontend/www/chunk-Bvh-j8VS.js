@@ -1,1 +1,0 @@
-import{rt as u,t as I}from"./main-AUTHJ4M3.js";export{I as createGesture};

@@ -33,6 +33,7 @@ from .prescription_assets import (
     BANNER_REAL_B64,
     LOGO_REAL_B64,
     UV_REAL_B64,
+    BUAP_REAL_B64,
     CADUCEO_REAL_B64,
     PSI_REAL_B64,
     ESCULAPIO_REAL_B64,
@@ -463,7 +464,7 @@ def get_waiting_room():
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT id, folio, nombre_completo, hora_llegada, doctor_asignado, estado_atencion, alerta_alergia, created_at
+            SELECT id, folio, nombre_completo, sexo, hora_llegada, doctor_asignado, estado_atencion, alerta_alergia, created_at
             FROM patients 
             ORDER BY 
                 CASE estado_atencion 
@@ -1074,7 +1075,7 @@ def get_official_prescription_html(prescription_id: int):
 
             <div class="rx-container">
                 <div class="watermark">
-                    <img src="{LOGO_REAL_B64}" style="width: 340px; opacity: 0.11;" alt="Marca de agua" />
+                    <img src="{LOGO_REAL_B64}" style="width: 480px; opacity: 0.05;" alt="Marca de agua" />
                 </div>
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
@@ -1095,7 +1096,7 @@ def get_official_prescription_html(prescription_id: int):
                             <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin-top: 1px;">PSICÓLOGA CLÍNICA</div>
                         </td>
                         <td style="width: 16%; text-align: right; vertical-align: middle;">
-                            <img src="{UV_REAL_B64}" style="max-height: 60px;" alt="Universidad Veracruzana" />
+                            <img src="{BUAP_REAL_B64}" style="max-height: 62px;" alt="BUAP" />
                         </td>
                     </tr>
                 </table>
@@ -1152,8 +1153,8 @@ def get_official_prescription_html(prescription_id: int):
                                 <div>Calle: <b>Juan de Dios Peza #231</b></div>
                                 <div>Col.: <b>Los Manantiales</b></div>
                                 <div>Coatepec, Ver.</div>
-                                <div>C.P.: <b>91514</b></div>
-                                <div>Correo: <b>cmsagfam@gmail.com</b></div>
+                                <div>C.P.: <b>9579</b></div>
+                                <div>Correo: <b>cmisagfam@gmail.com</b></div>
                                 <div>Facebook: <b>Sagrada Familia</b></div>
                             </div>
                             <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
@@ -1162,7 +1163,7 @@ def get_official_prescription_html(prescription_id: int):
                         </div>
                         <!-- Caja Derecha: Firma y Cédula Profesional con Marca de Agua del Logo -->
                         <div style="flex: 1; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; text-align: center; position: relative; background: #ffffff; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
-                            <img src="{LOGO_REAL_B64}" style="position: absolute; right: 8px; bottom: 6px; width: 82px; opacity: 0.22; pointer-events: none;" alt="Marca de agua firma" />
+                            <img src="{LOGO_REAL_B64}" style="position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); width: calc(100% - 16px); max-height: 76px; object-fit: contain; opacity: 0.16; pointer-events: none;" alt="Marca de agua firma" />
                             <div style="width: 100%; border-top: 1px solid #1e293b; padding-top: 4px; font-size: 10px; font-weight: 700; color: #0f172a; position: relative; z-index: 2;">
                                 Firma del Médico
                             </div>
@@ -1264,7 +1265,7 @@ def get_blank_prescription_html():
         </div>
         <div class="rx-container">
             <div class="watermark">
-                <img src="{LOGO_REAL_B64}" style="width: 340px; opacity: 0.11;" alt="Marca de agua" />
+                <img src="{LOGO_REAL_B64}" style="width: 480px; opacity: 0.05;" alt="Marca de agua" />
             </div>
 
             <!-- Banner Oficial Real -->
@@ -1285,7 +1286,7 @@ def get_blank_prescription_html():
                         <div style="font-family: 'Times New Roman', serif; font-size: 11px; font-weight: 900; color: #0284c7; letter-spacing: 0.6px; margin-top: 1px;">PSICÓLOGA CLÍNICA</div>
                     </td>
                     <td style="width: 16%; text-align: right; vertical-align: middle;">
-                        <img src="{UV_REAL_B64}" style="max-height: 60px;" alt="Universidad Veracruzana" />
+                        <img src="{BUAP_REAL_B64}" style="max-height: 62px;" alt="BUAP" />
                     </td>
                 </tr>
             </table>
@@ -1341,8 +1342,8 @@ def get_blank_prescription_html():
                             <div>Calle: <b>Juan de Dios Peza #231</b></div>
                             <div>Col.: <b>Los Manantiales</b></div>
                             <div>Coatepec, Ver.</div>
-                            <div>C.P.: <b>91514</b></div>
-                            <div>Correo: <b>cmsagfam@gmail.com</b></div>
+                            <div>C.P.: <b>9579</b></div>
+                            <div>Correo: <b>cmisagfam@gmail.com</b></div>
                             <div>Facebook: <b>Sagrada Familia</b></div>
                         </div>
                         <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
@@ -1350,7 +1351,7 @@ def get_blank_prescription_html():
                         <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
                     </div>
                     <div style="flex: 1; border: 1.5px solid #0284c7; border-radius: 6px; padding: 8px 12px; text-align: center; position: relative; background: #ffffff; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
-                        <img src="{LOGO_REAL_B64}" style="position: absolute; right: 8px; bottom: 6px; width: 82px; opacity: 0.22; pointer-events: none;" alt="Marca de agua firma" />
+                        <img src="{LOGO_REAL_B64}" style="position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); width: calc(100% - 16px); max-height: 76px; object-fit: contain; opacity: 0.16; pointer-events: none;" alt="Marca de agua firma" />
                         <div style="width: 100%; border-top: 1px solid #1e293b; padding-top: 4px; font-size: 10px; font-weight: 700; color: #0f172a; position: relative; z-index: 2;">
                             Firma del Médico
                         </div>
