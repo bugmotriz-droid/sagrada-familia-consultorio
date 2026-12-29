@@ -57,9 +57,6 @@ export class LoginPage implements OnInit, OnDestroy {
   }
 
   private resetForm() {
-    this.username = '';
-    this.password = '';
-    this.showPassword = false;
     this.loading = false;
     this.errorMessage = '';
     this.showChangePasswordModal = false;

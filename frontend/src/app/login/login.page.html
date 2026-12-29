@@ -100,7 +100,7 @@
         </div>
 
         <!-- Formulario Principal -->
-        <form (ngSubmit)="doLogin()" class="login-form" autocomplete="off">
+        <form (ngSubmit)="doLogin()" class="login-form">
           <div class="form-group">
             <label class="input-label" for="username">Usuario o Correo Institucional</label>
             <div class="input-box">
@@ -112,7 +112,7 @@
                 name="username"
                 class="form-control"
                 placeholder="Ingrese su usuario"
-                autocomplete="off"
+                autocomplete="username"
                 required>
             </div>
           </div>
@@ -128,7 +128,7 @@
                 name="password"
                 class="form-control"
                 placeholder="Ingrese su contraseña"
-                autocomplete="new-password"
+                autocomplete="current-password"
                 required>
               <button
                 type="button"
