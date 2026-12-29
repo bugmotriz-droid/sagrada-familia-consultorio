@@ -74,12 +74,17 @@ export class ApiService {
     return this.http.get(`${this.apiUrl}/prescriptions/${id}`);
   }
 
+  private withPrintToken(url: string): string {
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('sf_token') : null;
+    return token ? `${url}?token=${encodeURIComponent(token)}` : url;
+  }
+
   getPrescriptionPrintUrl(id: number): string {
-    return `${this.apiUrl}/prescriptions/${id}/print-html`;
+    return this.withPrintToken(`${this.apiUrl}/prescriptions/${id}/print-html`);
   }
 
   getPrescriptionPdfUrl(id: number): string {
-    return `${this.apiUrl}/prescriptions/${id}/pdf`;
+    return this.withPrintToken(`${this.apiUrl}/prescriptions/${id}/pdf`);
   }
 
   getBlankPrescriptionHtmlUrl(): string {
@@ -145,7 +150,7 @@ export class ApiService {
   }
 
   getPharmacySaleTicketUrl(saleId: number): string {
-    return `${this.apiUrl}/pharmacy/sales/${saleId}/ticket`;
+    return this.withPrintToken(`${this.apiUrl}/pharmacy/sales/${saleId}/ticket`);
   }
 
   dispensePrescription(id: number): Observable<any> {

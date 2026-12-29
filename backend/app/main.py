@@ -3,11 +3,12 @@ import io
 import json
 import os
 import re
+import time
 import traceback
 import urllib.parse
 from datetime import datetime
 from typing import List, Optional
-from fastapi import FastAPI, HTTPException, Depends, Query, status, File, UploadFile
+from fastapi import FastAPI, HTTPException, Depends, Query, Request, status, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import (
     HTMLResponse,
@@ -58,10 +59,13 @@ app = FastAPI(
     version="2.1.0",
 )
 
-# CORS habilitado para Ionic / Angular / Web / Capacitor
+# CORS configurable via CORS_ORIGINS (en producción restringir al dominio oficial si se desea)
+_raw_cors = os.getenv("CORS_ORIGINS", "*").strip()
+_cors_origins = ["*"] if _raw_cors == "*" or not _raw_cors else [o.strip() for o in _raw_cors.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -258,10 +262,52 @@ class PortalBooking(BaseModel):
 
 
 # ----------------- AUTH ENDPOINTS -----------------
+_LOGIN_ATTEMPTS: dict = {}
+_LOGIN_WINDOW_SEC = 15 * 60
+_LOGIN_MAX_ATTEMPTS = 8
+
+
+def require_print_auth(request: Request, token: Optional[str] = Query(None)):
+    """Protege enlaces directos de impresión/PDF validando Bearer header o ?token=."""
+    from .auth import STRICT_AUTH
+
+    auth_header = request.headers.get("authorization") or ""
+    raw_token = None
+    if auth_header.lower().startswith("bearer "):
+        raw_token = auth_header[7:].strip()
+    elif token:
+        raw_token = token.strip()
+
+    if not raw_token:
+        if STRICT_AUTH:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Se requiere iniciar sesión para ver o imprimir este documento.",
+            )
+        return None
+
+    payload = decode_token(raw_token)
+    if not payload or not payload.get("sub"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token de sesión inválido o expirado.",
+        )
+    return payload
 
 
 @app.post("/api/auth/login")
-def login(creds: LoginRequest):
+def login(creds: LoginRequest, request: Request):
+    client_ip = request.client.host if request.client else "unknown"
+    rate_key = f"{client_ip}:{(creds.username or '').strip().lower()}"
+    now_ts = time.time()
+    recent = [t for t in _LOGIN_ATTEMPTS.get(rate_key, []) if now_ts - t < _LOGIN_WINDOW_SEC]
+    _LOGIN_ATTEMPTS[rate_key] = recent
+    if len(recent) >= _LOGIN_MAX_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Demasiados intentos fallidos. Espera 15 minutos antes de intentar nuevamente.",
+        )
+
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -271,9 +317,13 @@ def login(creds: LoginRequest):
         user = cursor.fetchone()
 
         if not user or not verify_password(creds.password, user["hashed_password"]):
+            recent.append(now_ts)
+            _LOGIN_ATTEMPTS[rate_key] = recent
             raise HTTPException(
                 status_code=401, detail="Usuario o contraseña incorrectos"
             )
+
+        _LOGIN_ATTEMPTS.pop(rate_key, None)
 
         must_change = bool(user.get("must_change_password", 1))
 
@@ -384,7 +434,7 @@ def change_password(
 
 
 @app.get("/api/auth/profiles")
-def list_demo_profiles():
+def list_demo_profiles(_: dict = Depends(get_current_user)):
     """Perfiles rápidos para facilitar el cambio de roles en UI (Médico, Psicología, Recepción, Farmacia)"""
     return [
         {
@@ -426,7 +476,7 @@ def list_demo_profiles():
 
 
 @app.get("/api/dashboard/kpis")
-def get_dashboard_kpis():
+def get_dashboard_kpis(_: dict = Depends(get_current_user)):
     today_iso = datetime.now(CLINIC_TZ).strftime("%Y-%m-%d")
     with get_db() as conn:
         cursor = conn.cursor()
@@ -495,7 +545,11 @@ def get_waiting_room():
 
 
 @app.patch("/api/dashboard/patients/{patient_id}/status")
-def update_patient_status(patient_id: int, status_data: StatusUpdate):
+def update_patient_status(
+    patient_id: int,
+    status_data: StatusUpdate,
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -510,7 +564,7 @@ def update_patient_status(patient_id: int, status_data: StatusUpdate):
 
 
 @app.get("/api/dashboard/trends")
-def get_visit_trends():
+def get_visit_trends(_: dict = Depends(get_current_user)):
     return {
         "labels": [
             "Ene",
@@ -534,7 +588,10 @@ def get_visit_trends():
 
 
 @app.get("/api/patients")
-def list_patients(query: Optional[str] = Query(None)):
+def list_patients(
+    query: Optional[str] = Query(None),
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         if query:
@@ -553,7 +610,10 @@ def list_patients(query: Optional[str] = Query(None)):
 
 
 @app.post("/api/patients")
-def create_patient(p: PatientCreate):
+def create_patient(
+    p: PatientCreate,
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         # Generar folio consecutivo SF-XXXXX garantizado único
@@ -670,7 +730,11 @@ def get_patient_detail(
 
 
 @app.post("/api/patients/{patient_id}/vital-signs")
-def record_vital_signs(patient_id: int, vs: VitalSignsCreate):
+def record_vital_signs(
+    patient_id: int,
+    vs: VitalSignsCreate,
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         # Cálculo de IMC
@@ -712,7 +776,10 @@ def record_vital_signs(patient_id: int, vs: VitalSignsCreate):
 
 
 @app.get("/api/cie10")
-def search_cie10(q: Optional[str] = Query("")):
+def search_cie10(
+    q: Optional[str] = Query(""),
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         if q:
@@ -877,7 +944,7 @@ def create_consultation(
 
 
 @app.get("/api/prescriptions")
-def list_prescriptions():
+def list_prescriptions(_: dict = Depends(get_current_user)):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -893,7 +960,10 @@ def list_prescriptions():
 
 
 @app.get("/api/prescriptions/{prescription_id}")
-def get_prescription(prescription_id: int):
+def get_prescription(
+    prescription_id: int,
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -914,7 +984,10 @@ def get_prescription(prescription_id: int):
 
 
 @app.get("/api/prescriptions/{prescription_id}/print-html", response_class=HTMLResponse)
-def get_official_prescription_html(prescription_id: int):
+def get_official_prescription_html(
+    prescription_id: int,
+    _: Optional[dict] = Depends(require_print_auth),
+):
     """
     Genera el formato vectorial idéntico a la plantilla oficial de Sagrada Familia (Página 9 de la propuesta)
     """
@@ -1181,7 +1254,10 @@ def get_official_prescription_html(prescription_id: int):
 
 
 @app.get("/api/prescriptions/{prescription_id}/pdf")
-def get_prescription_pdf_file(prescription_id: int):
+def get_prescription_pdf_file(
+    prescription_id: int,
+    _: Optional[dict] = Depends(require_print_auth),
+):
     """Genera y descarga el archivo PDF binario oficial de la receta con ReportLab"""
     with get_db() as conn:
         cursor = conn.cursor()
@@ -1368,7 +1444,10 @@ def get_blank_prescription_html():
 
 
 @app.get("/api/medications/search")
-def search_medications(q: Optional[str] = Query("")):
+def search_medications(
+    q: Optional[str] = Query(""),
+    _: dict = Depends(get_current_user),
+):
     """Búsqueda rápida en el catálogo de farmacia para autocompletar fármacos en el prescriptor"""
     with get_db() as conn:
         cursor = conn.cursor()
@@ -1395,6 +1474,7 @@ def search_medications(q: Optional[str] = Query("")):
 async def import_prescription_word_file(
     file: UploadFile = File(...),
     patient_id: Optional[int] = Query(None),
+    _: dict = Depends(require_roles(["medico_general", "psicologia", "recepcion"])),
 ):
     """Importa una receta anterior desde .docx al historial (crea al paciente si no existe)."""
     if not file.filename.lower().endswith(".docx"):
@@ -1421,7 +1501,10 @@ async def import_prescription_word_file(
 
 
 @app.post("/api/prescriptions/import-word-text")
-def import_prescription_word_text(req: WordTextImportRequest):
+def import_prescription_word_text(
+    req: WordTextImportRequest,
+    _: dict = Depends(require_roles(["medico_general", "psicologia", "recepcion"])),
+):
     """Importa una receta médica pegando texto libre copiado directamente desde Word."""
     if not req.raw_text.strip():
         raise HTTPException(
@@ -1446,7 +1529,10 @@ def import_prescription_word_text(req: WordTextImportRequest):
 
 
 @app.post("/api/prescriptions/parse-word-file")
-async def parse_prescription_word_file(file: UploadFile = File(...)):
+async def parse_prescription_word_file(
+    file: UploadFile = File(...),
+    _: dict = Depends(require_roles(["medico_general", "psicologia", "recepcion"])),
+):
     """Analiza un archivo .docx de Word y extrae los campos estructurados sin guardar aún."""
     if not file.filename.lower().endswith(".docx"):
         raise HTTPException(
@@ -1465,7 +1551,10 @@ async def parse_prescription_word_file(file: UploadFile = File(...)):
 
 
 @app.post("/api/prescriptions/parse-word-text")
-def parse_prescription_word_text(req: WordTextImportRequest):
+def parse_prescription_word_text(
+    req: WordTextImportRequest,
+    _: dict = Depends(require_roles(["medico_general", "psicologia", "recepcion"])),
+):
     """Analiza texto libre de Word y extrae los campos estructurados sin guardar aún."""
     if not req.raw_text.strip():
         raise HTTPException(
@@ -1477,7 +1566,7 @@ def parse_prescription_word_text(req: WordTextImportRequest):
 
 
 @app.get("/api/audit/logs")
-def get_audit_logs():
+def get_audit_logs(_: dict = Depends(require_roles(["medico_general", "superadmin"]))):
     """Bitácora de auditoría de accesos conforme a NOM-024-SSA3-2012 y NOM-004-SSA3-2012"""
     with get_db() as conn:
         cursor = conn.cursor()
@@ -1486,7 +1575,10 @@ def get_audit_logs():
 
 
 @app.get("/api/prescriptions/{prescription_id}/whatsapp-link")
-def get_whatsapp_prescription_link(prescription_id: int):
+def get_whatsapp_prescription_link(
+    prescription_id: int,
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -1522,7 +1614,9 @@ def get_whatsapp_prescription_link(prescription_id: int):
 
 @app.get("/api/appointments")
 def list_appointments(
-    doctor_id: Optional[int] = Query(None), fecha: Optional[str] = Query(None)
+    doctor_id: Optional[int] = Query(None),
+    fecha: Optional[str] = Query(None),
+    _: dict = Depends(get_current_user),
 ):
     with get_db() as conn:
         cursor = conn.cursor()
@@ -1541,7 +1635,10 @@ def list_appointments(
 
 
 @app.post("/api/appointments")
-def create_appointment(a: AppointmentCreate):
+def create_appointment(
+    a: AppointmentCreate,
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -1566,7 +1663,11 @@ def create_appointment(a: AppointmentCreate):
 
 
 @app.patch("/api/appointments/{appointment_id}/status")
-def update_appointment_status(appointment_id: int, estado: str = Query(...)):
+def update_appointment_status(
+    appointment_id: int,
+    estado: str = Query(...),
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -1580,7 +1681,10 @@ def update_appointment_status(appointment_id: int, estado: str = Query(...)):
 
 
 @app.get("/api/appointments/{appointment_id}/whatsapp-confirmation")
-def get_appointment_whatsapp_link(appointment_id: int):
+def get_appointment_whatsapp_link(
+    appointment_id: int,
+    _: dict = Depends(get_current_user),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM appointments WHERE id = ?", (appointment_id,))
@@ -1598,7 +1702,7 @@ def get_appointment_whatsapp_link(appointment_id: int):
 
 
 @app.get("/api/pharmacy/stock")
-def get_pharmacy_stock():
+def get_pharmacy_stock(_: dict = Depends(get_current_user)):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM pharmacy_stock ORDER BY nombre ASC")
@@ -1606,7 +1710,10 @@ def get_pharmacy_stock():
 
 
 @app.post("/api/pharmacy/dispense/{prescription_id}")
-def dispense_prescription(prescription_id: int):
+def dispense_prescription(
+    prescription_id: int,
+    _: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM prescriptions WHERE id = ?", (prescription_id,))
@@ -1652,7 +1759,10 @@ class PharmacySaleCreate(BaseModel):
 
 
 @app.get("/api/pharmacy/barcode/{code}")
-def get_pharmacy_product_by_barcode(code: str):
+def get_pharmacy_product_by_barcode(
+    code: str,
+    _: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
     """Busca un medicamento por su código de barras (o lote/ID)."""
     clean_code = (code or "").strip()
     if not clean_code:
@@ -1679,7 +1789,10 @@ def get_pharmacy_product_by_barcode(code: str):
 
 
 @app.post("/api/pharmacy/stock")
-def create_pharmacy_product(req: PharmacyProductPayload):
+def create_pharmacy_product(
+    req: PharmacyProductPayload,
+    _: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
     """Registra un nuevo medicamento o producto en farmacia."""
     code = (req.codigo_barras or "").strip() or None
     with get_db() as conn:
@@ -1720,7 +1833,11 @@ def create_pharmacy_product(req: PharmacyProductPayload):
 
 
 @app.put("/api/pharmacy/stock/{product_id}")
-def update_pharmacy_product(product_id: int, req: PharmacyProductPayload):
+def update_pharmacy_product(
+    product_id: int,
+    req: PharmacyProductPayload,
+    _: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
     """Actualiza datos, precio, stock o código de barras de un medicamento."""
     code = (req.codigo_barras or "").strip() or None
     with get_db() as conn:
@@ -1903,7 +2020,10 @@ def create_pharmacy_sale(
 
 
 @app.get("/api/pharmacy/sales")
-def list_pharmacy_sales(limit: int = Query(50, ge=1, le=200)):
+def list_pharmacy_sales(
+    limit: int = Query(50, ge=1, le=200),
+    _: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
     """Lista las ventas recientes del Punto de Venta de Farmacia."""
     with get_db() as conn:
         cursor = conn.cursor()
@@ -1922,7 +2042,10 @@ def list_pharmacy_sales(limit: int = Query(50, ge=1, le=200)):
 
 
 @app.get("/api/pharmacy/sales/{sale_id}/ticket", response_class=HTMLResponse)
-def get_pharmacy_sale_ticket(sale_id: int):
+def get_pharmacy_sale_ticket(
+    sale_id: int,
+    _: Optional[dict] = Depends(require_print_auth),
+):
     """Genera el ticket imprimible (80mm / carta) de una venta de farmacia."""
     with get_db() as conn:
         cursor = conn.cursor()
@@ -2024,7 +2147,10 @@ def get_clinic_settings():
 
 
 @app.put("/api/config/settings")
-def update_clinic_settings(req: ClinicSettingsUpdate):
+def update_clinic_settings(
+    req: ClinicSettingsUpdate,
+    _: dict = Depends(require_roles(["medico_general", "superadmin"])),
+):
     """Actualiza las tarifas de consulta y preferencias de la clínica."""
     with get_db() as conn:
         cursor = conn.cursor()
@@ -2076,7 +2202,7 @@ class ScheduleConfigUpdate(BaseModel):
 
 
 @app.get("/api/config/schedule")
-def get_schedule_config():
+def get_schedule_config(_: dict = Depends(get_current_user)):
     """Obtiene la configuración completa de horarios, días y doctores disponibles."""
     with get_db() as conn:
         cfg = load_schedule_config(conn)
