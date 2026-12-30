@@ -324,9 +324,13 @@
 
 .rx-bg-watermark {
   position: absolute;
-  top: 52%;
+  top: 54%;
   left: 50%;
+  width: 100%;
   transform: translate(-50%, -50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
   text-align: center;
   pointer-events: none;
   z-index: 0;

@@ -1136,8 +1136,9 @@ def get_official_prescription_html(
                 }}
                 .watermark {{
                     position: absolute;
-                    top: 52%;
+                    top: 54%;
                     left: 50%;
+                    width: 100%;
                     transform: translate(-50%, -50%);
                     pointer-events: none;
                     text-align: center;
@@ -1197,7 +1198,7 @@ def get_official_prescription_html(
 
             <div class="rx-container">
                 <div class="watermark">
-                    <img src="{LOGO_REAL_B64}" style="width: 580px; opacity: 0.12; filter: grayscale(100%) contrast(1.15); -webkit-filter: grayscale(100%) contrast(1.15);" alt="Marca de agua" />
+                    <img src="{LOGO_REAL_B64}" style="width: 650px; max-width: 94%; display: block; margin: 0 auto; opacity: 0.12; filter: grayscale(100%) contrast(1.15); -webkit-filter: grayscale(100%) contrast(1.15);" alt="Marca de agua" />
                 </div>
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
@@ -1378,7 +1379,7 @@ def get_blank_prescription_html():
             body {{ font-family: Arial, Helvetica, sans-serif; background: #f8fafc; margin: 0; padding: 16px; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
             .rx-container {{ max-width: 720px; min-height: 242mm; display: flex; flex-direction: column; margin: 0 auto; background: #ffffff; border: 2px solid #0284c7; border-radius: 8px; padding: 18px 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); position: relative; overflow: hidden; }}
             .rx-footer-fixed {{ margin-top: auto; padding-top: 12px; position: relative; z-index: 2; break-inside: avoid; page-break-inside: avoid; }}
-            .watermark {{ position: absolute; top: 52%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; z-index: 0; }}
+            .watermark {{ position: absolute; top: 54%; left: 50%; width: 100%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; z-index: 0; }}
             .warning-banner {{ background: #0284c7; color: #ffffff; text-align: center; font-weight: 800; font-size: 11px; padding: 6px 10px; border-radius: 4px; margin: 14px 0 8px; letter-spacing: 0.4px; }}
             .btn-print {{ background: #008080; color: white; padding: 10px 18px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }}
             @media print {{ .no-print {{ display: none !important; }} body {{ background: transparent; padding: 0; }} .rx-container {{ max-width: 100%; width: 100%; min-height: 242mm; border: none; box-shadow: none; padding: 0; }} }}
@@ -1390,7 +1391,7 @@ def get_blank_prescription_html():
         </div>
         <div class="rx-container">
             <div class="watermark">
-                <img src="{LOGO_REAL_B64}" style="width: 580px; opacity: 0.12; filter: grayscale(100%) contrast(1.15); -webkit-filter: grayscale(100%) contrast(1.15);" alt="Marca de agua" />
+                <img src="{LOGO_REAL_B64}" style="width: 650px; max-width: 94%; display: block; margin: 0 auto; opacity: 0.12; filter: grayscale(100%) contrast(1.15); -webkit-filter: grayscale(100%) contrast(1.15);" alt="Marca de agua" />
             </div>
 
             <!-- Banner Oficial Real -->
