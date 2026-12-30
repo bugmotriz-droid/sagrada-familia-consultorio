@@ -1294,21 +1294,21 @@ def get_official_prescription_html(
                             <img src="{ESCULAPIO_REAL_B64}" style="max-height: 42px;" alt="Esculapio" />
                         </td>
                         <td style="width: 88%; padding: 0 4px;">
-                            <table style="width: 100%; border: 1.5px solid #0284c7; border-collapse: collapse; font-size: 10.5px; background: #ffffff;">
+                            <table style="width: 100%; border: 1.5px solid #0284c7; border-collapse: collapse; font-size: 10px; background: #ffffff;">
                                 <tr style="border-bottom: 1px solid #7dd3fc;">
-                                    <td style="padding: 3px 6px; width: 48%;"><b>NOMBRE:</b> <span style="text-transform: uppercase;">{r["nombre_completo"]}</span></td>
-                                    <td style="padding: 3px 6px; width: 28%;"><b>FECHA:</b> {r["fecha"]}</td>
-                                    <td style="padding: 3px 6px; width: 24%;"><b>HORA:</b> {datetime.now(CLINIC_TZ).strftime("%I:%M %p")}</td>
+                                    <td style="padding: 3px 6px; width: 39%;"><b>NOMBRE:</b> <span style="text-transform: uppercase;">{r["nombre_completo"]}</span></td>
+                                    <td style="padding: 3px 6px; width: 24%;"><b>FECHA:</b> {r["fecha"]}</td>
+                                    <td style="padding: 3px 6px; width: 37%; white-space: nowrap;"><b>HORA:</b> {datetime.now(CLINIC_TZ).strftime("%I:%M %p")}</td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #7dd3fc;">
-                                    <td style="padding: 3px 6px;"><b>F. N.:</b> {r.get("fecha_nacimiento") or ""} &nbsp;|&nbsp; <b>EDAD:</b> {r["edad"]}</td>
-                                    <td style="padding: 3px 6px;"><b>PESO:</b> {vs.get("peso") if vs.get("peso") is not None else ""} kg &nbsp;|&nbsp; <b>GLUC:</b> {vs.get("glucosa") if vs.get("glucosa") is not None else ""} mg/dl</td>
-                                    <td style="padding: 3px 6px;"><b>T/A:</b> {vs.get("ta_texto") or "120/80"} &nbsp;|&nbsp; <span style="background: #fef08a; color: #9a3412; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid #f59e0b;"><b>FC (Lat/min):</b> {vs.get("frecuencia_cardiaca") or "80"} lpm</span></td>
+                                    <td style="padding: 3px 6px; white-space: nowrap;"><b>F. N.:</b> {r.get("fecha_nacimiento") or ""} &nbsp;|&nbsp; <b>EDAD:</b> {r["edad"]}</td>
+                                    <td style="padding: 3px 6px; white-space: nowrap;"><b>PESO:</b> {vs.get("peso") if vs.get("peso") is not None else ""} kg &nbsp;|&nbsp; <b>GLUC:</b> {vs.get("glucosa") if vs.get("glucosa") is not None else ""} mg/dl</td>
+                                    <td style="padding: 3px 6px; white-space: nowrap;"><b>T/A:</b> {vs.get("ta_texto") or "120/80"} &nbsp;|&nbsp; <span style="background: #fef08a; color: #9a3412; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid #f59e0b;"><b>FC (Lat/min):</b> {vs.get("frecuencia_cardiaca") or "80"} lpm</span></td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 3px 6px;"><b>TEMP:</b> {vs.get("temperatura") if vs.get("temperatura") is not None else ""}° &nbsp;|&nbsp; <b>TALLA:</b> {vs.get("talla") if vs.get("talla") is not None else ""} cm</td>
-                                    <td style="padding: 3px 6px;"><b>ALERGIA:</b> <span style="color: {alergia_color}; font-weight: bold;">{r["alergias"] or "NO"}</span></td>
-                                    <td style="padding: 3px 6px;"><b>SPO2:</b> {vs.get("spo2") if vs.get("spo2") is not None else ""}% &nbsp;|&nbsp; <b>SEX:</b> {r["sexo"] or "No especificado"}</td>
+                                    <td style="padding: 3px 6px; white-space: nowrap;"><b>TEMP:</b> {vs.get("temperatura") if vs.get("temperatura") is not None else ""}° &nbsp;|&nbsp; <b>TALLA:</b> {vs.get("talla") if vs.get("talla") is not None else ""} cm</td>
+                                    <td style="padding: 3px 6px; white-space: nowrap;"><b>ALERGIA:</b> <span style="color: {alergia_color}; font-weight: bold;">{r["alergias"] or "NO"}</span></td>
+                                    <td style="padding: 3px 6px; white-space: nowrap;"><b>SPO2:</b> {vs.get("spo2") if vs.get("spo2") is not None else ""}% &nbsp;|&nbsp; <b>SEX:</b> {r["sexo"] or "No especificado"}</td>
                                 </tr>
                             </table>
                             <div style="border: 1.5px solid #0284c7; border-top: none; padding: 3px 6px; font-size: 11px; background: #f0fdfa;">
@@ -1343,7 +1343,7 @@ def get_official_prescription_html(
                                 <div>Correo: <b>cmisagfam@gmail.com</b></div>
                                 <div>Facebook: <b>Sagrada Familia</b></div>
                             </div>
-                            <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
+                            <div style="margin-top: 2px;">WhatsApp y cel: <b>2288394511</b> y <b>2281302077</b></div>
                             <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
                             <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
                         </div>
@@ -1535,7 +1535,7 @@ def get_blank_prescription_html():
                             <div>Correo: <b>cmisagfam@gmail.com</b></div>
                             <div>Facebook: <b>Sagrada Familia</b></div>
                         </div>
-                        <div style="margin-top: 2px;">WhatsApp y cel: <b>2288594511</b> y <b>2281302077</b></div>
+                        <div style="margin-top: 2px;">WhatsApp y cel: <b>2288394511</b> y <b>2281302077</b></div>
                         <div style="color: #0369a1; font-weight: 800; margin-top: 2px;">FARMACIA, CONSULTAS Y CITAS: 2282038059</div>
                         <div style="display: none;">SA+RADA FAMILIA Calle Juan de Dios Peza #531</div>
                     </div>

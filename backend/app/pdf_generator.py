@@ -450,7 +450,7 @@ def generate_prescription_pdf(prescription_data: dict, is_blank: bool = False) -
             ParagraphStyle("Foot1", fontSize=8, leading=11, textColor=COLOR_NAVY),
         ),
         Paragraph(
-            "Email: <b>cmisagfam@gmail.com</b> &bull; Tel / WhatsApp: <b>2288594511</b> / <b>2281302077</b>",
+            "Email: <b>cmisagfam@gmail.com</b> &bull; Tel / WhatsApp: <b>2288394511</b> / <b>2281302077</b>",
             ParagraphStyle("Foot2", fontSize=8, leading=11, textColor=COLOR_SLATE),
         ),
         Paragraph(
