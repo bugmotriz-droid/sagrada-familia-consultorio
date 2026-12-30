@@ -174,45 +174,70 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
             if any(term in line.lower() for term in ['mg', 'ml', 'tableta', 'cápsula', 'capsula', 'gotas', 'cada', 'hrs', 'días', 'dias']):
                 data["medicamentos"].append(_parse_single_medication(line))
 
-    # Al menos un medicamento de muestra si la receta no tenía lista
-    if not data["medicamentos"]:
+    # Al menos un elemento con el texto original si la receta no tenía lista estructurada
+    if not data["medicamentos"] and raw_text.strip():
         data["medicamentos"].append({
-            "medicamento": "Tratamiento médico prescrito en Word",
-            "dosis": "1 unidad",
-            "frecuencia": "Según indicaciones",
-            "duracion": "5 días",
-            "indicaciones": raw_text[:200]
+            "medicamento": raw_text.strip()[:300],
+            "dosis": "",
+            "frecuencia": "",
+            "duracion": "",
+            "indicaciones": ""
         })
 
     return data
 
 
 def _parse_single_medication(text: str) -> Dict[str, str]:
-    """Desglosa una línea de medicamento en Fármaco, Dosis, Frecuencia y Duración."""
-    # Ej: "Amoxicilina 500mg - Tomar 1 cápsula cada 8 horas por 7 días"
-    partes = re.split(r'[\-\–\—\:]', text, maxsplit=1)
-    
+    """Desglosa una línea de medicamento conservando el texto original de Word sin inventar valores."""
+    text = text.strip()
+    partes = re.split(r'\s+[\-\–\—]\s+|\s*:\s+', text, maxsplit=1)
+
+    if len(partes) == 1:
+        # Sin separador explícito: conservar el texto exacto tal como viene en Word
+        return {
+            "medicamento": text,
+            "dosis": "",
+            "frecuencia": "",
+            "duracion": "",
+            "indicaciones": ""
+        }
+
     med_nombre = partes[0].strip()
-    instrucciones = partes[1].strip() if len(partes) > 1 else ""
-    
-    # Extraer frecuencia (ej. "cada 8 horas", "cada 12 hrs")
-    m_freq = re.search(r'(cada\s+[0-9]+\s*(?:horas|hrs|d[ií]as))', instrucciones or text, re.IGNORECASE)
-    frecuencia = m_freq.group(1) if m_freq else "Cada 8 horas"
-    
-    # Extraer duración (ej. "por 5 días", "durante 1 semana")
-    m_dur = re.search(r'(por\s+[0-9]+\s*(?:d[ií]as|semanas|meses)|durante\s+[0-9]+\s*d[ií]as)', instrucciones or text, re.IGNORECASE)
-    duracion = m_dur.group(1) if m_dur else "Por 5 días"
-    
-    # Extraer dosis
-    m_dos = re.search(r'([0-9]+\s*(?:tableta|c[aá]psula|cucharada|ml|gotas|ampolleta)[s]?)', instrucciones or text, re.IGNORECASE)
-    dosis = m_dos.group(1) if m_dos else "1 dosis"
+    instrucciones = partes[1].strip()
+
+    # Extraer frecuencia solo si aparece en el texto (no inventar default)
+    m_freq = re.search(
+        r'(cada\s+[0-9]+\s*(?:horas|hrs|hr|h|d[ií]as)|[0-9]+\s*veces\s+al\s+d[ií]a|al\s+d[ií]a)',
+        instrucciones,
+        re.IGNORECASE,
+    )
+    frecuencia = m_freq.group(1).strip() if m_freq else ""
+
+    # Extraer duración solo si aparece en el texto (no inventar default)
+    m_dur = re.search(
+        r'((?:por|durante)\s+[0-9]+\s*(?:d[ií]as|semanas|meses))',
+        instrucciones,
+        re.IGNORECASE,
+    )
+    duracion = m_dur.group(1).strip() if m_dur else ""
+
+    # Extraer dosis solo si aparece en el texto (no inventar default)
+    m_dos = re.search(
+        r'([0-9]+(?:\.[0-9]+)?\s*(?:tableta|c[aá]psula|comprimido|pastilla|cucharada|cucharadita|ml|gotas|ampolleta|sobre|aplicaci[oó]n|unidad)[es|s]?)',
+        instrucciones,
+        re.IGNORECASE,
+    )
+    dosis = m_dos.group(1).strip() if m_dos else ""
+
+    # Si no se pudo estructurar dosis/frecuencia/duracion, conservar las instrucciones exactas en indicaciones
+    indicaciones = "" if (dosis and frecuencia) else instrucciones
 
     return {
         "medicamento": med_nombre,
         "dosis": dosis,
         "frecuencia": frecuencia,
         "duracion": duracion,
-        "indicaciones": instrucciones or text
+        "indicaciones": indicaciones
     }
 
 
