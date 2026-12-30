@@ -211,7 +211,7 @@ class AppointmentCreate(BaseModel):
 
 
 class VitalSignsCreate(BaseModel):
-    patient_id: int
+    patient_id: Optional[int] = None
     consultation_id: Optional[int] = None
     ta_sistolica: Optional[int] = 120
     ta_diastolica: Optional[int] = 80

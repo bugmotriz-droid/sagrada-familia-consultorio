@@ -169,13 +169,20 @@ export class ExpedientePage implements OnInit {
 
   saveVitalSigns() {
     if (!this.currentPatientId) return;
-    this.api.recordVitalSigns(this.currentPatientId, this.newVs).subscribe({
+    const payload = {
+      ...this.newVs,
+      patient_id: this.currentPatientId
+    };
+    this.api.recordVitalSigns(this.currentPatientId, payload).subscribe({
       next: () => {
         this.showNewVitalsModal = false;
         this.notify.success('Signos vitales registrados correctamente.', 'Signos guardados');
         if (this.currentPatientId) {
           this.loadPatientDetail(this.currentPatientId);
         }
+      },
+      error: (err) => {
+        this.notify.error(err?.error?.detail || 'No se pudieron guardar los signos vitales.', 'Error al guardar');
       }
     });
   }
