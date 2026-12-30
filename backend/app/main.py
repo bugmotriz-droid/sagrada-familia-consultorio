@@ -2423,6 +2423,17 @@ def require_superadmin(current_user: dict = Depends(get_strict_user)) -> dict:
     return current_user
 
 
+def require_user_manager(current_user: dict = Depends(get_strict_user)) -> dict:
+    role = (current_user.get("role") or "").lower()
+    uname = (current_user.get("username") or "").lower()
+    if role != "superadmin" and uname != "dr.ricardo":
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso restringido para gestión de usuarios.",
+        )
+    return current_user
+
+
 @app.post("/api/system/client-error")
 def report_client_error(report: ClientErrorReport):
     """Recibe reportes automáticos de errores del navegador/Angular para el panel del administrador."""
@@ -2573,7 +2584,7 @@ class AdminPasswordReset(BaseModel):
 
 
 @app.get("/api/admin/users")
-def admin_list_users(_: dict = Depends(require_superadmin)):
+def admin_list_users(_: dict = Depends(require_user_manager)):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -2583,7 +2594,7 @@ def admin_list_users(_: dict = Depends(require_superadmin)):
 
 
 @app.post("/api/admin/users")
-def admin_create_user(req: AdminUserCreate, _: dict = Depends(require_superadmin)):
+def admin_create_user(req: AdminUserCreate, current_user: dict = Depends(require_user_manager)):
     allowed_roles = {
         "superadmin",
         "medico_general",
@@ -2596,6 +2607,11 @@ def admin_create_user(req: AdminUserCreate, _: dict = Depends(require_superadmin
         raise HTTPException(
             status_code=400,
             detail=f"Rol inválido. Permitidos: {', '.join(sorted(allowed_roles))}",
+        )
+    if (current_user.get("role") or "").lower() != "superadmin" and req.role == "superadmin":
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el Administrador del Sistema puede crear cuentas superadmin.",
         )
     if len(req.password.strip()) < 6:
         raise HTTPException(
@@ -2639,7 +2655,7 @@ def admin_create_user(req: AdminUserCreate, _: dict = Depends(require_superadmin
 def admin_reset_user_password(
     user_id: int,
     req: AdminPasswordReset,
-    _: dict = Depends(require_superadmin),
+    current_user: dict = Depends(require_user_manager),
 ):
     if len(req.new_password.strip()) < 6:
         raise HTTPException(
@@ -2648,6 +2664,16 @@ def admin_reset_user_password(
         )
     with get_db() as conn:
         cursor = conn.cursor()
+        if (current_user.get("role") or "").lower() != "superadmin":
+            cursor.execute("SELECT role FROM users WHERE id = ?", (user_id,))
+            target = cursor.fetchone()
+            if not target:
+                raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+            if (target.get("role") or "").lower() == "superadmin":
+                raise HTTPException(
+                    status_code=403,
+                    detail="No tienes permisos para restablecer la clave de un superadmin.",
+                )
         cursor.execute(
             "UPDATE users SET hashed_password = ?, must_change_password = ? WHERE id = ?",
             (

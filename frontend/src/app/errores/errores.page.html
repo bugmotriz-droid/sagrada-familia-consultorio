@@ -1,16 +1,16 @@
 <ion-content class="errores-content">
   <div class="errores-wrapper">
     <div class="errores-shell">
-      <!-- Encabezado Exclusivo Superadmin -->
+      <!-- Encabezado Exclusivo Superadmin / Gestión de Usuarios -->
       <div class="errores-header">
         <div>
-          <span class="admin-kicker">PANEL PRIVADO • SOLO ADMINISTRADOR (ALBERTO)</span>
-          <h1>Centro de Control, Errores y Respaldos</h1>
-          <p>Monitoreo de errores en tiempo real, gestión de cuentas de acceso y respaldos clínicos</p>
+          <span class="admin-kicker">{{ isSuperadmin ? 'PANEL PRIVADO • SOLO ADMINISTRADOR (ALBERTO)' : 'ADMINISTRACIÓN DE CUENTAS • DR. RICARDO' }}</span>
+          <h1>{{ isSuperadmin ? 'Centro de Control, Errores y Respaldos' : 'Gestión de Usuarios y Contraseñas' }}</h1>
+          <p>{{ isSuperadmin ? 'Monitoreo de errores en tiempo real, gestión de cuentas de acceso y respaldos clínicos' : 'Alta de cuentas del consultorio y restablecimiento de contraseñas' }}</p>
         </div>
 
         <div class="header-btns">
-          <button type="button" class="btn-err-refresh" (click)="loadAll()">
+          <button type="button" class="btn-err-refresh" (click)="isSuperadmin ? loadAll() : loadUsers()">
             <ion-icon name="refresh-outline"></ion-icon>
             <span>Actualizar</span>
           </button>
@@ -18,7 +18,7 @@
       </div>
 
       <!-- Barra de Salud en Vivo -->
-      <div class="health-strip" *ngIf="health">
+      <div class="health-strip" *ngIf="isSuperadmin && health">
         <span><ion-icon name="pulse-outline"></ion-icon> Estado: <b>Operativo</b></span>
         <span>BD: <b [style.color]="health.db_persistent ? '#34d399' : '#fbbf24'">{{ health.db_engine | uppercase }} ({{ health.db_persistent ? 'Persistente' : 'Local/Efímera' }})</b></span>
         <span>Hora clínica: <b>{{ health.server_time_mx }}</b></span>
@@ -30,11 +30,11 @@
 
       <!-- Pestañas del Panel Exclusivo -->
       <div class="admin-tabs-bar">
-        <button type="button" class="admin-tab-btn" [class.active]="activeTab === 'errores'" (click)="setTab('errores')">
+        <button *ngIf="isSuperadmin" type="button" class="admin-tab-btn" [class.active]="activeTab === 'errores'" (click)="setTab('errores')">
           <ion-icon name="bug-outline"></ion-icon>
           <span>Errores ({{ summary.unresolved }})</span>
         </button>
-        <button type="button" class="admin-tab-btn" [class.active]="activeTab === 'config'" (click)="setTab('config')">
+        <button *ngIf="isSuperadmin" type="button" class="admin-tab-btn" [class.active]="activeTab === 'config'" (click)="setTab('config')">
           <ion-icon name="settings-outline"></ion-icon>
           <span>Configuración</span>
         </button>
@@ -42,7 +42,7 @@
           <ion-icon name="people-outline"></ion-icon>
           <span>Gestión de Usuarios</span>
         </button>
-        <button type="button" class="admin-tab-btn" [class.active]="activeTab === 'respaldos'" (click)="setTab('respaldos')">
+        <button *ngIf="isSuperadmin" type="button" class="admin-tab-btn" [class.active]="activeTab === 'respaldos'" (click)="setTab('respaldos')">
           <ion-icon name="cloud-download-outline"></ion-icon>
           <span>Respaldos y Producción</span>
         </button>
@@ -176,7 +176,7 @@
                 <option value="psicologia">Psicología Clínica</option>
                 <option value="recepcion">Recepción</option>
                 <option value="farmacia">Farmacia</option>
-                <option value="superadmin">Administrador (Superadmin)</option>
+                <option *ngIf="isSuperadmin" value="superadmin">Administrador (Superadmin)</option>
               </select>
             </div>
             <div class="admin-field">
@@ -219,7 +219,7 @@
                 <ion-icon name="key-outline"></ion-icon>
                 <span>Restablecer clave</span>
               </button>
-              <button *ngIf="u.username !== 'alberto.admin'" type="button" class="btn-err-clear" (click)="deleteUser(u)">
+              <button *ngIf="isSuperadmin && u.username !== 'alberto.admin'" type="button" class="btn-err-clear" (click)="deleteUser(u)">
                 <ion-icon name="trash-outline"></ion-icon>
               </button>
             </div>

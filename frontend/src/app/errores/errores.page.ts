@@ -61,15 +61,32 @@ export class ErroresPage implements OnInit {
     private notify: UiNotifyService
   ) {}
 
+  get isSuperadmin(): boolean {
+    return this.auth.currentUser?.role === 'superadmin';
+  }
+
+  get canManageUsers(): boolean {
+    return this.isSuperadmin || (this.auth.currentUser?.username || '').toLowerCase() === 'dr.ricardo';
+  }
+
   ngOnInit() {
-    if (this.auth.currentUser?.role !== 'superadmin') {
+    if (!this.canManageUsers) {
       this.router.navigate(['/dashboard']);
+      return;
+    }
+    if (!this.isSuperadmin) {
+      this.activeTab = 'usuarios';
+      this.loading = false;
+      this.loadUsers();
       return;
     }
     this.loadAll();
   }
 
   setTab(tab: 'errores' | 'config' | 'usuarios' | 'respaldos') {
+    if (!this.isSuperadmin && tab !== 'usuarios') {
+      return;
+    }
     this.activeTab = tab;
     this.errorMsg = '';
     this.successMsg = '';

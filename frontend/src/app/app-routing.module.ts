@@ -59,7 +59,7 @@ const routes: Routes = [
     path: 'errores',
     loadChildren: () => import('./errores/errores.module').then(m => m.ErroresPageModule),
     canActivate: [AuthGuard, RoleGuard],
-    data: { roles: ['superadmin'] }
+    data: { roles: ['superadmin', 'medico_general'] }
   },
   {
     path: '**',

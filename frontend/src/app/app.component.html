@@ -47,13 +47,13 @@
           </button>
 
           <button
-            *ngIf="currentUser?.role === 'superadmin'"
+            *ngIf="currentUser?.role === 'superadmin' || (currentUser?.username || '').toLowerCase() === 'dr.ricardo'"
             class="nav-item-btn admin-err-btn"
             [class.active]="currentRoute.includes('errores')"
             routerLink="/errores"
           >
-            <ion-icon name="shield-checkmark-outline"></ion-icon>
-            <span>Panel</span>
+            <ion-icon [name]="currentUser?.role === 'superadmin' ? 'shield-checkmark-outline' : 'people-outline'"></ion-icon>
+            <span>{{ currentUser?.role === 'superadmin' ? 'Panel' : 'Usuarios' }}</span>
           </button>
         </div>
 
