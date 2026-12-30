@@ -1197,7 +1197,7 @@ def get_official_prescription_html(
 
             <div class="rx-container">
                 <div class="watermark">
-                    <img src="{LOGO_REAL_B64}" style="width: 480px; opacity: 0.05;" alt="Marca de agua" />
+                    <img src="{LOGO_REAL_B64}" style="width: 600px; max-width: 92%; opacity: 0.035; filter: grayscale(100%); -webkit-filter: grayscale(100%);" alt="Marca de agua" />
                 </div>
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
@@ -1390,7 +1390,7 @@ def get_blank_prescription_html():
         </div>
         <div class="rx-container">
             <div class="watermark">
-                <img src="{LOGO_REAL_B64}" style="width: 480px; opacity: 0.05;" alt="Marca de agua" />
+                <img src="{LOGO_REAL_B64}" style="width: 600px; max-width: 92%; opacity: 0.035; filter: grayscale(100%); -webkit-filter: grayscale(100%);" alt="Marca de agua" />
             </div>
 
             <!-- Banner Oficial Real -->
