@@ -52,6 +52,10 @@ export class ApiService {
     return this.http.put(`${this.apiUrl}/patients/${id}`, patient);
   }
 
+  deletePatient(id: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/patients/${id}`);
+  }
+
   recordVitalSigns(patientId: number, vs: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/patients/${patientId}/vital-signs`, vs);
   }

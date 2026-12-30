@@ -25,6 +25,8 @@ export class ExpedientePage implements OnInit {
   showNewVitalsModal = false;
   showEditPatientModal = false;
   savingPatient = false;
+  showDeleteConfirm = false;
+  deletingPatient = false;
   editPatientForm: any = {};
 
   // Formulario integrado de Nueva Consulta y Receta
@@ -223,6 +225,35 @@ export class ExpedientePage implements OnInit {
       error: (err) => {
         this.savingPatient = false;
         this.notify.error(err?.error?.detail || 'No se pudo actualizar el expediente.', 'Error al guardar');
+      }
+    });
+  }
+
+  get canDeletePatient(): boolean {
+    const u = this.auth.currentUser;
+    if (!u) return false;
+    const role = (u.role || '').toLowerCase();
+    const uname = (u.username || '').toLowerCase();
+    return role === 'superadmin' || uname === 'dr.ricardo';
+  }
+
+  deleteCurrentPatient() {
+    if (!this.currentPatientId || !this.canDeletePatient) return;
+    this.deletingPatient = true;
+    const deletedName = this.patientDetail?.patient?.nombre_completo || 'Paciente';
+    this.api.deletePatient(this.currentPatientId).subscribe({
+      next: () => {
+        this.deletingPatient = false;
+        this.showDeleteConfirm = false;
+        this.patientDetail = null;
+        this.currentPatientId = null;
+        this.notify.success(`Se eliminó el expediente y todo el historial de ${deletedName}.`, 'Paciente eliminado');
+        this.loadAllPatients();
+        this.router.navigate(['/expediente'], { replaceUrl: true });
+      },
+      error: (err) => {
+        this.deletingPatient = false;
+        this.notify.error(err?.error?.detail || 'No se pudo eliminar el paciente.', 'Error al eliminar');
       }
     });
   }

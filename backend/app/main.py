@@ -709,6 +709,54 @@ def update_patient(patient_id: int, p: PatientCreate, _: dict = Depends(get_curr
         return cursor.fetchone()
 
 
+@app.delete("/api/patients/{patient_id}")
+def delete_patient(patient_id: int, current_user: dict = Depends(get_current_user)):
+    role = (current_user.get("role") or "").lower()
+    uname = (current_user.get("username") or "").lower()
+    if role != "superadmin" and uname != "dr.ricardo":
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el Superadministrador o el Dr. Ricardo pueden eliminar pacientes.",
+        )
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, folio, nombre_completo FROM patients WHERE id = ?",
+            (patient_id,),
+        )
+        patient = cursor.fetchone()
+        if not patient:
+            raise HTTPException(status_code=404, detail="Paciente no encontrado")
+
+        cursor.execute("DELETE FROM prescriptions WHERE patient_id = ?", (patient_id,))
+        cursor.execute("DELETE FROM vital_signs WHERE patient_id = ?", (patient_id,))
+        cursor.execute("DELETE FROM consultations WHERE patient_id = ?", (patient_id,))
+        cursor.execute("DELETE FROM appointments WHERE patient_id = ?", (patient_id,))
+        cursor.execute(
+            "UPDATE pharmacy_sales SET patient_id = NULL WHERE patient_id = ?",
+            (patient_id,),
+        )
+        cursor.execute("DELETE FROM patients WHERE id = ?", (patient_id,))
+        cursor.execute(
+            """
+            INSERT INTO access_logs (username, role, action, resource_type, resource_id, details)
+            VALUES (?, ?, 'DELETE_PATIENT', 'patient', ?, ?)
+            """,
+            (
+                current_user.get("username") or "sistema",
+                current_user.get("role") or "superadmin",
+                str(patient_id),
+                f"Paciente eliminado con historial: {patient['nombre_completo']} ({patient['folio']})",
+            ),
+        )
+        return {
+            "status": "deleted",
+            "id": patient_id,
+            "nombre_completo": patient["nombre_completo"],
+        }
+
+
 @app.get("/api/patients/{patient_id}")
 def get_patient_detail(
     patient_id: int,

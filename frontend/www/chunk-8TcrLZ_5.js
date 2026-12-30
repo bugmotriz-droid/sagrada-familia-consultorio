@@ -1,0 +1,1 @@
+import{rt as u,t as I}from"./main-SHGGHOJO.js";export{I as createGesture};

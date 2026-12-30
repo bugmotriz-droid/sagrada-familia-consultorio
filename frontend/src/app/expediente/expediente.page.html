@@ -195,6 +195,10 @@
           </div>
 
           <div class="consultation-quick-trigger" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            <button *ngIf="canDeletePatient" type="button" (click)="showDeleteConfirm = true" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;border-radius:10px;border:1px solid rgba(248,113,113,0.45);background:rgba(220,38,38,0.16);color:#fecaca;cursor:pointer;">
+              <ion-icon name="trash-outline"></ion-icon>
+              <span>Eliminar</span>
+            </button>
             <button type="button" class="btn-secondary" (click)="openEditPatientModal()" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;">
               <ion-icon name="create-outline"></ion-icon>
               <span>Editar Expediente</span>
@@ -202,6 +206,22 @@
             <button class="btn-start-consult" (click)="startConsultation(patientDetail.patient.id)">
               <ion-icon name="medkit"></ion-icon>
               <span>Nueva Consulta</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confirmación para Eliminar Paciente y su Historial -->
+      <div *ngIf="showDeleteConfirm && canDeletePatient" class="sf-card" style="margin-bottom:18px;border:1px solid rgba(248,113,113,0.5);background:rgba(127,29,29,0.28);padding:16px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h4 style="margin:0 0 4px;color:#fecaca;font-size:15px;">¿Eliminar permanentemente a {{ patientDetail.patient.nombre_completo }}?</h4>
+            <p style="margin:0;color:#fca5a5;font-size:13px;">Esta acción eliminará el expediente del paciente y todo su historial clínico (consultas, recetas, signos vitales y citas). No se puede deshacer.</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-secondary" (click)="showDeleteConfirm = false" [disabled]="deletingPatient">Cancelar</button>
+            <button type="button" (click)="deleteCurrentPatient()" [disabled]="deletingPatient" style="padding:10px 16px;border-radius:10px;border:none;background:#dc2626;color:#ffffff;font-weight:700;cursor:pointer;">
+              {{ deletingPatient ? 'Eliminando...' : 'Sí, Eliminar Definitivamente' }}
             </button>
           </div>
         </div>
