@@ -34,6 +34,8 @@ export class ConsultaPage implements OnInit {
   notas_clinicas = '';
   plan_tratamiento = '';
   recomendaciones_dieteticas = '';
+  costo: number | null = 0;
+  metodo_pago: 'efectivo' | 'tarjeta' | 'transferencia' = 'efectivo';
 
   vitals: {
     ta_sistolica: number | null;
@@ -172,6 +174,9 @@ export class ConsultaPage implements OnInit {
       plan_tratamiento: this.plan_tratamiento,
       recomendaciones_dieteticas: this.recomendaciones_dieteticas,
       es_psicologia: currentUser.role === 'psicologia',
+      costo: Number(this.costo || 0),
+      metodo_pago: this.metodo_pago,
+      estado_pago: 'pagado',
       vital_signs: {
         patient_id: this.patientId,
         ta_sistolica: this.vitals.ta_sistolica,

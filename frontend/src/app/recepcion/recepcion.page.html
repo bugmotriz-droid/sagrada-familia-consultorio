@@ -213,6 +213,13 @@
               <button *ngIf="!s.patient_name" (click)="openQuickBook(s.hora)" class="btn-book-slot">
                 <span>Agendar</span>
               </button>
+              <a *ngIf="s.patient_name"
+                 [href]="getWhatsAppReminderUrl(s)"
+                 target="_blank"
+                 style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:8px;background:#16a34a;color:#fff;font-size:12px;font-weight:700;text-decoration:none;">
+                <ion-icon name="logo-whatsapp"></ion-icon>
+                <span>Recordar</span>
+              </a>
             </div>
           </div>
         </div>

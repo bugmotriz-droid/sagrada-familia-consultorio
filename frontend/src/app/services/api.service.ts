@@ -171,6 +171,24 @@ export class ApiService {
     return this.withPrintToken(`${this.apiUrl}/pharmacy/sales/${saleId}/ticket`);
   }
 
+  cancelPharmacySale(saleId: number): Observable<any> {
+    return this.http.post(`${this.apiUrl}/pharmacy/sales/${saleId}/cancel`, {});
+  }
+
+  cancelPharmacyPurchase(purchaseId: number): Observable<any> {
+    return this.http.post(`${this.apiUrl}/pharmacy/purchases/${purchaseId}/cancel`, {});
+  }
+
+  getDailyCutUrl(fecha?: string): string {
+    const q = fecha ? `?fecha=${encodeURIComponent(fecha)}` : '';
+    return this.withPrintToken(`${this.apiUrl}/pharmacy/daily-cut-html${q}`);
+  }
+
+  exportReportCsv(kind: 'inventario' | 'ventas' | 'compras' | 'pacientes', fecha?: string): Observable<Blob> {
+    const q = fecha ? `?fecha=${encodeURIComponent(fecha)}` : '';
+    return this.http.get(`${this.apiUrl}/reports/export/${kind}${q}`, { responseType: 'blob' });
+  }
+
   dispensePrescription(id: number): Observable<any> {
     return this.http.post(`${this.apiUrl}/pharmacy/dispense/${id}`, {});
   }

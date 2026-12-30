@@ -237,6 +237,20 @@ export class ExpedientePage implements OnInit {
     return role === 'superadmin' || uname === 'dr.ricardo';
   }
 
+  exportPatientsCsv() {
+    this.api.exportReportCsv('pacientes').subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'reporte_pacientes.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.notify.error('No se pudo exportar la lista de pacientes.', 'Error')
+    });
+  }
+
   deleteCurrentPatient() {
     if (!this.currentPatientId || !this.canDeletePatient) return;
     this.deletingPatient = true;

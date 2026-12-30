@@ -61,7 +61,8 @@ export class FarmaciaPage implements OnInit, OnDestroy {
 
   // Camera Barcode Scanner State
   scannerOpen = false;
-  scannerTarget: 'pos' | 'product_form' = 'pos';
+  scannerTarget: 'pos' | 'product_form' | 'purchase_form' = 'pos';
+  purchaseBarcode = '';
   scannerSupported = false;
   scannerError = '';
   private mediaStream: MediaStream | null = null;
@@ -180,7 +181,10 @@ export class FarmaciaPage implements OnInit, OnDestroy {
     let efectivo = 0;
     let tarjeta = 0;
     let transferencia = 0;
+    let activeCount = 0;
     for (const s of this.salesList) {
+      if ((s.estado || 'completada') === 'cancelada') continue;
+      activeCount++;
       const t = Number(s.total || 0);
       total += t;
       const m = (s.metodo_pago || 'efectivo').toLowerCase();
@@ -189,7 +193,7 @@ export class FarmaciaPage implements OnInit, OnDestroy {
       else efectivo += t;
     }
     return {
-      count: this.salesList.length,
+      count: activeCount,
       total: Math.round(total * 100) / 100,
       efectivo: Math.round(efectivo * 100) / 100,
       tarjeta: Math.round(tarjeta * 100) / 100,
@@ -222,11 +226,130 @@ export class FarmaciaPage implements OnInit, OnDestroy {
   }
 
   get purchasesSummary() {
-    const total = this.purchasesList.reduce((acc, p) => acc + Number(p.total || 0), 0);
+    const active = this.purchasesList.filter(p => (p.estado || 'completada') !== 'cancelada');
+    const total = active.reduce((acc, p) => acc + Number(p.total || 0), 0);
     return {
-      count: this.purchasesList.length,
+      count: active.length,
       total: Math.round(total * 100) / 100
     };
+  }
+
+  cancelSale(sale: any) {
+    if (!sale || (sale.estado || 'completada') === 'cancelada') return;
+    if (!confirm(`¿Cancelar la venta ${sale.folio_venta} y devolver sus productos al inventario?`)) return;
+    this.api.cancelPharmacySale(sale.id).subscribe({
+      next: () => {
+        this.notify.success(`Venta ${sale.folio_venta} cancelada e inventario restaurado.`, 'Venta cancelada');
+        this.loadData();
+      },
+      error: (err) => this.notify.error(err?.error?.detail || 'No se pudo cancelar la venta.', 'Error')
+    });
+  }
+
+  cancelPurchase(purchase: any) {
+    if (!purchase || (purchase.estado || 'completada') === 'cancelada') return;
+    if (!confirm(`¿Cancelar la compra ${purchase.folio_compra} y descontar sus unidades del inventario?`)) return;
+    this.api.cancelPharmacyPurchase(purchase.id).subscribe({
+      next: () => {
+        this.notify.success(`Compra ${purchase.folio_compra} cancelada e inventario ajustado.`, 'Compra cancelada');
+        this.loadData();
+      },
+      error: (err) => this.notify.error(err?.error?.detail || 'No se pudo cancelar la compra.', 'Error')
+    });
+  }
+
+  openDailyCut() {
+    const fecha =
+      this.salesFilterMode === 'hoy'
+        ? this.getMexicoToday()
+        : this.salesFilterMode === 'fecha'
+          ? this.salesDateFilter
+          : this.getMexicoToday();
+    window.open(this.api.getDailyCutUrl(fecha), '_blank');
+  }
+
+  downloadCsv(kind: 'inventario' | 'ventas' | 'compras') {
+    const fecha =
+      kind === 'ventas'
+        ? (this.salesFilterMode === 'hoy' ? this.getMexicoToday() : this.salesFilterMode === 'fecha' ? this.salesDateFilter : undefined)
+        : kind === 'compras'
+          ? (this.purchasesFilterMode === 'hoy' ? this.getMexicoToday() : this.purchasesFilterMode === 'fecha' ? this.purchasesDateFilter : undefined)
+          : undefined;
+    this.api.exportReportCsv(kind, fecha).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `reporte_${kind}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.notify.error('No se pudo exportar el archivo CSV.', 'Error')
+    });
+  }
+
+  onPurchaseBarcodeEnter(codeInput?: string) {
+    const code = (codeInput ?? this.purchaseBarcode).trim();
+    if (!code) return;
+    const local = this.stockList.find(p => (p.codigo_barras || '').trim() === code);
+    if (local) {
+      this.applyScannedProductToPurchase(local);
+      this.purchaseBarcode = '';
+      this.playBeep();
+      return;
+    }
+    this.api.findPharmacyProductByBarcode(code).subscribe({
+      next: (prod) => {
+        this.applyScannedProductToPurchase(prod);
+        this.purchaseBarcode = '';
+        this.playBeep();
+      },
+      error: () => {
+        // Si es producto nuevo, crear renglón con el código escaneado listo para llenar nombre/costo
+        this.purchaseItems.unshift({
+          product_id: null,
+          codigo_barras: code,
+          nombre: '',
+          presentacion: '',
+          cantidad: 1,
+          costo_unitario: 0,
+          precio_venta: null,
+          lote: '',
+          fecha_caducidad: ''
+        });
+        this.purchaseBarcode = '';
+        this.notify.info(`Código ${code} agregado. Completa nombre y costo del nuevo producto.`, 'Producto nuevo');
+      }
+    });
+  }
+
+  private applyScannedProductToPurchase(prod: any) {
+    const existing = this.purchaseItems.find(it => Number(it.product_id) === Number(prod.id));
+    if (existing) {
+      existing.cantidad = Number(existing.cantidad || 0) + 1;
+      return;
+    }
+    const emptyRow = this.purchaseItems.find(it => !it.product_id && !it.nombre?.trim());
+    if (emptyRow) {
+      emptyRow.product_id = prod.id;
+      emptyRow.codigo_barras = prod.codigo_barras || '';
+      emptyRow.nombre = prod.nombre || '';
+      emptyRow.presentacion = prod.presentacion || '';
+      emptyRow.lote = prod.lote || '';
+      emptyRow.fecha_caducidad = prod.fecha_caducidad || '';
+    } else {
+      this.purchaseItems.push({
+        product_id: prod.id,
+        codigo_barras: prod.codigo_barras || '',
+        nombre: prod.nombre || '',
+        presentacion: prod.presentacion || '',
+        cantidad: 1,
+        costo_unitario: 0,
+        precio_venta: null,
+        lote: prod.lote || '',
+        fecha_caducidad: prod.fecha_caducidad || ''
+      });
+    }
   }
 
   get purchaseDraftTotal(): number {
@@ -533,7 +656,7 @@ export class FarmaciaPage implements OnInit, OnDestroy {
   }
 
   // ==================== ESCÁNER CON CÁMARA DEL CELULAR ====================
-  async openCameraScanner(target: 'pos' | 'product_form' = 'pos') {
+  async openCameraScanner(target: 'pos' | 'product_form' | 'purchase_form' = 'pos') {
     this.scannerTarget = target;
     this.scannerOpen = true;
     this.scannerError = '';
@@ -603,6 +726,12 @@ export class FarmaciaPage implements OnInit, OnDestroy {
     if (this.scannerTarget === 'product_form') {
       this.productForm.codigo_barras = code;
       this.notify.success(`Código capturado: ${code}`, 'Código escaneado');
+      this.stopCameraScanner();
+      return;
+    }
+
+    if (this.scannerTarget === 'purchase_form') {
+      this.onPurchaseBarcodeEnter(code);
       this.stopCameraScanner();
       return;
     }

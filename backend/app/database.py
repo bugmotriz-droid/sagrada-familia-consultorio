@@ -213,6 +213,9 @@ def init_db():
             plan_tratamiento TEXT,
             recomendaciones_dieteticas TEXT,
             es_psicologia INTEGER DEFAULT 0,
+            costo REAL DEFAULT 0,
+            metodo_pago TEXT DEFAULT 'efectivo',
+            estado_pago TEXT DEFAULT 'pagado',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (patient_id) REFERENCES patients(id)
         );
@@ -398,3 +401,17 @@ def init_db():
             timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         """)
+
+        # Migraciones seguras para columnas nuevas en bases existentes (SQLite / PostgreSQL)
+        migrations = [
+            ("consultations", "costo", "REAL DEFAULT 0"),
+            ("consultations", "metodo_pago", "TEXT DEFAULT 'efectivo'"),
+            ("consultations", "estado_pago", "TEXT DEFAULT 'pagado'"),
+            ("pharmacy_sales", "estado", "TEXT DEFAULT 'completada'"),
+            ("pharmacy_purchases", "estado", "TEXT DEFAULT 'completada'"),
+        ]
+        for tbl, col, col_def in migrations:
+            try:
+                cursor.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {col_def}")
+            except Exception:
+                pass

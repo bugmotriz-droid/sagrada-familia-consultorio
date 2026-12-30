@@ -265,6 +265,9 @@ class ConsultationCreate(BaseModel):
         "NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO."
     )
     es_psicologia: bool = False
+    costo: Optional[float] = 0.0
+    metodo_pago: Optional[str] = "efectivo"
+    estado_pago: Optional[str] = "pagado"
     vital_signs: Optional[VitalSignsCreate] = None
     medicamentos: Optional[List[PrescriptionItem]] = []
 
@@ -927,8 +930,9 @@ def create_consultation(
             INSERT INTO consultations (
                 patient_id, doctor_id, doctor_name, specialty, fecha, motivo,
                 diagnostico_cie10_codigo, diagnostico_cie10_desc, notas_clinicas,
-                plan_tratamiento, recomendaciones_dieteticas, es_psicologia
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                plan_tratamiento, recomendaciones_dieteticas, es_psicologia,
+                costo, metodo_pago, estado_pago
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
             (
                 c.patient_id,
@@ -943,6 +947,9 @@ def create_consultation(
                 c.plan_tratamiento,
                 c.recomendaciones_dieteticas,
                 1 if c.es_psicologia else 0,
+                max(0.0, float(c.costo or 0.0)),
+                (c.metodo_pago or "efectivo").strip().lower(),
+                (c.estado_pago or "pagado").strip().lower(),
             ),
         )
         consultation_id = cursor.lastrowid
@@ -2367,6 +2374,221 @@ def create_pharmacy_purchase(
         created = cursor.fetchone()
         created["items"] = resolved_items
         return created
+
+
+@app.post("/api/pharmacy/sales/{sale_id}/cancel")
+def cancel_pharmacy_sale(
+    sale_id: int,
+    current_user: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
+    """Cancela una venta de farmacia y devuelve sus unidades al inventario."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM pharmacy_sales WHERE id = ?", (sale_id,))
+        sale = cursor.fetchone()
+        if not sale:
+            raise HTTPException(status_code=404, detail="Venta no encontrada")
+        if (sale.get("estado") or "completada") == "cancelada":
+            raise HTTPException(status_code=400, detail="Esta venta ya fue cancelada.")
+
+        cursor.execute("SELECT * FROM pharmacy_sale_items WHERE sale_id = ?", (sale_id,))
+        items = cursor.fetchall()
+        for it in items:
+            cursor.execute(
+                "UPDATE pharmacy_stock SET stock_actual = COALESCE(stock_actual, 0) + ? WHERE id = ?",
+                (int(it["cantidad"]), it["product_id"]),
+            )
+        cursor.execute("UPDATE pharmacy_sales SET estado = 'cancelada' WHERE id = ?", (sale_id,))
+        cursor.execute(
+            "INSERT INTO access_logs (username, role, action, resource_type, resource_id, details) VALUES (?, ?, 'CANCEL_SALE', 'PHARMACY_SALE', ?, ?)",
+            (current_user.get("username", "farmacia"), current_user.get("role", "farmacia"), str(sale_id), f"Venta cancelada {sale.get('folio_venta')}"),
+        )
+        conn.commit()
+        return {"status": "cancelada", "id": sale_id, "folio_venta": sale.get("folio_venta")}
+
+
+@app.post("/api/pharmacy/purchases/{purchase_id}/cancel")
+def cancel_pharmacy_purchase(
+    purchase_id: int,
+    current_user: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
+    """Cancela una compra a proveedor y descuenta las unidades sumadas al inventario."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM pharmacy_purchases WHERE id = ?", (purchase_id,))
+        purchase = cursor.fetchone()
+        if not purchase:
+            raise HTTPException(status_code=404, detail="Compra no encontrada")
+        if (purchase.get("estado") or "completada") == "cancelada":
+            raise HTTPException(status_code=400, detail="Esta compra ya fue cancelada.")
+
+        cursor.execute("SELECT * FROM pharmacy_purchase_items WHERE purchase_id = ?", (purchase_id,))
+        items = cursor.fetchall()
+        for it in items:
+            if it.get("product_id"):
+                cursor.execute(
+                    "UPDATE pharmacy_stock SET stock_actual = CASE WHEN COALESCE(stock_actual, 0) - ? < 0 THEN 0 ELSE COALESCE(stock_actual, 0) - ? END WHERE id = ?",
+                    (int(it["cantidad"]), int(it["cantidad"]), it["product_id"]),
+                )
+        cursor.execute("UPDATE pharmacy_purchases SET estado = 'cancelada' WHERE id = ?", (purchase_id,))
+        cursor.execute(
+            "INSERT INTO access_logs (username, role, action, resource_type, resource_id, details) VALUES (?, ?, 'CANCEL_PURCHASE', 'PHARMACY_PURCHASE', ?, ?)",
+            (current_user.get("username", "farmacia"), current_user.get("role", "farmacia"), str(purchase_id), f"Compra cancelada {purchase.get('folio_compra')}"),
+        )
+        conn.commit()
+        return {"status": "cancelada", "id": purchase_id, "folio_compra": purchase.get("folio_compra")}
+
+
+@app.get("/api/pharmacy/daily-cut-html", response_class=HTMLResponse)
+def get_daily_cut_html(
+    fecha: Optional[str] = Query(None),
+    _: Optional[dict] = Depends(require_print_auth),
+):
+    """Genera el comprobante imprimible de Corte de Caja del Día (Farmacia + Consultas - Compras)."""
+    target_date = (fecha or "").strip() or datetime.now(CLINIC_TZ).strftime("%Y-%m-%d")
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM pharmacy_sales WHERE fecha LIKE ? AND COALESCE(estado, 'completada') != 'cancelada' ORDER BY id ASC",
+            (f"{target_date}%",),
+        )
+        sales = cursor.fetchall()
+        cursor.execute(
+            "SELECT * FROM pharmacy_purchases WHERE fecha LIKE ? AND COALESCE(estado, 'completada') != 'cancelada' ORDER BY id ASC",
+            (f"{target_date}%",),
+        )
+        purchases = cursor.fetchall()
+        cursor.execute(
+            "SELECT c.*, pt.nombre_completo FROM consultations c JOIN patients pt ON c.patient_id = pt.id WHERE c.fecha LIKE ? AND COALESCE(c.costo, 0) > 0 AND COALESCE(c.estado_pago, 'pagado') = 'pagado' ORDER BY c.id ASC",
+            (f"{target_date}%",),
+        )
+        consults = cursor.fetchall()
+
+    v_ef = sum(float(s["total"] or 0) for s in sales if (s.get("metodo_pago") or "efectivo").lower() == "efectivo")
+    v_tj = sum(float(s["total"] or 0) for s in sales if (s.get("metodo_pago") or "").lower() == "tarjeta")
+    v_tr = sum(float(s["total"] or 0) for s in sales if (s.get("metodo_pago") or "").lower() == "transferencia")
+    v_tot = v_ef + v_tj + v_tr
+
+    c_tot = sum(float(x.get("costo") or 0) for x in consults)
+    comp_tot = sum(float(p.get("total") or 0) for p in purchases)
+    balance_neto = (v_tot + c_tot) - comp_tot
+
+    sales_rows = "".join(
+        f"<tr><td>{s['folio_venta']}</td><td>{s['cliente_nombre']}</td><td>{(s.get('metodo_pago') or 'efectivo').upper()}</td><td style='text-align:right'>${float(s['total'] or 0):,.2f}</td></tr>"
+        for s in sales
+    ) or "<tr><td colspan='4' style='text-align:center;color:#64748b'>Sin ventas registradas</td></tr>"
+
+    consult_rows = "".join(
+        f"<tr><td>{x['nombre_completo']}</td><td>{x['doctor_name']}</td><td>{(x.get('metodo_pago') or 'efectivo').upper()}</td><td style='text-align:right'>${float(x.get('costo') or 0):,.2f}</td></tr>"
+        for x in consults
+    ) or "<tr><td colspan='4' style='text-align:center;color:#64748b'>Sin cobros de consulta registrados</td></tr>"
+
+    purch_rows = "".join(
+        f"<tr><td>{p['folio_compra']}</td><td>{p['proveedor']}</td><td>{(p.get('metodo_pago') or 'efectivo').upper()}</td><td style='text-align:right'>-${float(p['total'] or 0):,.2f}</td></tr>"
+        for p in purchases
+    ) or "<tr><td colspan='4' style='text-align:center;color:#64748b'>Sin compras a proveedores</td></tr>"
+
+    html = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Corte de Caja {target_date} - Sagrada Familia</title>
+<style>
+  body {{ font-family: Arial, Helvetica, sans-serif; margin: 20px auto; max-width: 760px; color: #0f172a; }}
+  h1, h2 {{ margin: 0 0 6px; }}
+  .head {{ display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0284c7; padding-bottom:10px; margin-bottom:16px; }}
+  .grid {{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px; }}
+  .box {{ border:1px solid #cbd5e1; border-radius:8px; padding:10px; background:#f8fafc; }}
+  .lbl {{ font-size:11px; color:#475569; font-weight:700; text-transform:uppercase; }}
+  .val {{ font-size:18px; font-weight:800; margin-top:4px; }}
+  table {{ width:100%; border-collapse:collapse; margin-bottom:16px; font-size:12.5px; }}
+  th, td {{ border:1px solid #cbd5e1; padding:6px 8px; text-align:left; }}
+  th {{ background:#e0f2fe; color:#0c4a6e; }}
+  .btn {{ background:#0284c7; color:#fff; border:none; padding:9px 16px; border-radius:6px; font-weight:700; cursor:pointer; }}
+  @media print {{ .no-print {{ display:none; }} body {{ margin:0; max-width:100%; }} }}
+</style>
+</head>
+<body>
+  <div class="no-print" style="text-align:right;margin-bottom:12px;">
+    <button class="btn" onclick="window.print()">🖨️ Imprimir Corte del Día</button>
+  </div>
+  <div class="head">
+    <div>
+      <h1>Sagrada Familia • Corte de Caja</h1>
+      <div style="color:#475569;font-size:13px;">Fecha del corte: <b>{target_date}</b></div>
+    </div>
+    <div style="text-align:right;font-size:12px;color:#475569;">
+      Generado: {datetime.now(CLINIC_TZ).strftime("%Y-%m-%d %I:%M %p")}
+    </div>
+  </div>
+  <div class="grid">
+    <div class="box"><div class="lbl">Ventas Farmacia ({len(sales)})</div><div class="val" style="color:#0284c7;">${v_tot:,.2f}</div><div style="font-size:11px;color:#64748b;">Ef: ${v_ef:,.2f} | Tj: ${v_tj:,.2f} | Tr: ${v_tr:,.2f}</div></div>
+    <div class="box"><div class="lbl">Consultas ({len(consults)})</div><div class="val" style="color:#059669;">${c_tot:,.2f}</div></div>
+    <div class="box"><div class="lbl">Compras Prov. ({len(purchases)})</div><div class="val" style="color:#dc2626;">-${comp_tot:,.2f}</div></div>
+    <div class="box"><div class="lbl">Balance Neto</div><div class="val" style="color:#0f172a;">${balance_neto:,.2f}</div></div>
+  </div>
+  <h3>Detalle de Ventas de Farmacia</h3>
+  <table><thead><tr><th>Folio</th><th>Cliente</th><th>Método</th><th style="text-align:right">Total</th></tr></thead><tbody>{sales_rows}</tbody></table>
+  <h3>Detalle de Cobros de Consulta</h3>
+  <table><thead><tr><th>Paciente</th><th>Médico</th><th>Método</th><th style="text-align:right">Monto</th></tr></thead><tbody>{consult_rows}</tbody></table>
+  <h3>Detalle de Compras a Proveedores</h3>
+  <table><thead><tr><th>Folio</th><th>Proveedor</th><th>Método</th><th style="text-align:right">Total</th></tr></thead><tbody>{purch_rows}</tbody></table>
+</body>
+</html>"""
+    return HTMLResponse(content=html)
+
+
+@app.get("/api/reports/export/{kind}")
+def export_csv_report(
+    kind: str,
+    fecha: Optional[str] = Query(None),
+    _: dict = Depends(get_current_user),
+):
+    """Exporta inventario, ventas, compras o pacientes a CSV compatible con Excel (UTF-8 BOM)."""
+    import csv
+    from fastapi.responses import Response
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    kind_l = kind.lower().strip()
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if kind_l == "inventario":
+            writer.writerow(["ID", "Codigo Barras", "Nombre", "Sustancia Activa", "Presentacion", "Stock", "Stock Minimo", "Precio Unitario", "Lote", "Fecha Caducidad"])
+            cursor.execute("SELECT * FROM pharmacy_stock ORDER BY nombre ASC")
+            for r in cursor.fetchall():
+                writer.writerow([r["id"], r.get("codigo_barras") or "", r["nombre"], r.get("sustancia_activa") or "", r.get("presentacion") or "", r["stock_actual"], r["stock_minimo"], r["precio_unitario"], r.get("lote") or "", r.get("fecha_caducidad") or ""])
+        elif kind_l == "ventas":
+            writer.writerow(["Folio", "Fecha", "Cliente", "Metodo Pago", "Subtotal", "Descuento", "Total", "Estado", "Cajero"])
+            if fecha and fecha.strip():
+                cursor.execute("SELECT * FROM pharmacy_sales WHERE fecha LIKE ? ORDER BY id DESC", (f"{fecha.strip()}%",))
+            else:
+                cursor.execute("SELECT * FROM pharmacy_sales ORDER BY id DESC LIMIT 500")
+            for r in cursor.fetchall():
+                writer.writerow([r["folio_venta"], r["fecha"], r["cliente_nombre"], r.get("metodo_pago") or "", r["subtotal"], r["descuento"], r["total"], r.get("estado") or "completada", r.get("cajero") or ""])
+        elif kind_l == "compras":
+            writer.writerow(["Folio", "Fecha", "Proveedor", "Factura", "Metodo Pago", "Total", "Estado", "Registro"])
+            if fecha and fecha.strip():
+                cursor.execute("SELECT * FROM pharmacy_purchases WHERE fecha LIKE ? ORDER BY id DESC", (f"{fecha.strip()}%",))
+            else:
+                cursor.execute("SELECT * FROM pharmacy_purchases ORDER BY id DESC LIMIT 500")
+            for r in cursor.fetchall():
+                writer.writerow([r["folio_compra"], r["fecha"], r["proveedor"], r.get("folio_factura") or "", r.get("metodo_pago") or "", r["total"], r.get("estado") or "completada", r.get("registrado_por") or ""])
+        elif kind_l == "pacientes":
+            writer.writerow(["Folio", "Nombre Completo", "Telefono", "Fecha Nacimiento", "Edad", "Sexo", "Tipo Sangre", "Alergias", "Doctor Asignado"])
+            cursor.execute("SELECT * FROM patients ORDER BY id DESC")
+            for r in cursor.fetchall():
+                writer.writerow([r["folio"], r["nombre_completo"], r.get("telefono") or "", r.get("fecha_nacimiento") or "", r.get("edad") or "", r.get("sexo") or "", r.get("tipo_sangre") or "", r.get("alergias") or "", r.get("doctor_asignado") or ""])
+        else:
+            raise HTTPException(status_code=400, detail="Tipo de reporte no válido (inventario, ventas, compras, pacientes)")
+
+    csv_bytes = ("\ufeff" + buf.getvalue()).encode("utf-8")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="reporte_{kind_l}.csv"'},
+    )
 
 
 @app.get("/api/pharmacy/sales/{sale_id}/ticket", response_class=HTMLResponse)

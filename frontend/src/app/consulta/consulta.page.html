@@ -321,6 +321,31 @@ Indicaciones: Dieta blanda, evitar irritantes y abundantes líquidos."></textare
           <textarea [(ngModel)]="recomendaciones_dieteticas" rows="3" class="sf-textarea" placeholder="ej. NOTA: NO IRRITANTES, LÁCTEOS, C. ROJAS, MARISCOS, EMBUTIDO, ENLATADO. Dieta blanda y abundante hidratación."></textarea>
         </section>
 
+        <!-- SECCIÓN 6: COBRO DE CONSULTA -->
+        <section class="cx-section">
+          <div class="cx-section-head">
+            <span class="cx-step">6</span>
+            <div>
+              <h3>Cobro de Consulta</h3>
+              <p>Se incluye en el Corte de Caja del Día</p>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+              <span class="sub-lbl">Monto Cobrado ($ MXN)</span>
+              <input type="number" min="0" step="10" [(ngModel)]="costo" class="sf-input" placeholder="Ej. 400">
+            </div>
+            <div>
+              <span class="sub-lbl">Método de Pago</span>
+              <select [(ngModel)]="metodo_pago" class="sf-input">
+                <option value="efectivo">Efectivo</option>
+                <option value="tarjeta">Tarjeta</option>
+                <option value="transferencia">Transferencia</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
         <!-- Barra inferior fija de guardado -->
         <div class="cx-save-bar">
           <span class="cx-save-hint"><ion-icon name="information-circle-outline"></ion-icon> Al guardar se genera la receta y el turno del paciente pasa a <b>Atendido</b>.</span>

@@ -155,6 +155,7 @@ export class RecepcionPage implements OnInit {
           id: appt.id,
           hora: fh.hora,
           patient_name: appt.patient_name,
+          patient_phone: appt.patient_phone || '',
           motivo: appt.motivo,
           estado: appt.estado
         };
@@ -172,6 +173,14 @@ export class RecepcionPage implements OnInit {
   selectDoctor(docId: number) {
     this.selectedDoctorId = docId;
     this.loadAppointments();
+  }
+
+  getWhatsAppReminderUrl(s: any): string {
+    const phone = (s?.patient_phone || '').replace(/\D/g, '');
+    const doc = this.selectedDoctorId === 2 ? 'Dra. Norma Cortina' : 'Dr. Ricardo Ramírez';
+    const msg = `Hola ${s?.patient_name || ''}, te recordamos tu cita en Consultorio Sagrada Familia el ${this.selectedDate} a las ${s?.hora || ''} con ${doc}.`;
+    const prefix = phone ? `52${phone}` : '';
+    return `https://wa.me/${prefix}?text=${encodeURIComponent(msg)}`;
   }
 
   selectDay(day: any) {

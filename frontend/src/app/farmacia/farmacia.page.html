@@ -268,6 +268,10 @@
             <option value="caducados">Caducados ({{ expiredCount }})</option>
             <option value="stock_bajo">Stock bajo</option>
           </select>
+          <button type="button" class="btn-secondary" (click)="downloadCsv('inventario')">
+            <ion-icon name="download-outline"></ion-icon>
+            <span>Excel / CSV</span>
+          </button>
           <button type="button" class="btn-primary" (click)="openNewProductForm()">
             <ion-icon name="add-circle-outline"></ion-icon>
             <span>Nuevo Medicamento</span>
@@ -346,10 +350,20 @@
             <input type="date" [(ngModel)]="salesDateFilter" (change)="setSalesFilter('fecha')" class="sf-input" style="width:auto;padding:6px 10px;">
           </div>
         </div>
-        <button type="button" class="btn-secondary" (click)="loadSales()">
-          <ion-icon name="refresh-outline"></ion-icon>
-          <span>Actualizar</span>
-        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" (click)="downloadCsv('ventas')">
+            <ion-icon name="download-outline"></ion-icon>
+            <span>Excel / CSV</span>
+          </button>
+          <button type="button" class="btn-primary" (click)="openDailyCut()">
+            <ion-icon name="print-outline"></ion-icon>
+            <span>Imprimir Corte del Día</span>
+          </button>
+          <button type="button" class="btn-secondary" (click)="loadSales()">
+            <ion-icon name="refresh-outline"></ion-icon>
+            <span>Actualizar</span>
+          </button>
+        </div>
       </div>
 
       <!-- Resumen / Corte del Día -->
@@ -401,13 +415,19 @@
                   {{ it.cantidad }}× {{ it.nombre }}
                 </div>
               </td>
-              <td><span class="badge-pill badge-farma">{{ v.metodo_pago | uppercase }}</span></td>
+              <td>
+                <span class="badge-pill badge-farma">{{ v.metodo_pago | uppercase }}</span>
+                <div *ngIf="v.estado === 'cancelada'" class="cad-text" style="color:#f87171;font-weight:700;">CANCELADA</div>
+              </td>
               <td><b>${{ v.total | number:'1.2-2' }} MXN</b></td>
               <td>
-                <a [href]="api.getPharmacySaleTicketUrl(v.id)" target="_blank" class="btn-print-ticket">
-                  <ion-icon name="print-outline"></ion-icon>
-                  <span>Ticket</span>
-                </a>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <a [href]="api.getPharmacySaleTicketUrl(v.id)" target="_blank" class="btn-print-ticket">
+                    <ion-icon name="print-outline"></ion-icon>
+                    <span>Ticket</span>
+                  </a>
+                  <button *ngIf="v.estado !== 'cancelada'" type="button" class="btn-secondary" (click)="cancelSale(v)" style="padding:4px 8px;font-size:11px;color:#fca5a5;">Cancelar</button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -427,6 +447,10 @@
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" (click)="downloadCsv('compras')">
+            <ion-icon name="download-outline"></ion-icon>
+            <span>Excel / CSV</span>
+          </button>
           <button type="button" class="btn-secondary" (click)="loadPurchases()">
             <ion-icon name="refresh-outline"></ion-icon>
             <span>Actualizar</span>
@@ -473,9 +497,16 @@
           </div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
           <b style="color:#e2e8f0;font-size:13px;">Productos Comprados (se sumarán al inventario)</b>
-          <button type="button" class="btn-secondary" (click)="addPurchaseItem()">+ Agregar Producto</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="text" [(ngModel)]="purchaseBarcode" (keyup.enter)="onPurchaseBarcodeEnter()" class="sf-input" style="width:210px;padding:6px 10px;" placeholder="Escanear código de barras...">
+            <button type="button" class="btn-secondary" (click)="openCameraScanner('purchase_form')" title="Escanear con cámara">
+              <ion-icon name="camera-outline"></ion-icon>
+              <span>Cámara</span>
+            </button>
+            <button type="button" class="btn-secondary" (click)="addPurchaseItem()">+ Agregar Producto</button>
+          </div>
         </div>
 
         <div *ngFor="let it of purchaseItems; let i = index" style="display:grid;grid-template-columns:1.5fr 1.5fr 0.8fr 0.9fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px;padding:10px;border-radius:10px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.18);">
@@ -551,9 +582,15 @@
                   {{ it.cantidad }}× {{ it.nombre }} (${{ it.costo_unitario | number:'1.2-2' }})
                 </div>
               </td>
-              <td><span class="badge-pill badge-farma">{{ c.metodo_pago | uppercase }}</span></td>
+              <td>
+                <span class="badge-pill badge-farma">{{ c.metodo_pago | uppercase }}</span>
+                <div *ngIf="c.estado === 'cancelada'" class="cad-text" style="color:#f87171;font-weight:700;">CANCELADA</div>
+              </td>
               <td><b>${{ c.total | number:'1.2-2' }} MXN</b></td>
-              <td>{{ c.registrado_por || 'Farmacia' }}</td>
+              <td>
+                <div>{{ c.registrado_por || 'Farmacia' }}</div>
+                <button *ngIf="c.estado !== 'cancelada'" type="button" class="btn-secondary" (click)="cancelPurchase(c)" style="margin-top:4px;padding:4px 8px;font-size:11px;color:#fca5a5;">Cancelar</button>
+              </td>
             </tr>
           </tbody>
         </table>
