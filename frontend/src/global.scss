@@ -421,26 +421,28 @@ table {
   color: #fecaca !important;
 }
 
-/* Avatares diferenciados por género (Hombre / Mujer) */
+/* Avatares diferenciados por género (Hombre / Mujer - Estilo 1E Dark Ocean Glass) */
 .avatar-male {
-  background: linear-gradient(145deg, #0369a1 0%, #0ea5e9 55%, #38bdf8 100%) !important;
+  background: radial-gradient(circle at 30% 25%, #0ea5e9, #041c2c) !important;
   color: #ffffff !important;
-  border: 2px solid rgba(186, 230, 253, 0.55) !important;
-  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border: 2px solid #38bdf8 !important;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .avatar-female {
-  background: linear-gradient(145deg, #be185d 0%, #ec4899 55%, #fb7185 100%) !important;
+  background: radial-gradient(circle at 30% 25%, #ec4899, #1f0a24) !important;
   color: #ffffff !important;
-  border: 2px solid rgba(251, 207, 232, 0.55) !important;
-  box-shadow: 0 8px 20px rgba(236, 72, 153, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border: 2px solid #f472b6 !important;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(236, 72, 153, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .res-avatar svg,
 .patient-avatar-circle svg,
 .cx-avatar svg {
-  width: 72%;
-  height: 72%;
+  width: 88%;
+  height: 88%;
   display: block;
 }
 
@@ -459,10 +461,11 @@ table {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
 
   svg {
-    width: 20px;
-    height: 20px;
+    width: 26px;
+    height: 26px;
     display: block;
   }
 }

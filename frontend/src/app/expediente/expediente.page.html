@@ -28,16 +28,25 @@
     <div *ngIf="searchResults.length > 0 && showSearchResults" class="search-results-dropdown">
       <div *ngFor="let p of searchResults" (click)="selectPatient(p.id)" class="search-result-item">
         <div class="res-avatar" [ngClass]="(p.sexo || '').toLowerCase().startsWith('f') ? 'avatar-female' : 'avatar-male'">
-          <svg *ngIf="(p.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 2.4c-3.1 0-5.4 2.2-5.4 5.3 0 1.9.6 3.5 1.3 4.6.4.6 1.1.4 1.1-.3V9.5c0-1.9 1.3-3.2 3-3.2s3 1.3 3 3.2V12c0 .7.7.9 1.1.3.7-1.1 1.3-2.7 1.3-4.6 0-3.1-2.3-5.3-5.4-5.3z" fill="currentColor" opacity="0.9"/>
-            <circle cx="12" cy="8.8" r="3.1" fill="currentColor"/>
-            <path d="M5.4 20.5c.4-3.2 3.1-5.1 6.6-5.1s6.2 1.9 6.6 5.1a.9.9 0 0 1-.9 1H6.3a.9.9 0 0 1-.9-1z" fill="currentColor" opacity="0.92"/>
+          <svg *ngIf="(p.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M17.5 25c0-9 6.5-15 14.5-15s14.5 6 14.5 15v14c0 2-2 3-4 2l-2-4.5h-17l-2 4.5c-2 1-4 0-4-2V25z" fill="#2e1065"/>
+            <path d="M12 60c1.5-10.5 9-16.5 20-16.5s18.5 6 20 16.5" fill="#f43f5e"/>
+            <rect x="27.5" y="34" width="9" height="9" rx="4" fill="#fde68a"/>
+            <circle cx="32" cy="25.5" r="10.8" fill="#fef3c7"/>
+            <path d="M21 23.5c2.4-5 7.2-7.5 12-7 3.8.4 6.8 2.6 9.5 7-3.2-2.4-6.5-3.4-10.5-3.4-4 0-7.5 1-11 3.4z" fill="#2e1065"/>
+            <circle cx="28" cy="26" r="1.4" fill="#0f172a"/>
+            <circle cx="36" cy="26" r="1.4" fill="#0f172a"/>
+            <path d="M29 31c1.8 1.5 4.2 1.5 6 0" stroke="#be123c" stroke-width="1.6" stroke-linecap="round" fill="none"/>
           </svg>
-          <svg *ngIf="!(p.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M7.8 7.5c0-2.7 1.9-4.7 4.4-4.7 2.2 0 4 1.4 4.2 3.7 0 .5-.4.9-.9.9-.8 0-1.7-.4-2.8-.4-1.8 0-3.1.8-4 1.7-.4.4-.9.1-.9-.5V7.5z" fill="currentColor" opacity="0.88"/>
-            <circle cx="12" cy="8.9" r="3.3" fill="currentColor"/>
-            <path d="M5.2 20.5c.4-3.2 3.1-5.1 6.8-5.1s6.4 1.9 6.8 5.1a.9.9 0 0 1-.9 1H6.1a.9.9 0 0 1-.9-1z" fill="currentColor" opacity="0.94"/>
-            <path d="M10.3 15.6L12 18l1.7-2.4" stroke="rgba(3,105,161,0.55)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg *ngIf="!(p.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M12 60c1.5-10.5 9-16.5 20-16.5s18.5 6 20 16.5" fill="#0ea5e9"/>
+            <path d="M25 43.5l7 7.5 7-7.5" fill="#e0f2fe"/>
+            <rect x="27.5" y="34" width="9" height="9" rx="4" fill="#fde68a"/>
+            <circle cx="32" cy="25.5" r="11" fill="#fef3c7"/>
+            <path d="M20.8 23c0-7 5-12 11.8-12 6 0 10.6 4.2 10.6 10.2-2.6-1.8-6-2.8-10.2-2.8-4.4 0-8.4 1.4-12.2 4.6z" fill="#0f172a"/>
+            <circle cx="28" cy="26" r="1.4" fill="#0f172a"/>
+            <circle cx="36" cy="26" r="1.4" fill="#0f172a"/>
+            <path d="M29 31c1.8 1.5 4.2 1.5 6 0" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round" fill="none"/>
           </svg>
         </div>
         <div>
@@ -134,16 +143,25 @@
       <div class="patient-banner sf-card">
         <div class="patient-profile-left">
           <div class="patient-avatar-circle" [ngClass]="(patientDetail.patient.sexo || '').toLowerCase().startsWith('f') ? 'avatar-female' : 'avatar-male'">
-            <svg *ngIf="(patientDetail.patient.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 2.4c-3.1 0-5.4 2.2-5.4 5.3 0 1.9.6 3.5 1.3 4.6.4.6 1.1.4 1.1-.3V9.5c0-1.9 1.3-3.2 3-3.2s3 1.3 3 3.2V12c0 .7.7.9 1.1.3.7-1.1 1.3-2.7 1.3-4.6 0-3.1-2.3-5.3-5.4-5.3z" fill="currentColor" opacity="0.9"/>
-              <circle cx="12" cy="8.8" r="3.1" fill="currentColor"/>
-              <path d="M5.4 20.5c.4-3.2 3.1-5.1 6.6-5.1s6.2 1.9 6.6 5.1a.9.9 0 0 1-.9 1H6.3a.9.9 0 0 1-.9-1z" fill="currentColor" opacity="0.92"/>
+            <svg *ngIf="(patientDetail.patient.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M17.5 25c0-9 6.5-15 14.5-15s14.5 6 14.5 15v14c0 2-2 3-4 2l-2-4.5h-17l-2 4.5c-2 1-4 0-4-2V25z" fill="#2e1065"/>
+              <path d="M12 60c1.5-10.5 9-16.5 20-16.5s18.5 6 20 16.5" fill="#f43f5e"/>
+              <rect x="27.5" y="34" width="9" height="9" rx="4" fill="#fde68a"/>
+              <circle cx="32" cy="25.5" r="10.8" fill="#fef3c7"/>
+              <path d="M21 23.5c2.4-5 7.2-7.5 12-7 3.8.4 6.8 2.6 9.5 7-3.2-2.4-6.5-3.4-10.5-3.4-4 0-7.5 1-11 3.4z" fill="#2e1065"/>
+              <circle cx="28" cy="26" r="1.4" fill="#0f172a"/>
+              <circle cx="36" cy="26" r="1.4" fill="#0f172a"/>
+              <path d="M29 31c1.8 1.5 4.2 1.5 6 0" stroke="#be123c" stroke-width="1.6" stroke-linecap="round" fill="none"/>
             </svg>
-            <svg *ngIf="!(patientDetail.patient.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M7.8 7.5c0-2.7 1.9-4.7 4.4-4.7 2.2 0 4 1.4 4.2 3.7 0 .5-.4.9-.9.9-.8 0-1.7-.4-2.8-.4-1.8 0-3.1.8-4 1.7-.4.4-.9.1-.9-.5V7.5z" fill="currentColor" opacity="0.88"/>
-              <circle cx="12" cy="8.9" r="3.3" fill="currentColor"/>
-              <path d="M5.2 20.5c.4-3.2 3.1-5.1 6.8-5.1s6.4 1.9 6.8 5.1a.9.9 0 0 1-.9 1H6.1a.9.9 0 0 1-.9-1z" fill="currentColor" opacity="0.94"/>
-              <path d="M10.3 15.6L12 18l1.7-2.4" stroke="rgba(3,105,161,0.55)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg *ngIf="!(patientDetail.patient.sexo || '').toLowerCase().startsWith('f')" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M12 60c1.5-10.5 9-16.5 20-16.5s18.5 6 20 16.5" fill="#0ea5e9"/>
+              <path d="M25 43.5l7 7.5 7-7.5" fill="#e0f2fe"/>
+              <rect x="27.5" y="34" width="9" height="9" rx="4" fill="#fde68a"/>
+              <circle cx="32" cy="25.5" r="11" fill="#fef3c7"/>
+              <path d="M20.8 23c0-7 5-12 11.8-12 6 0 10.6 4.2 10.6 10.2-2.6-1.8-6-2.8-10.2-2.8-4.4 0-8.4 1.4-12.2 4.6z" fill="#0f172a"/>
+              <circle cx="28" cy="26" r="1.4" fill="#0f172a"/>
+              <circle cx="36" cy="26" r="1.4" fill="#0f172a"/>
+              <path d="M29 31c1.8 1.5 4.2 1.5 6 0" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round" fill="none"/>
             </svg>
           </div>
           <div>
