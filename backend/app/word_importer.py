@@ -60,46 +60,72 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
         "sexo": None,
         "telefono": None,
         "alergias": None,
-        "fecha_nacimiento": None
+        "fecha_nacimiento": None,
+        "hora": None,
+        "vital_signs": {
+            "ta_sistolica": None,
+            "ta_diastolica": None,
+            "glucosa": None,
+            "peso": None,
+            "talla": None,
+            "spo2": None,
+            "temperatura": None,
+            "frecuencia_cardiaca": None,
+        },
     }
     
     in_rx_section = False
     in_diet_section = False
-    rx_lines = []
     diet_lines = []
     
     for line in lines:
         lower = line.lower()
-        
+
+        # Fin de sección Rx al llegar a nota o pie de página
+        if any(w in lower for w in ['calle:', 'coatepec', 'correo:', 'whatsapp', 'farmacia,', 'firma:', 'ced. prof']):
+            in_rx_section = False
+            in_diet_section = False
+            continue
+
+        m_nota = re.match(r'^nota\s*:\s*(.+)', line, re.IGNORECASE)
+        if m_nota:
+            in_rx_section = False
+            in_diet_section = False
+            data["dieta_alimentos_prohibidos"] = line.strip()
+            continue
+
         # 1. Nombre del Paciente
         m_pac = re.search(r'(?:paciente|nombre(?:\s+completo)?|a\s+favor\s+de|sr(?:\(a\))?):\s*(.+)', line, re.IGNORECASE)
         if m_pac:
             nombre = m_pac.group(1).split('|')[0].split(',')[0].strip()
-            # Limpiar si trae edad pegada
-            nombre = re.sub(r'edad:?\s*\d+.*', '', nombre, flags=re.IGNORECASE).strip()
+            nombre = re.sub(r'(?:edad|fecha):?.*', '', nombre, flags=re.IGNORECASE).strip()
             if nombre and len(nombre) > 2:
                 data["paciente_nombre"] = nombre
-            continue
+            # No hacemos continue si la línea también trae FECHA:
+            if "fecha:" not in lower:
+                continue
             
         # 2. Edad
         m_edad = re.search(r'edad:\s*(\d+)', line, re.IGNORECASE)
         if m_edad:
             try:
                 data["edad"] = int(m_edad.group(1))
-            except:
+            except Exception:
                 pass
 
-        # 2b. Sexo, Teléfono, Alergias y Fecha de Nacimiento
-        m_sexo = re.search(r'sexo:\s*(masculino|femenino|m|f|hombre|mujer)\b', line, re.IGNORECASE)
+        # 2b. Sexo, Teléfono, Alergias, Fecha de Nacimiento, Hora y Signos Vitales
+        m_sexo = re.search(r'(?:sexo|sex)\s*:\s*(masculino|femenino|mas|fem|m|f|hombre|mujer)\b', line, re.IGNORECASE)
         if m_sexo:
             s = m_sexo.group(1).lower()
-            data["sexo"] = "Masculino" if s in ("m", "masculino", "hombre") else "Femenino"
+            data["sexo"] = "Masculino" if s.startswith(("m", "h")) else "Femenino"
         m_tel = re.search(r'(?:tel(?:[eé]fono)?|cel(?:ular)?|whatsapp):\s*([0-9\s\-]{7,})', line, re.IGNORECASE)
         if m_tel:
             data["telefono"] = re.sub(r'\D', '', m_tel.group(1))
-        m_alerg = re.search(r'alergi(?:a|as):\s*(.+)', line, re.IGNORECASE)
+        m_alerg = re.search(r'alergi(?:a|as):\s*([^\n|]+)', line, re.IGNORECASE)
         if m_alerg:
-            data["alergias"] = m_alerg.group(1).split('|')[0].strip()
+            al_val = re.split(r'\b(?:spo2?|sex|sexo|talla|temp)\s*:', m_alerg.group(1), flags=re.IGNORECASE)[0].strip()
+            if al_val:
+                data["alergias"] = al_val
         m_fn = re.search(r'(?:f\.?\s*n\.?|fecha\s+de\s+nacimiento|nacimiento):\s*([0-9]{1,2}[\/\-\.][0-9]{1,2}[\/\-\.][0-9]{2,4})', line, re.IGNORECASE)
         if m_fn:
             try:
@@ -109,8 +135,35 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
                 data["fecha_nacimiento"] = f"{int(y):04d}-{int(mth):02d}-{int(d):02d}"
             except Exception:
                 pass
-            continue
-                
+        m_hora = re.search(r'hora:\s*([0-9]{1,2}:[0-9]{2}(?:\s*(?:am|pm))?)', line, re.IGNORECASE)
+        if m_hora:
+            data["hora"] = m_hora.group(1).strip().upper()
+
+        # Signos vitales en línea
+        m_ta = re.search(r't/a:\s*(\d{2,3})\s*/\s*(\d{2,3})', line, re.IGNORECASE)
+        if m_ta:
+            data["vital_signs"]["ta_sistolica"] = int(m_ta.group(1))
+            data["vital_signs"]["ta_diastolica"] = int(m_ta.group(2))
+        m_fc = re.search(r'(?:lx|fc(?:\s*\([^\)]*\))?):\s*(\d{2,3})', line, re.IGNORECASE)
+        if m_fc:
+            data["vital_signs"]["frecuencia_cardiaca"] = int(m_fc.group(1))
+        m_temp = re.search(r'temp\.?:\s*(\d{2}(?:\.\d+)?)', line, re.IGNORECASE)
+        if m_temp:
+            data["vital_signs"]["temperatura"] = float(m_temp.group(1))
+        m_spo = re.search(r'spo2?:\s*(\d{2,3})', line, re.IGNORECASE)
+        if m_spo:
+            data["vital_signs"]["spo2"] = int(m_spo.group(1))
+        m_peso = re.search(r'peso:\s*(\d+(?:\.\d+)?)', line, re.IGNORECASE)
+        if m_peso:
+            data["vital_signs"]["peso"] = float(m_peso.group(1))
+        m_gluc = re.search(r'gluc\.?:\s*(\d+)', line, re.IGNORECASE)
+        if m_gluc:
+            data["vital_signs"]["glucosa"] = int(m_gluc.group(1))
+        m_talla = re.search(r'talla:\s*(\d+(?:\.\d+)?)', line, re.IGNORECASE)
+        if m_talla:
+            t_val = float(m_talla.group(1))
+            data["vital_signs"]["talla"] = round(t_val / 100.0, 2) if t_val > 3 else t_val
+
         # 3. Fecha
         m_fecha = re.search(r'(?<!de\s)fecha:\s*([0-9]{1,2}[\/\-\.][0-9]{1,2}[\/\-\.][0-9]{2,4})', line, re.IGNORECASE)
         if m_fecha:
@@ -122,7 +175,7 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
                     if len(anio) == 2:
                         anio = "20" + anio
                     data["fecha"] = f"{int(anio):04d}-{int(mes):02d}-{int(dia):02d}"
-            except:
+            except Exception:
                 pass
                 
         # 4. Diagnóstico
@@ -140,7 +193,10 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
             data["doctor_id"] = 1
 
         # 6. Detección de secciones de Prescripción (Rx)
-        if any(w in lower for w in ['rp:', 'rx:', 'receta:', 'medicamentos:', 'tratamiento:', 'prescripci']):
+        if (
+            re.match(r'^rx\s*/\s*tratamiento', lower)
+            or any(w in lower for w in ['rp:', 'rx:', 'receta:', 'medicamentos:', 'tratamiento:', 'prescripci'])
+        ):
             in_rx_section = True
             in_diet_section = False
             continue
@@ -151,14 +207,18 @@ def parse_prescription_text(raw_text: str) -> Dict[str, Any]:
             continue
             
         # 7. Captura de Medicamentos
-        # Líneas que empiezan con número, viñeta o guión
-        m_num = re.match(r'^(?:[0-9]+[\.\-\)]|[•\-\*])\s*(.+)', line)
+        # Líneas que empiezan con número, viñeta, cruz (✚) o guión
+        m_num = re.match(r'^(?:[0-9]+[\.\-\)]|[✚•\-\*\+])\s*(.+)', line)
         if m_num:
             item_text = m_num.group(1).strip()
             data["medicamentos"].append(_parse_single_medication(item_text))
             continue
-        elif in_rx_section and len(line) > 5 and not any(w in lower for w in ['dr.', 'dra.', 'cédula', 'coatepec']):
-            data["medicamentos"].append(_parse_single_medication(line))
+        elif in_rx_section and len(line) > 3:
+            # Si la línea anterior era un medicamento sin indicaciones, esta línea es su indicación
+            if data["medicamentos"] and not data["medicamentos"][-1].get("indicaciones") and not data["medicamentos"][-1].get("dosis"):
+                data["medicamentos"][-1]["indicaciones"] = line.strip()
+            else:
+                data["medicamentos"].append(_parse_single_medication(line))
             continue
             
         # 8. Captura de dieta / indicaciones
@@ -289,6 +349,16 @@ def save_imported_prescription_to_db(
             if existing_patient:
                 patient_id = existing_patient["id"]
                 folio_paciente = existing_patient["folio"]
+                cursor.execute("SELECT fecha_nacimiento, edad, sexo, alergias FROM patients WHERE id = ?", (patient_id,))
+                cur_p = cursor.fetchone()
+                new_fn = parsed_data.get("fecha_nacimiento") or (cur_p["fecha_nacimiento"] if cur_p else "")
+                new_edad = parsed_data.get("edad") if parsed_data.get("edad") is not None else (cur_p["edad"] if cur_p else 0)
+                new_sexo = parsed_data.get("sexo") or (cur_p["sexo"] if cur_p else "No especificado")
+                new_alerg = parsed_data.get("alergias") or (cur_p["alergias"] if cur_p else "Ninguna conocida")
+                cursor.execute(
+                    "UPDATE patients SET fecha_nacimiento = ?, edad = ?, sexo = ?, alergias = ? WHERE id = ?",
+                    (new_fn, new_edad, new_sexo, new_alerg, patient_id),
+                )
             else:
                 cursor.execute("SELECT folio FROM patients WHERE folio LIKE 'SF-%'")
                 existing_folios = set(r["folio"] for r in cursor.fetchall())
@@ -372,6 +442,40 @@ def save_imported_prescription_to_db(
             (patient_id,),
         )
         consultation_id = cursor.fetchone()["id"]
+
+        # 2b. Guardar signos vitales si venían en el Word
+        vs = parsed_data.get("vital_signs") or {}
+        if any(v is not None for v in vs.values()):
+            ta_sis = vs.get("ta_sistolica")
+            ta_dia = vs.get("ta_diastolica")
+            ta_txt = f"{ta_sis}/{ta_dia}" if (ta_sis is not None and ta_dia is not None) else None
+            peso_v = vs.get("peso")
+            talla_v = vs.get("talla")
+            imc_v = round(peso_v / (talla_v ** 2), 1) if (peso_v and talla_v and talla_v > 0) else None
+            cursor.execute(
+                """
+                INSERT INTO vital_signs (
+                    patient_id, consultation_id, ta_sistolica, ta_diastolica, ta_texto,
+                    glucosa, peso, talla, imc, spo2, temperatura, frecuencia_cardiaca, fecha
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    patient_id,
+                    consultation_id,
+                    ta_sis,
+                    ta_dia,
+                    ta_txt,
+                    vs.get("glucosa"),
+                    peso_v,
+                    talla_v,
+                    imc_v,
+                    vs.get("spo2"),
+                    vs.get("temperatura"),
+                    vs.get("frecuencia_cardiaca"),
+                    fecha_consulta,
+                ),
+            )
 
         # 3. Receta oficial con folio único
         cursor.execute("SELECT folio_receta FROM prescriptions WHERE folio_receta LIKE 'SF-REC-%'")

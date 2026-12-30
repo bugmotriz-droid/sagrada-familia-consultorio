@@ -1092,7 +1092,7 @@ def get_official_prescription_html(
         cursor = conn.cursor()
         cursor.execute(
             """
-            SELECT p.*, pt.nombre_completo, pt.folio, pt.edad, pt.sexo, pt.tipo_sangre, pt.alergias, pt.telefono,
+            SELECT p.*, pt.nombre_completo, pt.folio, pt.fecha_nacimiento, pt.edad, pt.sexo, pt.tipo_sangre, pt.alergias, pt.telefono,
                    c.diagnostico_cie10_codigo, c.diagnostico_cie10_desc
             FROM prescriptions p
             JOIN patients pt ON p.patient_id = pt.id
@@ -1105,30 +1105,45 @@ def get_official_prescription_html(
         if not r:
             raise HTTPException(status_code=404, detail="Receta no encontrada")
 
-        cursor.execute(
-            "SELECT * FROM vital_signs WHERE patient_id = ? ORDER BY fecha DESC LIMIT 1",
-            (r["patient_id"],),
-        )
-        vs = cursor.fetchone() or {
-            "ta_texto": "120/80",
-            "glucosa": 95,
-            "peso": 78.5,
-            "talla": 1.75,
-            "spo2": 98,
-            "temperatura": 36.5,
-        }
+        vs = None
+        if r.get("consultation_id"):
+            cursor.execute(
+                "SELECT * FROM vital_signs WHERE consultation_id = ? ORDER BY id DESC LIMIT 1",
+                (r["consultation_id"],),
+            )
+            vs = cursor.fetchone()
+        if not vs:
+            cursor.execute(
+                "SELECT * FROM vital_signs WHERE patient_id = ? ORDER BY fecha DESC LIMIT 1",
+                (r["patient_id"],),
+            )
+            vs = cursor.fetchone()
+        if not vs:
+            vs = {
+                "ta_texto": "120/80",
+                "glucosa": "",
+                "peso": "",
+                "talla": "",
+                "spo2": "98",
+                "temperatura": "36.5",
+            }
 
         meds = json.loads(r["medicamentos_json"])
         meds_html = ""
         for i, m in enumerate(meds, 1):
+            dosis = (m.get("dosis") or "").strip()
+            frec = (m.get("frecuencia") or "").strip()
+            dur = (m.get("duracion") or "").strip()
+            frec_txt = frec if frec.lower().startswith("cada") else (f"CADA {frec}" if frec else "")
+            dur_txt = dur if dur.lower().startswith(("por", "durante")) else (f"POR {dur}" if dur else "")
+            sig_line = " ".join(part for part in [dosis, frec_txt, dur_txt] if part).strip()
+            farmaco_txt = re.sub(r'^[✚•\-\*\+]+\s*', '', (m.get("farmaco") or "").strip()).upper()
             meds_html += f"""
             <div style="margin-bottom: 12px; line-height: 1.45;">
                 <div style="font-weight: 800; color: #0f172a; font-size: 13.5px;">
-                    ✚ {m.get("farmaco", "").upper()} {f"({m.get('presentacion', '')})" if m.get("presentacion") else ""}
+                    ✚ {farmaco_txt} {f"({m.get('presentacion', '')})" if m.get("presentacion") else ""}
                 </div>
-                <div style="font-size: 12.5px; color: #334155; margin-top: 2px; padding-left: 18px; font-weight: 600;">
-                    {m.get("dosis", "")} {f"CADA {m.get('frecuencia')}" if m.get("frecuencia") else ""} {f"POR {m.get('duracion')}" if m.get("duracion") else ""}.
-                </div>
+                {f'<div style="font-size: 12.5px; color: #334155; margin-top: 2px; padding-left: 18px; font-weight: 600;">{sig_line}.</div>' if sig_line else ""}
                 {f"<div style='font-size: 12px; color: #475569; margin-top: 2px; padding-left: 18px;'>{m.get('indicaciones')}</div>" if m.get("indicaciones") else ""}
             </div>
             """
@@ -1286,14 +1301,14 @@ def get_official_prescription_html(
                                     <td style="padding: 3px 6px; width: 24%;"><b>HORA:</b> {datetime.now(CLINIC_TZ).strftime("%I:%M %p")}</td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #7dd3fc;">
-                                    <td style="padding: 3px 6px;"><b>F. N.:</b> {r.get("fecha_nacimiento") or "21/12/1961"} &nbsp;|&nbsp; <b>EDAD:</b> {r["edad"]}</td>
-                                    <td style="padding: 3px 6px;"><b>PESO:</b> {vs.get("peso", "")} kg &nbsp;|&nbsp; <b>GLUC:</b> {vs.get("glucosa", "")} mg/dl</td>
-                                    <td style="padding: 3px 6px;"><b>T/A:</b> {vs.get("ta_texto", "120/80")} &nbsp;|&nbsp; <span style="background: #fef08a; color: #9a3412; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid #f59e0b;"><b>FC (Lat/min):</b> {vs.get("frecuencia_cardiaca") or "80"} lpm</span></td>
+                                    <td style="padding: 3px 6px;"><b>F. N.:</b> {r.get("fecha_nacimiento") or ""} &nbsp;|&nbsp; <b>EDAD:</b> {r["edad"]}</td>
+                                    <td style="padding: 3px 6px;"><b>PESO:</b> {vs.get("peso") if vs.get("peso") is not None else ""} kg &nbsp;|&nbsp; <b>GLUC:</b> {vs.get("glucosa") if vs.get("glucosa") is not None else ""} mg/dl</td>
+                                    <td style="padding: 3px 6px;"><b>T/A:</b> {vs.get("ta_texto") or "120/80"} &nbsp;|&nbsp; <span style="background: #fef08a; color: #9a3412; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid #f59e0b;"><b>FC (Lat/min):</b> {vs.get("frecuencia_cardiaca") or "80"} lpm</span></td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 3px 6px;"><b>TEMP:</b> {vs.get("temperatura", "36.5")}° &nbsp;|&nbsp; <b>TALLA:</b> {vs.get("talla", "")} cm</td>
+                                    <td style="padding: 3px 6px;"><b>TEMP:</b> {vs.get("temperatura") if vs.get("temperatura") is not None else ""}° &nbsp;|&nbsp; <b>TALLA:</b> {vs.get("talla") if vs.get("talla") is not None else ""} cm</td>
                                     <td style="padding: 3px 6px;"><b>ALERGIA:</b> <span style="color: {alergia_color}; font-weight: bold;">{r["alergias"] or "NO"}</span></td>
-                                    <td style="padding: 3px 6px;"><b>SPO2:</b> {vs.get("spo2", "98")}% &nbsp;|&nbsp; <b>SEX:</b> {r["sexo"] or "FEM"}</td>
+                                    <td style="padding: 3px 6px;"><b>SPO2:</b> {vs.get("spo2") if vs.get("spo2") is not None else ""}% &nbsp;|&nbsp; <b>SEX:</b> {r["sexo"] or "No especificado"}</td>
                                 </tr>
                             </table>
                             <div style="border: 1.5px solid #0284c7; border-top: none; padding: 3px 6px; font-size: 11px; background: #f0fdfa;">
@@ -1361,7 +1376,7 @@ def get_prescription_pdf_file(
         cursor = conn.cursor()
         cursor.execute(
             """
-            SELECT p.*, pt.nombre_completo, pt.folio, pt.edad, pt.sexo, pt.tipo_sangre, pt.alergias, pt.telefono,
+            SELECT p.*, pt.nombre_completo, pt.folio, pt.fecha_nacimiento, pt.edad, pt.sexo, pt.tipo_sangre, pt.alergias, pt.telefono,
                    c.diagnostico_cie10_codigo, c.diagnostico_cie10_desc
             FROM prescriptions p
             JOIN patients pt ON p.patient_id = pt.id
