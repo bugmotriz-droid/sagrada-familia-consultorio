@@ -39,6 +39,24 @@ from .prescription_assets import (
     PSI_REAL_B64,
     ESCULAPIO_REAL_B64,
 )
+
+
+def _load_logo_bw_b64() -> str:
+    import base64
+    bw_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+        "frontend",
+        "src",
+        "assets",
+        "logo_receta_bw.png",
+    )
+    if os.path.exists(bw_path):
+        with open(bw_path, "rb") as f:
+            return "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
+    return LOGO_REAL_B64
+
+
+LOGO_BW_B64 = _load_logo_bw_b64()
 from .word_importer import (
     extract_text_from_docx_bytes,
     parse_prescription_text,
@@ -1261,7 +1279,7 @@ def get_official_prescription_html(
 
             <div class="rx-container">
                 <div class="watermark">
-                    <img src="{LOGO_REAL_B64}" style="width: 650px; max-width: 94%; display: block; margin: 0 auto; opacity: 0.18; filter: grayscale(100%) contrast(1.25); -webkit-filter: grayscale(100%) contrast(1.25);" alt="Marca de agua" />
+                    <img src="{LOGO_BW_B64}" style="width: 650px; max-width: 94%; display: block; margin: 0 auto; opacity: 1;" alt="Marca de agua" />
                 </div>
 
                 <!-- 1. Banner Superior Oficial Extraído de la Receta Real -->
@@ -1454,7 +1472,7 @@ def get_blank_prescription_html():
         </div>
         <div class="rx-container">
             <div class="watermark">
-                <img src="{LOGO_REAL_B64}" style="width: 650px; max-width: 94%; display: block; margin: 0 auto; opacity: 0.18; filter: grayscale(100%) contrast(1.25); -webkit-filter: grayscale(100%) contrast(1.25);" alt="Marca de agua" />
+                <img src="{LOGO_BW_B64}" style="width: 650px; max-width: 94%; display: block; margin: 0 auto; opacity: 1;" alt="Marca de agua" />
             </div>
 
             <!-- Banner Oficial Real -->
