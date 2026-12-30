@@ -194,12 +194,74 @@
             </div>
           </div>
 
-          <div class="consultation-quick-trigger">
+          <div class="consultation-quick-trigger" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            <button type="button" class="btn-secondary" (click)="openEditPatientModal()" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;">
+              <ion-icon name="create-outline"></ion-icon>
+              <span>Editar Expediente</span>
+            </button>
             <button class="btn-start-consult" (click)="startConsultation(patientDetail.patient.id)">
               <ion-icon name="medkit"></ion-icon>
               <span>Nueva Consulta</span>
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- Formulario Desplegable: Editar Expediente del Paciente -->
+      <div *ngIf="showEditPatientModal" class="sf-card new-vitals-form" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h4 style="margin:0;">Editar Datos del Expediente ({{ patientDetail.patient.folio }})</h4>
+          <button type="button" class="btn-secondary" (click)="showEditPatientModal = false" style="padding:5px 10px;">✕</button>
+        </div>
+        <div class="vitals-input-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));">
+          <div class="sf-input-group">
+            <label class="sf-label">Nombre Completo *</label>
+            <input type="text" [(ngModel)]="editPatientForm.nombre_completo" class="sf-input">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Teléfono / WhatsApp</label>
+            <input type="text" [(ngModel)]="editPatientForm.telefono" class="sf-input">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Fecha de Nacimiento</label>
+            <input type="date" [(ngModel)]="editPatientForm.fecha_nacimiento" class="sf-input">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Edad</label>
+            <input type="number" [(ngModel)]="editPatientForm.edad" class="sf-input">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Sexo</label>
+            <select [(ngModel)]="editPatientForm.sexo" class="sf-select">
+              <option value="Femenino">Femenino</option>
+              <option value="Masculino">Masculino</option>
+            </select>
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Tipo de Sangre</label>
+            <input type="text" [(ngModel)]="editPatientForm.tipo_sangre" class="sf-input" placeholder="O+">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Alergias</label>
+            <input type="text" [(ngModel)]="editPatientForm.alergias" class="sf-input" placeholder="Ninguna conocida">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Médico Asignado</label>
+            <select [(ngModel)]="editPatientForm.doctor_asignado" class="sf-select">
+              <option value="Dr. Ricardo Ramírez García">Dr. Ricardo Ramírez García</option>
+              <option value="Dra. Norma Angelina Cortina García">Dra. Norma Angelina Cortina García</option>
+            </select>
+          </div>
+        </div>
+        <div class="sf-input-group" style="margin-top:10px;">
+          <label class="sf-label">Antecedentes Clínicos</label>
+          <textarea [(ngModel)]="editPatientForm.antecedentes" rows="2" class="sf-textarea" placeholder="Antecedentes patológicos, crónicos, heredofamiliares..."></textarea>
+        </div>
+        <div class="form-actions-right">
+          <button type="button" class="btn-secondary" (click)="showEditPatientModal = false">Cancelar</button>
+          <button type="button" class="btn-primary" [disabled]="savingPatient" (click)="saveEditedPatient()">
+            {{ savingPatient ? 'Guardando...' : 'Guardar Cambios' }}
+          </button>
         </div>
       </div>
 
@@ -371,6 +433,10 @@
               <label class="sf-label">Latidos por minuto (FC - lpm)</label>
               <input type="number" [(ngModel)]="newVs.frecuencia_cardiaca" class="sf-input" placeholder="75">
             </div>
+            <div class="sf-input-group">
+              <label class="sf-label">Temperatura (°C)</label>
+              <input type="number" step="0.1" [(ngModel)]="newVs.temperatura" class="sf-input" placeholder="36.5">
+            </div>
           </div>
           <div class="form-actions-right">
             <button class="btn-secondary" (click)="showNewVitalsModal = false">Cancelar</button>
@@ -452,6 +518,21 @@
             <div class="vital-value-main">{{ latestVitals?.frecuencia_cardiaca != null ? latestVitals.frecuencia_cardiaca : '—' }}</div>
             <div class="vital-status-pill" [ngClass]="latestVitals?.frecuencia_cardiaca != null ? (latestVitals.frecuencia_cardiaca >= 60 && latestVitals.frecuencia_cardiaca <= 100 ? 'status-normal' : 'status-warning') : 'status-info'">
               {{ latestVitals?.frecuencia_cardiaca == null ? 'Sin registro' : (latestVitals.frecuencia_cardiaca >= 60 && latestVitals.frecuencia_cardiaca <= 100 ? 'Frecuencia Normal' : 'Revisar FC') }}
+            </div>
+          </div>
+
+          <!-- Temperatura -->
+          <div class="sf-card vital-card">
+            <div class="vital-card-top">
+              <div class="vital-icon icon-bmi"><ion-icon name="thermometer-outline"></ion-icon></div>
+              <div class="vital-meta">
+                <span class="vital-label">Temperatura</span>
+                <span class="vital-unit">°C</span>
+              </div>
+            </div>
+            <div class="vital-value-main">{{ latestVitals?.temperatura != null ? (latestVitals.temperatura + '°') : '—' }}</div>
+            <div class="vital-status-pill" [ngClass]="latestVitals?.temperatura != null ? (latestVitals.temperatura >= 37.5 ? 'status-warning' : 'status-normal') : 'status-info'">
+              {{ latestVitals?.temperatura == null ? 'Sin registro' : (latestVitals.temperatura >= 37.5 ? 'Fiebre' : latestVitals.temperatura < 36 ? 'Hipotermia' : 'Normal') }}
             </div>
           </div>
 

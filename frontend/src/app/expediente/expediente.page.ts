@@ -23,6 +23,9 @@ export class ExpedientePage implements OnInit {
 
   activeTab: 'resumen' | 'signos' | 'nueva_consulta' | 'consultas' | 'recetas' | 'antecedentes' = 'resumen';
   showNewVitalsModal = false;
+  showEditPatientModal = false;
+  savingPatient = false;
+  editPatientForm: any = {};
 
   // Formulario integrado de Nueva Consulta y Receta
   savingConsult = false;
@@ -173,6 +176,46 @@ export class ExpedientePage implements OnInit {
         if (this.currentPatientId) {
           this.loadPatientDetail(this.currentPatientId);
         }
+      }
+    });
+  }
+
+  openEditPatientModal() {
+    const p = this.patientDetail?.patient;
+    if (!p) return;
+    this.editPatientForm = {
+      nombre_completo: p.nombre_completo || '',
+      telefono: p.telefono || '',
+      fecha_nacimiento: p.fecha_nacimiento || '',
+      edad: p.edad ?? null,
+      sexo: p.sexo || 'Masculino',
+      tipo_sangre: p.tipo_sangre || 'O+',
+      alergias: p.alergias || 'Ninguna',
+      antecedentes: p.antecedentes || '',
+      doctor_asignado: p.doctor_asignado || 'Dr. Ricardo Ramírez García'
+    };
+    this.showEditPatientModal = true;
+  }
+
+  saveEditedPatient() {
+    if (!this.currentPatientId || !this.editPatientForm.nombre_completo?.trim()) return;
+    this.savingPatient = true;
+    const payload = {
+      ...this.editPatientForm,
+      edad: this.editPatientForm.edad !== null && this.editPatientForm.edad !== '' ? Number(this.editPatientForm.edad) : null
+    };
+    this.api.updatePatient(this.currentPatientId, payload).subscribe({
+      next: () => {
+        this.savingPatient = false;
+        this.showEditPatientModal = false;
+        this.notify.success('Expediente actualizado correctamente.', 'Expediente guardado');
+        if (this.currentPatientId) {
+          this.loadPatientDetail(this.currentPatientId);
+        }
+      },
+      error: (err) => {
+        this.savingPatient = false;
+        this.notify.error(err?.error?.detail || 'No se pudo actualizar el expediente.', 'Error al guardar');
       }
     });
   }

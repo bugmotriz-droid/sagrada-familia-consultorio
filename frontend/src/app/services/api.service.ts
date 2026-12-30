@@ -48,6 +48,10 @@ export class ApiService {
     return this.http.post(`${this.apiUrl}/patients`, patient);
   }
 
+  updatePatient(id: number, patient: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/patients/${id}`, patient);
+  }
+
   recordVitalSigns(patientId: number, vs: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/patients/${patientId}/vital-signs`, vs);
   }

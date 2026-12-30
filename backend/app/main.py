@@ -660,6 +660,55 @@ def create_patient(
         return cursor.fetchone()
 
 
+@app.put("/api/patients/{patient_id}")
+def update_patient(patient_id: int, p: PatientCreate, _: dict = Depends(get_current_user)):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM patients WHERE id = ?", (patient_id,))
+        if not cursor.fetchone():
+            raise HTTPException(status_code=404, detail="Paciente no encontrado")
+
+        alerta = None
+        if (
+            p.alergias
+            and p.alergias.strip()
+            and p.alergias.strip().lower() not in ["ninguna", "ninguna conocida", "no", "sin alergias"]
+        ):
+            alerta = f"ALERGIA: {p.alergias.strip().upper()}"
+
+        cursor.execute(
+            """
+            UPDATE patients
+            SET nombre_completo = ?,
+                telefono = ?,
+                fecha_nacimiento = ?,
+                edad = ?,
+                sexo = ?,
+                tipo_sangre = ?,
+                alergias = ?,
+                alerta_alergia = ?,
+                antecedentes = ?,
+                doctor_asignado = ?
+            WHERE id = ?
+            """,
+            (
+                p.nombre_completo,
+                (p.telefono or "").strip(),
+                p.fecha_nacimiento,
+                p.edad,
+                p.sexo,
+                p.tipo_sangre,
+                p.alergias,
+                alerta,
+                p.antecedentes,
+                p.doctor_asignado,
+                patient_id,
+            ),
+        )
+        cursor.execute("SELECT * FROM patients WHERE id = ?", (patient_id,))
+        return cursor.fetchone()
+
+
 @app.get("/api/patients/{patient_id}")
 def get_patient_detail(
     patient_id: int,
