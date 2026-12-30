@@ -30,7 +30,12 @@
 
       <button class="f-tab-btn" [class.active]="activeTab === 'ventas'" (click)="setTab('ventas')">
         <ion-icon name="cash-outline"></ion-icon>
-        <span>Historial de Ventas ({{ salesList.length }})</span>
+        <span>Ventas / Corte del Día ({{ salesList.length }})</span>
+      </button>
+
+      <button class="f-tab-btn" [class.active]="activeTab === 'compras'" (click)="setTab('compras')">
+        <ion-icon name="bag-add-outline"></ion-icon>
+        <span>Compras a Proveedores ({{ purchasesList.length }})</span>
       </button>
     </div>
 
@@ -332,17 +337,44 @@
 
     <!-- ================= PESTAÑA 4: HISTORIAL DE VENTAS ================= -->
     <div *ngIf="activeTab === 'ventas'" class="sf-card inventory-section">
-      <div class="inv-head">
-        <h3>Historial de Ventas (Punto de Venta)</h3>
+      <div class="inv-head" style="flex-wrap:wrap;gap:12px;">
+        <div>
+          <h3 style="margin:0;">Ventas y Corte del Día</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+            <button type="button" class="btn-secondary" [style.borderColor]="salesFilterMode === 'hoy' ? '#38bdf8' : ''" (click)="setSalesFilter('hoy')">Hoy</button>
+            <button type="button" class="btn-secondary" [style.borderColor]="salesFilterMode === 'todas' ? '#38bdf8' : ''" (click)="setSalesFilter('todas')">Todas</button>
+            <input type="date" [(ngModel)]="salesDateFilter" (change)="setSalesFilter('fecha')" class="sf-input" style="width:auto;padding:6px 10px;">
+          </div>
+        </div>
         <button type="button" class="btn-secondary" (click)="loadSales()">
           <ion-icon name="refresh-outline"></ion-icon>
           <span>Actualizar</span>
         </button>
       </div>
 
+      <!-- Resumen / Corte del Día -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0 18px;">
+        <div style="padding:12px 14px;border-radius:12px;background:rgba(14,165,233,0.14);border:1px solid rgba(56,189,248,0.35);">
+          <div style="font-size:12px;color:#94a3b8;font-weight:600;">Total Vendido ({{ salesSummary.count }} ventas)</div>
+          <div style="font-size:20px;font-weight:800;color:#38bdf8;">${{ salesSummary.total | number:'1.2-2' }} MXN</div>
+        </div>
+        <div style="padding:12px 14px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.3);">
+          <div style="font-size:12px;color:#94a3b8;font-weight:600;">Efectivo</div>
+          <div style="font-size:18px;font-weight:700;color:#34d399;">${{ salesSummary.efectivo | number:'1.2-2' }} MXN</div>
+        </div>
+        <div style="padding:12px 14px;border-radius:12px;background:rgba(168,85,247,0.12);border:1px solid rgba(192,132,252,0.3);">
+          <div style="font-size:12px;color:#94a3b8;font-weight:600;">Tarjeta</div>
+          <div style="font-size:18px;font-weight:700;color:#c084fc;">${{ salesSummary.tarjeta | number:'1.2-2' }} MXN</div>
+        </div>
+        <div style="padding:12px 14px;border-radius:12px;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.3);">
+          <div style="font-size:12px;color:#94a3b8;font-weight:600;">Transferencia</div>
+          <div style="font-size:18px;font-weight:700;color:#fbbf24;">${{ salesSummary.transferencia | number:'1.2-2' }} MXN</div>
+        </div>
+      </div>
+
       <div *ngIf="salesList.length === 0" class="cart-empty" style="padding:36px;">
         <ion-icon name="cash-outline"></ion-icon>
-        <p>Aún no hay ventas registradas en el Punto de Venta.</p>
+        <p>No hay ventas registradas para este filtro.</p>
       </div>
 
       <div class="table-responsive" *ngIf="salesList.length > 0">
@@ -377,6 +409,151 @@
                   <span>Ticket</span>
                 </a>
               </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= PESTAÑA 5: COMPRAS A PROVEEDORES ================= -->
+    <div *ngIf="activeTab === 'compras'" class="sf-card inventory-section">
+      <div class="inv-head" style="flex-wrap:wrap;gap:12px;">
+        <div>
+          <h3 style="margin:0;">Compras a Proveedores y Entradas del Día</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+            <button type="button" class="btn-secondary" [style.borderColor]="purchasesFilterMode === 'hoy' ? '#38bdf8' : ''" (click)="setPurchasesFilter('hoy')">Hoy</button>
+            <button type="button" class="btn-secondary" [style.borderColor]="purchasesFilterMode === 'todas' ? '#38bdf8' : ''" (click)="setPurchasesFilter('todas')">Todas</button>
+            <input type="date" [(ngModel)]="purchasesDateFilter" (change)="setPurchasesFilter('fecha')" class="sf-input" style="width:auto;padding:6px 10px;">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" (click)="loadPurchases()">
+            <ion-icon name="refresh-outline"></ion-icon>
+            <span>Actualizar</span>
+          </button>
+          <button type="button" class="btn-primary" (click)="showPurchaseForm = !showPurchaseForm">
+            <ion-icon name="add-circle-outline"></ion-icon>
+            <span>{{ showPurchaseForm ? 'Cerrar Formulario' : 'Registrar Compra' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Resumen de Compras -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0 18px;">
+        <div style="padding:12px 14px;border-radius:12px;background:rgba(244,63,94,0.12);border:1px solid rgba(251,113,133,0.35);">
+          <div style="font-size:12px;color:#94a3b8;font-weight:600;">Total en Compras ({{ purchasesSummary.count }})</div>
+          <div style="font-size:20px;font-weight:800;color:#fda4af;">${{ purchasesSummary.total | number:'1.2-2' }} MXN</div>
+        </div>
+      </div>
+
+      <!-- Formulario Nueva Compra -->
+      <div *ngIf="showPurchaseForm" style="margin-bottom:20px;padding:16px;border-radius:12px;background:rgba(3,21,34,0.65);border:1px solid rgba(56,189,248,0.28);">
+        <h4 style="margin:0 0 12px;color:#f8fafc;">Nueva Compra / Entrada de Mercancía</h4>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px;">
+          <div class="sf-input-group">
+            <label class="sf-label">Proveedor *</label>
+            <input type="text" [(ngModel)]="purchaseForm.proveedor" class="sf-input" placeholder="Ej. Distribuidora Farmacéutica...">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Folio / Factura / Nota</label>
+            <input type="text" [(ngModel)]="purchaseForm.folio_factura" class="sf-input" placeholder="Ej. FAC-1042">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Fecha</label>
+            <input type="date" [(ngModel)]="purchaseForm.fecha" class="sf-input">
+          </div>
+          <div class="sf-input-group">
+            <label class="sf-label">Método de Pago</label>
+            <select [(ngModel)]="purchaseForm.metodo_pago" class="sf-input">
+              <option value="efectivo">Efectivo</option>
+              <option value="tarjeta">Tarjeta</option>
+              <option value="transferencia">Transferencia</option>
+              <option value="credito">Crédito</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b style="color:#e2e8f0;font-size:13px;">Productos Comprados (se sumarán al inventario)</b>
+          <button type="button" class="btn-secondary" (click)="addPurchaseItem()">+ Agregar Producto</button>
+        </div>
+
+        <div *ngFor="let it of purchaseItems; let i = index" style="display:grid;grid-template-columns:1.5fr 1.5fr 0.8fr 0.9fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px;padding:10px;border-radius:10px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.18);">
+          <div>
+            <label class="sf-label" style="font-size:11px;">Producto existente (opcional)</label>
+            <select [(ngModel)]="it.product_id" (change)="onPurchaseProductSelect(it)" class="sf-input">
+              <option [ngValue]="null">-- Nuevo producto --</option>
+              <option *ngFor="let s of stockList" [ngValue]="s.id">{{ s.nombre }} ({{ s.presentacion }})</option>
+            </select>
+          </div>
+          <div>
+            <label class="sf-label" style="font-size:11px;">Nombre *</label>
+            <input type="text" [(ngModel)]="it.nombre" class="sf-input" placeholder="Nombre del medicamento">
+          </div>
+          <div>
+            <label class="sf-label" style="font-size:11px;">Cantidad *</label>
+            <input type="number" min="1" [(ngModel)]="it.cantidad" class="sf-input">
+          </div>
+          <div>
+            <label class="sf-label" style="font-size:11px;">Costo Unit. ($)</label>
+            <input type="number" min="0" step="0.5" [(ngModel)]="it.costo_unitario" class="sf-input">
+          </div>
+          <div>
+            <label class="sf-label" style="font-size:11px;">Caducidad</label>
+            <input type="date" [(ngModel)]="it.fecha_caducidad" class="sf-input">
+          </div>
+          <button type="button" class="btn-secondary" (click)="removePurchaseItem(i)" [disabled]="purchaseItems.length === 1" style="padding:8px 10px;color:#fca5a5;">✕</button>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:10px;">
+          <div style="font-size:15px;font-weight:700;color:#f8fafc;">
+            Total de Compra: <span style="color:#38bdf8;">${{ purchaseDraftTotal | number:'1.2-2' }} MXN</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-secondary" (click)="showPurchaseForm = false">Cancelar</button>
+            <button type="button" class="btn-primary" [disabled]="savingPurchase" (click)="savePurchase()">
+              <ion-icon name="checkmark-circle-outline"></ion-icon>
+              <span>{{ savingPurchase ? 'Guardando...' : 'Guardar Compra y Sumar Stock' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="purchasesList.length === 0" class="cart-empty" style="padding:36px;">
+        <ion-icon name="bag-add-outline"></ion-icon>
+        <p>No hay compras registradas para este filtro.</p>
+      </div>
+
+      <div class="table-responsive" *ngIf="purchasesList.length > 0">
+        <table class="sf-table">
+          <thead>
+            <tr>
+              <th>Folio / Fecha</th>
+              <th>Proveedor / Factura</th>
+              <th>Productos</th>
+              <th>Pago</th>
+              <th>Total</th>
+              <th>Registró</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of purchasesList">
+              <td>
+                <b>{{ c.folio_compra }}</b>
+                <div class="cad-text">{{ c.fecha }}</div>
+              </td>
+              <td>
+                <b>{{ c.proveedor }}</b>
+                <div class="cad-text" *ngIf="c.folio_factura">Factura: {{ c.folio_factura }}</div>
+              </td>
+              <td>
+                <div *ngFor="let it of c.items" class="cad-text">
+                  {{ it.cantidad }}× {{ it.nombre }} (${{ it.costo_unitario | number:'1.2-2' }})
+                </div>
+              </td>
+              <td><span class="badge-pill badge-farma">{{ c.metodo_pago | uppercase }}</span></td>
+              <td><b>${{ c.total | number:'1.2-2' }} MXN</b></td>
+              <td>{{ c.registrado_por || 'Farmacia' }}</td>
             </tr>
           </tbody>
         </table>
@@ -476,5 +653,6 @@
         </button>
       </div>
     </div>
+
   </div>
 </ion-content>

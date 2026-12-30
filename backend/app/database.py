@@ -316,6 +316,38 @@ def init_db():
         );
         """)
 
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS pharmacy_purchases (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            folio_compra TEXT UNIQUE NOT NULL,
+            proveedor TEXT NOT NULL,
+            folio_factura TEXT,
+            metodo_pago TEXT DEFAULT 'efectivo',
+            total REAL NOT NULL,
+            notas TEXT,
+            registrado_por TEXT,
+            fecha TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """)
+
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS pharmacy_purchase_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            purchase_id INTEGER NOT NULL,
+            product_id INTEGER,
+            codigo_barras TEXT,
+            nombre TEXT NOT NULL,
+            presentacion TEXT,
+            cantidad INTEGER NOT NULL,
+            costo_unitario REAL NOT NULL,
+            subtotal REAL NOT NULL,
+            lote TEXT,
+            fecha_caducidad TEXT,
+            FOREIGN KEY (purchase_id) REFERENCES pharmacy_purchases(id)
+        );
+        """)
+
         # CIE-10 Catalog
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS cie10_catalog (

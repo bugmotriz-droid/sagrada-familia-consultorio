@@ -2153,15 +2153,22 @@ def create_pharmacy_sale(
 @app.get("/api/pharmacy/sales")
 def list_pharmacy_sales(
     limit: int = Query(50, ge=1, le=200),
+    fecha: Optional[str] = Query(None),
     _: dict = Depends(require_roles(["farmacia", "medico_general"])),
 ):
-    """Lista las ventas recientes del Punto de Venta de Farmacia."""
+    """Lista las ventas recientes del Punto de Venta de Farmacia (opcionalmente filtradas por fecha YYYY-MM-DD)."""
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute(
-            "SELECT * FROM pharmacy_sales ORDER BY id DESC LIMIT ?",
-            (limit,),
-        )
+        if fecha and fecha.strip():
+            cursor.execute(
+                "SELECT * FROM pharmacy_sales WHERE fecha LIKE ? ORDER BY id DESC LIMIT ?",
+                (f"{fecha.strip()}%", limit),
+            )
+        else:
+            cursor.execute(
+                "SELECT * FROM pharmacy_sales ORDER BY id DESC LIMIT ?",
+                (limit,),
+            )
         sales = cursor.fetchall()
         for s in sales:
             cursor.execute(
@@ -2170,6 +2177,196 @@ def list_pharmacy_sales(
             )
             s["items"] = cursor.fetchall()
         return sales
+
+
+class PharmacyPurchaseItemIn(BaseModel):
+    product_id: Optional[int] = None
+    codigo_barras: Optional[str] = ""
+    nombre: str
+    presentacion: Optional[str] = ""
+    cantidad: int
+    costo_unitario: float
+    precio_venta: Optional[float] = None
+    lote: Optional[str] = ""
+    fecha_caducidad: Optional[str] = ""
+
+
+class PharmacyPurchaseCreate(BaseModel):
+    proveedor: str
+    folio_factura: Optional[str] = ""
+    metodo_pago: str = "efectivo"
+    notas: Optional[str] = ""
+    fecha: Optional[str] = None
+    items: List[PharmacyPurchaseItemIn]
+
+
+@app.get("/api/pharmacy/purchases")
+def list_pharmacy_purchases(
+    limit: int = Query(50, ge=1, le=200),
+    fecha: Optional[str] = Query(None),
+    _: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
+    """Lista compras a proveedores registradas en Farmacia."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if fecha and fecha.strip():
+            cursor.execute(
+                "SELECT * FROM pharmacy_purchases WHERE fecha LIKE ? ORDER BY id DESC LIMIT ?",
+                (f"{fecha.strip()}%", limit),
+            )
+        else:
+            cursor.execute(
+                "SELECT * FROM pharmacy_purchases ORDER BY id DESC LIMIT ?",
+                (limit,),
+            )
+        purchases = cursor.fetchall()
+        for p in purchases:
+            cursor.execute(
+                "SELECT * FROM pharmacy_purchase_items WHERE purchase_id = ? ORDER BY id ASC",
+                (p["id"],),
+            )
+            p["items"] = cursor.fetchall()
+        return purchases
+
+
+@app.post("/api/pharmacy/purchases")
+def create_pharmacy_purchase(
+    req: PharmacyPurchaseCreate,
+    current_user: dict = Depends(require_roles(["farmacia", "medico_general"])),
+):
+    """Registra una compra a proveedor y suma las unidades al inventario de farmacia."""
+    if not req.items:
+        raise HTTPException(status_code=400, detail="Agrega al menos un producto a la compra.")
+    if not (req.proveedor or "").strip():
+        raise HTTPException(status_code=400, detail="Ingresa el nombre del proveedor.")
+
+    now_mx = datetime.now(CLINIC_TZ)
+    fecha_base = (req.fecha or "").strip() or now_mx.strftime("%Y-%m-%d")
+    fecha_str = f"{fecha_base} {now_mx.strftime('%I:%M %p')}" if len(fecha_base) == 10 else fecha_base
+    year_now = now_mx.year
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        total_compra = 0.0
+        resolved_items = []
+
+        for item in req.items:
+            qty = int(item.cantidad)
+            cost = max(0.0, float(item.costo_unitario))
+            if qty <= 0:
+                raise HTTPException(status_code=400, detail="La cantidad debe ser mayor a 0.")
+            nombre = (item.nombre or "").strip()
+            if not nombre:
+                raise HTTPException(status_code=400, detail="Todos los productos deben tener nombre.")
+
+            pid = item.product_id
+            code = (item.codigo_barras or "").strip() or None
+            pres = (item.presentacion or "").strip() or "Pieza"
+            lote = (item.lote or "").strip()
+            cad = (item.fecha_caducidad or "").strip()
+
+            if pid:
+                cursor.execute("SELECT id, stock_actual, lote, fecha_caducidad FROM pharmacy_stock WHERE id = ?", (pid,))
+                prod = cursor.fetchone()
+                if not prod:
+                    raise HTTPException(status_code=404, detail=f"Producto ID {pid} no encontrado")
+                new_stock = int(prod["stock_actual"] or 0) + qty
+                new_lote = lote or prod.get("lote") or ""
+                new_cad = cad or prod.get("fecha_caducidad") or ""
+                cursor.execute(
+                    "UPDATE pharmacy_stock SET stock_actual = ?, lote = ?, fecha_caducidad = ? WHERE id = ?",
+                    (new_stock, new_lote, new_cad, pid),
+                )
+            else:
+                # Si coincide por código de barras existente, sumar al producto existente
+                existing = None
+                if code:
+                    cursor.execute("SELECT id, stock_actual, lote, fecha_caducidad FROM pharmacy_stock WHERE codigo_barras = ?", (code,))
+                    existing = cursor.fetchone()
+                if existing:
+                    pid = existing["id"]
+                    new_stock = int(existing["stock_actual"] or 0) + qty
+                    cursor.execute(
+                        "UPDATE pharmacy_stock SET stock_actual = ?, lote = ?, fecha_caducidad = ? WHERE id = ?",
+                        (new_stock, lote or existing.get("lote") or "", cad or existing.get("fecha_caducidad") or "", pid),
+                    )
+                else:
+                    precio_v = float(item.precio_venta) if item.precio_venta is not None else round(cost * 1.3, 2)
+                    cursor.execute(
+                        """
+                        INSERT INTO pharmacy_stock (codigo_barras, nombre, sustancia_activa, presentacion, stock_actual, stock_minimo, precio_unitario, lote, fecha_caducidad)
+                        VALUES (?, ?, '', ?, ?, 5, ?, ?, ?)
+                        """,
+                        (code, nombre, pres, qty, max(0.0, precio_v), lote, cad),
+                    )
+                    pid = cursor.lastrowid
+
+            sub = round(qty * cost, 2)
+            total_compra = round(total_compra + sub, 2)
+            resolved_items.append({
+                "product_id": pid,
+                "codigo_barras": code or "",
+                "nombre": nombre,
+                "presentacion": pres,
+                "cantidad": qty,
+                "costo_unitario": cost,
+                "subtotal": sub,
+                "lote": lote,
+                "fecha_caducidad": cad,
+            })
+
+        cursor.execute("SELECT COUNT(*) AS c FROM pharmacy_purchases")
+        seq = int(cursor.fetchone()["c"]) + 1
+        folio_compra = f"CMP-{year_now}-{seq:04d}"
+        while True:
+            cursor.execute("SELECT id FROM pharmacy_purchases WHERE folio_compra = ?", (folio_compra,))
+            if not cursor.fetchone():
+                break
+            seq += 1
+            folio_compra = f"CMP-{year_now}-{seq:04d}"
+
+        cursor.execute(
+            """
+            INSERT INTO pharmacy_purchases (folio_compra, proveedor, folio_factura, metodo_pago, total, notas, registrado_por, fecha)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                folio_compra,
+                req.proveedor.strip(),
+                (req.folio_factura or "").strip(),
+                req.metodo_pago,
+                total_compra,
+                (req.notas or "").strip(),
+                current_user.get("full_name") or current_user.get("username") or "Farmacia",
+                fecha_str,
+            ),
+        )
+        purchase_id = cursor.lastrowid
+
+        for it in resolved_items:
+            cursor.execute(
+                """
+                INSERT INTO pharmacy_purchase_items (purchase_id, product_id, codigo_barras, nombre, presentacion, cantidad, costo_unitario, subtotal, lote, fecha_caducidad)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    purchase_id,
+                    it["product_id"],
+                    it["codigo_barras"],
+                    it["nombre"],
+                    it["presentacion"],
+                    it["cantidad"],
+                    it["costo_unitario"],
+                    it["subtotal"],
+                    it["lote"],
+                    it["fecha_caducidad"],
+                ),
+            )
+        conn.commit()
+        cursor.execute("SELECT * FROM pharmacy_purchases WHERE id = ?", (purchase_id,))
+        created = cursor.fetchone()
+        created["items"] = resolved_items
+        return created
 
 
 @app.get("/api/pharmacy/sales/{sale_id}/ticket", response_class=HTMLResponse)

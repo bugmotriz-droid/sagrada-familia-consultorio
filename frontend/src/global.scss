@@ -163,7 +163,11 @@ ion-content::part(background) {
 
 /* Tipografía clara sobre fondo oscuro (respetando la hoja de receta blanca) */
 ion-content:not(.portal-content) {
-  h1, h2, h3, h4,
+
+  h1,
+  h2,
+  h3,
+  h4,
   .page-title,
   .section-title,
   .patient-fullname,
@@ -193,7 +197,15 @@ ion-content:not(.portal-content) {
   background: #ffffff !important;
   color: #0f172a !important;
 
-  h1, h2, h3, h4, p, span, div, td, th {
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  span,
+  div,
+  td,
+  th {
     color: inherit;
   }
 }
@@ -343,13 +355,49 @@ table {
   align-items: center;
   gap: 5px;
 }
-.badge-general { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
-.badge-psico { background: rgba(236, 72, 153, 0.18); color: #f9a8d4; border: 1px solid rgba(244, 114, 182, 0.35); }
-.badge-lab { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
-.badge-farma { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.35); }
-.badge-espera { background: rgba(245, 158, 11, 0.20); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
-.badge-consulta { background: rgba(16, 185, 129, 0.20); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
-.badge-atendido { background: rgba(14, 165, 233, 0.20); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+
+.badge-general {
+  background: rgba(14, 165, 233, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.badge-psico {
+  background: rgba(236, 72, 153, 0.18);
+  color: #f9a8d4;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+}
+
+.badge-lab {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.badge-farma {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.badge-espera {
+  background: rgba(245, 158, 11, 0.20);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.badge-consulta {
+  background: rgba(16, 185, 129, 0.20);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.badge-atendido {
+  background: rgba(14, 165, 233, 0.20);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
 .badge-alergia {
   background: rgba(239, 68, 68, 0.20);
   color: #fca5a5;
@@ -362,9 +410,17 @@ table {
 }
 
 @keyframes pulse-border {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-  70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+  }
+
+  70% {
+    box-shadow: 0 0 0 7px rgba(239, 68, 68, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
 }
 
 .btn-quick {
@@ -380,13 +436,16 @@ table {
   width: 7px;
   height: 7px;
 }
+
 ::-webkit-scrollbar-track {
   background: rgba(3, 21, 34, 0.5);
 }
+
 ::-webkit-scrollbar-thumb {
   background: rgba(125, 211, 252, 0.28);
   border-radius: 999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(56, 189, 248, 0.5);
 }

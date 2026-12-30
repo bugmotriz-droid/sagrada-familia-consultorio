@@ -153,8 +153,18 @@ export class ApiService {
     return this.http.post<any>(`${this.apiUrl}/pharmacy/sales`, data);
   }
 
-  getPharmacySales(limit: number = 50): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/pharmacy/sales?limit=${limit}`);
+  getPharmacySales(limit: number = 50, fecha?: string): Observable<any[]> {
+    const f = fecha ? `&fecha=${encodeURIComponent(fecha)}` : '';
+    return this.http.get<any[]>(`${this.apiUrl}/pharmacy/sales?limit=${limit}${f}`);
+  }
+
+  getPharmacyPurchases(limit: number = 50, fecha?: string): Observable<any[]> {
+    const f = fecha ? `&fecha=${encodeURIComponent(fecha)}` : '';
+    return this.http.get<any[]>(`${this.apiUrl}/pharmacy/purchases?limit=${limit}${f}`);
+  }
+
+  createPharmacyPurchase(purchase: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/pharmacy/purchases`, purchase);
   }
 
   getPharmacySaleTicketUrl(saleId: number): string {

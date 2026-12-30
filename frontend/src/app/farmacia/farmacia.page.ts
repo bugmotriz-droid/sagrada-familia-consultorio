@@ -23,10 +23,31 @@ export class FarmaciaPage implements OnInit, OnDestroy {
   @ViewChild('barcodeInput') barcodeInput?: ElementRef<HTMLInputElement>;
   @ViewChild('scannerVideo') scannerVideo?: ElementRef<HTMLVideoElement>;
 
-  activeTab: 'pos' | 'recetas' | 'inventario' | 'ventas' = 'pos';
+  activeTab: 'pos' | 'recetas' | 'inventario' | 'ventas' | 'compras' = 'pos';
   prescriptions: any[] = [];
   stockList: any[] = [];
   salesList: any[] = [];
+  purchasesList: any[] = [];
+
+  // Filtros de Ventas del Día / Corte
+  salesFilterMode: 'hoy' | 'fecha' | 'todas' = 'hoy';
+  salesDateFilter: string = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+
+  // Compras a Proveedores
+  purchasesFilterMode: 'hoy' | 'fecha' | 'todas' = 'hoy';
+  purchasesDateFilter: string = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+  showPurchaseForm = false;
+  savingPurchase = false;
+  purchaseForm = {
+    proveedor: '',
+    folio_factura: '',
+    metodo_pago: 'efectivo',
+    notas: '',
+    fecha: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' })
+  };
+  purchaseItems: any[] = [
+    { product_id: null, codigo_barras: '', nombre: '', presentacion: '', cantidad: 1, costo_unitario: 0, precio_venta: null, lote: '', fecha_caducidad: '' }
+  ];
 
   // POS State
   barcodeQuery = '';
@@ -87,12 +108,14 @@ export class FarmaciaPage implements OnInit, OnDestroy {
     this.stopCameraScanner();
   }
 
-  setTab(tab: 'pos' | 'recetas' | 'inventario' | 'ventas') {
+  setTab(tab: 'pos' | 'recetas' | 'inventario' | 'ventas' | 'compras') {
     this.activeTab = tab;
     if (tab === 'pos') {
       this.focusBarcodeInput();
     } else if (tab === 'ventas') {
       this.loadSales();
+    } else if (tab === 'compras') {
+      this.loadPurchases();
     }
     this.cdr.detectChanges();
   }
@@ -121,15 +144,173 @@ export class FarmaciaPage implements OnInit, OnDestroy {
     });
 
     this.loadSales();
+    this.loadPurchases();
+  }
+
+  private getMexicoToday(): string {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
   }
 
   loadSales() {
-    this.api.getPharmacySales(50).subscribe({
+    const fecha =
+      this.salesFilterMode === 'hoy'
+        ? this.getMexicoToday()
+        : this.salesFilterMode === 'fecha'
+          ? this.salesDateFilter
+          : undefined;
+    this.api.getPharmacySales(100, fecha).subscribe({
       next: (res) => {
         this.salesList = Array.isArray(res) ? res : [];
         this.cdr.detectChanges();
       },
       error: () => {}
+    });
+  }
+
+  setSalesFilter(mode: 'hoy' | 'fecha' | 'todas') {
+    this.salesFilterMode = mode;
+    if (mode === 'hoy') {
+      this.salesDateFilter = this.getMexicoToday();
+    }
+    this.loadSales();
+  }
+
+  get salesSummary() {
+    let total = 0;
+    let efectivo = 0;
+    let tarjeta = 0;
+    let transferencia = 0;
+    for (const s of this.salesList) {
+      const t = Number(s.total || 0);
+      total += t;
+      const m = (s.metodo_pago || 'efectivo').toLowerCase();
+      if (m === 'tarjeta') tarjeta += t;
+      else if (m === 'transferencia') transferencia += t;
+      else efectivo += t;
+    }
+    return {
+      count: this.salesList.length,
+      total: Math.round(total * 100) / 100,
+      efectivo: Math.round(efectivo * 100) / 100,
+      tarjeta: Math.round(tarjeta * 100) / 100,
+      transferencia: Math.round(transferencia * 100) / 100
+    };
+  }
+
+  loadPurchases() {
+    const fecha =
+      this.purchasesFilterMode === 'hoy'
+        ? this.getMexicoToday()
+        : this.purchasesFilterMode === 'fecha'
+          ? this.purchasesDateFilter
+          : undefined;
+    this.api.getPharmacyPurchases(100, fecha).subscribe({
+      next: (res) => {
+        this.purchasesList = Array.isArray(res) ? res : [];
+        this.cdr.detectChanges();
+      },
+      error: () => {}
+    });
+  }
+
+  setPurchasesFilter(mode: 'hoy' | 'fecha' | 'todas') {
+    this.purchasesFilterMode = mode;
+    if (mode === 'hoy') {
+      this.purchasesDateFilter = this.getMexicoToday();
+    }
+    this.loadPurchases();
+  }
+
+  get purchasesSummary() {
+    const total = this.purchasesList.reduce((acc, p) => acc + Number(p.total || 0), 0);
+    return {
+      count: this.purchasesList.length,
+      total: Math.round(total * 100) / 100
+    };
+  }
+
+  get purchaseDraftTotal(): number {
+    return this.purchaseItems.reduce((acc, it) => acc + (Number(it.cantidad || 0) * Number(it.costo_unitario || 0)), 0);
+  }
+
+  addPurchaseItem() {
+    this.purchaseItems.push({
+      product_id: null,
+      codigo_barras: '',
+      nombre: '',
+      presentacion: '',
+      cantidad: 1,
+      costo_unitario: 0,
+      precio_venta: null,
+      lote: '',
+      fecha_caducidad: ''
+    });
+  }
+
+  removePurchaseItem(idx: number) {
+    if (this.purchaseItems.length > 1) {
+      this.purchaseItems.splice(idx, 1);
+    }
+  }
+
+  onPurchaseProductSelect(it: any) {
+    if (!it.product_id) return;
+    const found = this.stockList.find(s => Number(s.id) === Number(it.product_id));
+    if (found) {
+      it.nombre = found.nombre || '';
+      it.presentacion = found.presentacion || '';
+      it.codigo_barras = found.codigo_barras || '';
+      it.lote = found.lote || '';
+      it.fecha_caducidad = found.fecha_caducidad || '';
+    }
+  }
+
+  savePurchase() {
+    if (!this.purchaseForm.proveedor.trim()) {
+      this.notify.warning('Ingresa el nombre del proveedor.', 'Dato requerido');
+      return;
+    }
+    const validItems = this.purchaseItems.filter(it => it.nombre?.trim() && Number(it.cantidad) > 0);
+    if (validItems.length === 0) {
+      this.notify.warning('Agrega al menos un producto con nombre y cantidad mayor a 0.', 'Sin productos');
+      return;
+    }
+    this.savingPurchase = true;
+    const payload = {
+      ...this.purchaseForm,
+      items: validItems.map(it => ({
+        product_id: it.product_id ? Number(it.product_id) : null,
+        codigo_barras: it.codigo_barras || '',
+        nombre: it.nombre.trim(),
+        presentacion: it.presentacion || 'Pieza',
+        cantidad: Number(it.cantidad),
+        costo_unitario: Number(it.costo_unitario || 0),
+        precio_venta: it.precio_venta !== null && it.precio_venta !== '' ? Number(it.precio_venta) : null,
+        lote: it.lote || '',
+        fecha_caducidad: it.fecha_caducidad || ''
+      }))
+    };
+    this.api.createPharmacyPurchase(payload).subscribe({
+      next: (res) => {
+        this.savingPurchase = false;
+        this.showPurchaseForm = false;
+        this.purchaseForm = {
+          proveedor: '',
+          folio_factura: '',
+          metodo_pago: 'efectivo',
+          notas: '',
+          fecha: this.getMexicoToday()
+        };
+        this.purchaseItems = [
+          { product_id: null, codigo_barras: '', nombre: '', presentacion: '', cantidad: 1, costo_unitario: 0, precio_venta: null, lote: '', fecha_caducidad: '' }
+        ];
+        this.notify.success(`Compra ${res.folio_compra} registrada e inventario actualizado.`, 'Compra guardada');
+        this.loadData();
+      },
+      error: (err) => {
+        this.savingPurchase = false;
+        this.notify.error(err?.error?.detail || 'No se pudo registrar la compra.', 'Error');
+      }
     });
   }
 
